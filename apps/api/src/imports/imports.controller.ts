@@ -1,4 +1,11 @@
-import { BadRequestException, Controller, Param, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Param,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { csvImportKindSchema } from '@lms/shared';
@@ -17,9 +24,15 @@ export class ImportsController {
   @Post('competences')
   @Roles('ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ schema: { type: 'object', properties: { fichier: { type: 'string', format: 'binary' } } } })
+  @ApiBody({
+    schema: { type: 'object', properties: { fichier: { type: 'string', format: 'binary' } } },
+  })
   @UseInterceptors(FileInterceptor('fichier', { limits: { fileSize: MAX_BYTES, files: 1 } }))
-  competences(@CurrentUser() u: AuthUser, @ClientIp() ip: string | null, @UploadedFile() file?: Express.Multer.File) {
+  competences(
+    @CurrentUser() u: AuthUser,
+    @ClientIp() ip: string | null,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
     if (!file) throw new BadRequestException('Fichier manquant');
     return this.svc.importCompetences(u, file.buffer, ip);
   }
@@ -27,7 +40,9 @@ export class ImportsController {
   @Post(':kind')
   @Roles('ADMINISTRATEUR')
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ schema: { type: 'object', properties: { fichier: { type: 'string', format: 'binary' } } } })
+  @ApiBody({
+    schema: { type: 'object', properties: { fichier: { type: 'string', format: 'binary' } } },
+  })
   @UseInterceptors(FileInterceptor('fichier', { limits: { fileSize: MAX_BYTES, files: 1 } }))
   users(
     @CurrentUser() u: AuthUser,

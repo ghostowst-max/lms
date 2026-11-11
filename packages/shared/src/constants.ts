@@ -1,4 +1,10 @@
-export const ROLES = ['ELEVE', 'ENSEIGNANT', 'ADMINISTRATEUR', 'PARENT', 'RESPONSABLE_PEDAGOGIQUE'] as const;
+export const ROLES = [
+  'ELEVE',
+  'ENSEIGNANT',
+  'ADMINISTRATEUR',
+  'PARENT',
+  'RESPONSABLE_PEDAGOGIQUE',
+] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Rôles pour lesquels la double authentification est obligatoire. */

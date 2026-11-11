@@ -11,13 +11,21 @@ export class RgpdController {
   constructor(private readonly svc: RgpdService) {}
 
   @Get('utilisateurs/:id/export')
-  export(@CurrentUser() u: AuthUser, @Param('id', new ParseUUIDPipe()) id: string, @ClientIp() ip: string | null) {
+  export(
+    @CurrentUser() u: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ClientIp() ip: string | null,
+  ) {
     return this.svc.export(u, id, ip);
   }
 
   @Delete('utilisateurs/:id')
   @HttpCode(204)
-  erase(@CurrentUser() u: AuthUser, @Param('id', new ParseUUIDPipe()) id: string, @ClientIp() ip: string | null) {
+  erase(
+    @CurrentUser() u: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ClientIp() ip: string | null,
+  ) {
     return this.svc.erase(u, id, ip);
   }
 }

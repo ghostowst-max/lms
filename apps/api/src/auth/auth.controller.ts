@@ -64,7 +64,9 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('forgot-password')
   @HttpCode(204)
-  async forgot(@Body(new ZodPipe(forgotPasswordSchema)) dto: z.infer<typeof forgotPasswordSchema>): Promise<void> {
+  async forgot(
+    @Body(new ZodPipe(forgotPasswordSchema)) dto: z.infer<typeof forgotPasswordSchema>,
+  ): Promise<void> {
     await this.auth.forgotPassword(dto.email);
   }
 
@@ -72,7 +74,9 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('reset-password')
   @HttpCode(204)
-  async reset(@Body(new ZodPipe(resetPasswordSchema)) dto: z.infer<typeof resetPasswordSchema>): Promise<void> {
+  async reset(
+    @Body(new ZodPipe(resetPasswordSchema)) dto: z.infer<typeof resetPasswordSchema>,
+  ): Promise<void> {
     await this.auth.resetPassword(dto.token, dto.password);
   }
 
@@ -103,7 +107,14 @@ export class AuthController {
   async me(@CurrentUser() user: AuthUser) {
     const u = await this.prisma.utilisateur.findUniqueOrThrow({
       where: { id: user.id },
-      select: { id: true, prenom: true, nom: true, role: true, etablissementId: true, totpActive: true },
+      select: {
+        id: true,
+        prenom: true,
+        nom: true,
+        role: true,
+        etablissementId: true,
+        totpActive: true,
+      },
     });
     return u;
   }

@@ -1,0 +1,11 @@
+{
+  "name": "@lms/ai",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node run-py.mjs -m uvicorn app.main:app --reload --port 8000",
+    "build": "node run-py.mjs -m compileall -q app",
+    "lint": "node run-py.mjs -m compileall -q app",
+    "test": "node run-py.mjs -m pytest -q"
+  }
+}

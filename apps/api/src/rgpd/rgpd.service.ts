@@ -13,7 +13,9 @@ export class RgpdService {
   /** Un utilisateur agit sur lui-meme ; un administrateur sur son etablissement uniquement. */
   private async resolveTarget(actor: AuthUser, targetId: string) {
     if (actor.role !== 'ADMINISTRATEUR' && actor.id !== targetId) throw new ForbiddenException();
-    const target = await this.prisma.tenant(actor.etablissementId).utilisateur.findFirst({ where: { id: targetId } });
+    const target = await this.prisma
+      .tenant(actor.etablissementId)
+      .utilisateur.findFirst({ where: { id: targetId } });
     if (!target) throw new NotFoundException('Utilisateur introuvable');
     return target;
   }
@@ -22,22 +24,60 @@ export class RgpdService {
   async export(actor: AuthUser, targetId: string, ip: string | null) {
     const t = await this.resolveTarget(actor, targetId);
     const db = this.prisma.tenant(actor.etablissementId);
-    const [inscriptions, affectations, consentements, journal, groupes, enfants] = await Promise.all([
-      db.inscription.findMany({ where: { eleveId: t.id }, include: { classe: { select: { nom: true, anneeScolaire: true } } } }),
-      db.affectation.findMany({ where: { enseignantId: t.id }, include: { classe: { select: { nom: true } }, matiere: { select: { nom: true } } } }),
-      db.consentementParental.findMany({ where: { OR: [{ eleveId: t.id }, { parentId: t.id }] } }),
-      db.journalAudit.findMany({ where: { acteurId: t.id }, orderBy: { createdAt: 'asc' }, select: { action: true, createdAt: true, cibleType: true } }),
-      this.prisma.groupeMembre.findMany({ where: { eleveId: t.id }, include: { groupe: { select: { nom: true } } } }),
-      this.prisma.lienParentEleve.findMany({ where: { parentId: t.id }, select: { eleveId: true } }),
-    ]);
-    await this.audit.log({ etablissementId: actor.etablissementId, acteurId: actor.id, action: 'RGPD_EXPORT', cibleType: 'Utilisateur', cibleId: t.id, ip });
+    const [inscriptions, affectations, consentements, journal, groupes, enfants] =
+      await Promise.all([
+        db.inscription.findMany({
+          where: { eleveId: t.id },
+          include: { classe: { select: { nom: true, anneeScolaire: true } } },
+        }),
+        db.affectation.findMany({
+          where: { enseignantId: t.id },
+          include: { classe: { select: { nom: true } }, matiere: { select: { nom: true } } },
+        }),
+        db.consentementParental.findMany({
+          where: { OR: [{ eleveId: t.id }, { parentId: t.id }] },
+        }),
+        db.journalAudit.findMany({
+          where: { acteurId: t.id },
+          orderBy: { createdAt: 'asc' },
+          select: { action: true, createdAt: true, cibleType: true },
+        }),
+        this.prisma.groupeMembre.findMany({
+          where: { eleveId: t.id },
+          include: { groupe: { select: { nom: true } } },
+        }),
+        this.prisma.lienParentEleve.findMany({
+          where: { parentId: t.id },
+          select: { eleveId: true },
+        }),
+      ]);
+    await this.audit.log({
+      etablissementId: actor.etablissementId,
+      acteurId: actor.id,
+      action: 'RGPD_EXPORT',
+      cibleType: 'Utilisateur',
+      cibleId: t.id,
+      ip,
+    });
     return {
       genereLe: new Date().toISOString(),
       profil: {
-        id: t.id, email: t.email, prenom: t.prenom, nom: t.nom, role: t.role,
-        mineur: t.mineur, actif: t.actif, creeLe: t.createdAt, doubleAuthentification: t.totpActive,
+        id: t.id,
+        email: t.email,
+        prenom: t.prenom,
+        nom: t.nom,
+        role: t.role,
+        mineur: t.mineur,
+        actif: t.actif,
+        creeLe: t.createdAt,
+        doubleAuthentification: t.totpActive,
       },
-      inscriptions, affectations, consentements, groupes, enfants, journalActivite: journal,
+      inscriptions,
+      affectations,
+      consentements,
+      groupes,
+      enfants,
+      journalActivite: journal,
     };
   }
 
@@ -50,7 +90,12 @@ export class RgpdService {
     const t = await this.resolveTarget(actor, targetId);
     if (t.id === actor.id && actor.role === 'ADMINISTRATEUR') {
       const others = await this.prisma.utilisateur.count({
-        where: { etablissementId: t.etablissementId, role: 'ADMINISTRATEUR', actif: true, id: { not: t.id } },
+        where: {
+          etablissementId: t.etablissementId,
+          role: 'ADMINISTRATEUR',
+          actif: true,
+          id: { not: t.id },
+        },
       });
       if (others === 0) throw new ForbiddenException('Dernier administrateur de l etablissement');
     }
@@ -72,8 +117,17 @@ export class RgpdService {
       this.prisma.refreshToken.deleteMany({ where: { utilisateurId: t.id } }),
       this.prisma.passwordResetToken.deleteMany({ where: { utilisateurId: t.id } }),
       this.prisma.groupeMembre.deleteMany({ where: { eleveId: t.id } }),
-      this.prisma.lienParentEleve.deleteMany({ where: { OR: [{ parentId: t.id }, { eleveId: t.id }] } }),
+      this.prisma.lienParentEleve.deleteMany({
+        where: { OR: [{ parentId: t.id }, { eleveId: t.id }] },
+      }),
     ]);
-    await this.audit.log({ etablissementId: actor.etablissementId, acteurId: actor.id, action: 'RGPD_ERASE', cibleType: 'Utilisateur', cibleId: t.id, ip });
+    await this.audit.log({
+      etablissementId: actor.etablissementId,
+      acteurId: actor.id,
+      action: 'RGPD_ERASE',
+      cibleType: 'Utilisateur',
+      cibleId: t.id,
+      ip,
+    });
   }
 }

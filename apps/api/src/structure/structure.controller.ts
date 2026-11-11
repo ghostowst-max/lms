@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
@@ -23,7 +35,10 @@ const idParam = new ParseUUIDPipe();
 const actifSchema = z.object({ actif: z.boolean() });
 const memberSchema = z.object({ eleveId: z.string().uuid() });
 const linkSchema = z.object({ parentId: z.string().uuid(), eleveId: z.string().uuid() });
-const compFilterSchema = z.object({ matiereId: z.string().uuid().optional(), niveauId: z.string().uuid().optional() });
+const compFilterSchema = z.object({
+  matiereId: z.string().uuid().optional(),
+  niveauId: z.string().uuid().optional(),
+});
 const roleFilterSchema = z.object({ role: roleSchema.optional() });
 
 @ApiTags('structure')
@@ -41,7 +56,10 @@ export class StructureController {
 
   @Post('niveaux')
   @Roles('ADMINISTRATEUR')
-  createNiveau(@CurrentUser() u: AuthUser, @Body(new ZodPipe(createLevelSchema)) dto: z.infer<typeof createLevelSchema>) {
+  createNiveau(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(createLevelSchema)) dto: z.infer<typeof createLevelSchema>,
+  ) {
     return this.svc.createNiveau(u, dto);
   }
 
@@ -61,7 +79,10 @@ export class StructureController {
 
   @Post('matieres')
   @Roles('ADMINISTRATEUR')
-  createMatiere(@CurrentUser() u: AuthUser, @Body(new ZodPipe(createSubjectSchema)) dto: z.infer<typeof createSubjectSchema>) {
+  createMatiere(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(createSubjectSchema)) dto: z.infer<typeof createSubjectSchema>,
+  ) {
     return this.svc.createMatiere(u, dto);
   }
 
@@ -81,7 +102,10 @@ export class StructureController {
 
   @Post('classes')
   @Roles('ADMINISTRATEUR')
-  createClasse(@CurrentUser() u: AuthUser, @Body(new ZodPipe(createClassSchema)) dto: z.infer<typeof createClassSchema>) {
+  createClasse(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(createClassSchema)) dto: z.infer<typeof createClassSchema>,
+  ) {
     return this.svc.createClasse(u, dto);
   }
 
@@ -99,21 +123,31 @@ export class StructureController {
 
   @Post('groupes')
   @Roles('ADMINISTRATEUR')
-  createGroupe(@CurrentUser() u: AuthUser, @Body(new ZodPipe(createGroupSchema)) dto: z.infer<typeof createGroupSchema>) {
+  createGroupe(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(createGroupSchema)) dto: z.infer<typeof createGroupSchema>,
+  ) {
     return this.svc.createGroupe(u, dto);
   }
 
   @Post('groupes/:id/membres')
   @HttpCode(204)
   @Roles('ADMINISTRATEUR')
-  addMembre(@CurrentUser() u: AuthUser, @Param('id', idParam) id: string, @Body(new ZodPipe(memberSchema)) dto: z.infer<typeof memberSchema>) {
+  addMembre(
+    @CurrentUser() u: AuthUser,
+    @Param('id', idParam) id: string,
+    @Body(new ZodPipe(memberSchema)) dto: z.infer<typeof memberSchema>,
+  ) {
     return this.svc.addToGroupe(u, id, dto.eleveId);
   }
 
   // ---- Inscriptions / affectations ----
   @Post('inscriptions')
   @Roles('ADMINISTRATEUR')
-  createInscription(@CurrentUser() u: AuthUser, @Body(new ZodPipe(createInscriptionSchema)) dto: z.infer<typeof createInscriptionSchema>) {
+  createInscription(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(createInscriptionSchema)) dto: z.infer<typeof createInscriptionSchema>,
+  ) {
     return this.svc.createInscription(u, dto);
   }
 
@@ -125,20 +159,29 @@ export class StructureController {
 
   @Post('affectations')
   @Roles('ADMINISTRATEUR')
-  createAffectation(@CurrentUser() u: AuthUser, @Body(new ZodPipe(createAffectationSchema)) dto: z.infer<typeof createAffectationSchema>) {
+  createAffectation(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(createAffectationSchema)) dto: z.infer<typeof createAffectationSchema>,
+  ) {
     return this.svc.createAffectation(u, dto);
   }
 
   // ---- Referentiel de competences ----
   @Get('competences')
   @Roles('ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE', 'ENSEIGNANT')
-  competences(@CurrentUser() u: AuthUser, @Query(new ZodPipe(compFilterSchema)) f: z.infer<typeof compFilterSchema>) {
+  competences(
+    @CurrentUser() u: AuthUser,
+    @Query(new ZodPipe(compFilterSchema)) f: z.infer<typeof compFilterSchema>,
+  ) {
     return this.svc.listCompetences(u, f);
   }
 
   @Post('competences')
   @Roles('ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
-  createCompetence(@CurrentUser() u: AuthUser, @Body(new ZodPipe(createCompetenceSchema)) dto: z.infer<typeof createCompetenceSchema>) {
+  createCompetence(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(createCompetenceSchema)) dto: z.infer<typeof createCompetenceSchema>,
+  ) {
     return this.svc.createCompetence(u, dto);
   }
 
@@ -152,14 +195,21 @@ export class StructureController {
   // ---- Utilisateurs ----
   @Get('utilisateurs')
   @Roles('ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
-  utilisateurs(@CurrentUser() u: AuthUser, @Query(new ZodPipe(roleFilterSchema)) f: z.infer<typeof roleFilterSchema>) {
+  utilisateurs(
+    @CurrentUser() u: AuthUser,
+    @Query(new ZodPipe(roleFilterSchema)) f: z.infer<typeof roleFilterSchema>,
+  ) {
     return this.svc.listUtilisateurs(u, f.role);
   }
 
   @Patch('utilisateurs/:id/actif')
   @HttpCode(204)
   @Roles('ADMINISTRATEUR')
-  setActif(@CurrentUser() u: AuthUser, @Param('id', idParam) id: string, @Body(new ZodPipe(actifSchema)) dto: z.infer<typeof actifSchema>) {
+  setActif(
+    @CurrentUser() u: AuthUser,
+    @Param('id', idParam) id: string,
+    @Body(new ZodPipe(actifSchema)) dto: z.infer<typeof actifSchema>,
+  ) {
     return this.svc.setActif(u, id, dto.actif);
   }
 
@@ -173,7 +223,10 @@ export class StructureController {
   // ---- Consentements parentaux ----
   @Post('consentements')
   @Roles('ADMINISTRATEUR', 'PARENT')
-  consentement(@CurrentUser() u: AuthUser, @Body(new ZodPipe(consentementSchema)) dto: z.infer<typeof consentementSchema>) {
+  consentement(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(consentementSchema)) dto: z.infer<typeof consentementSchema>,
+  ) {
     // Un parent ne peut enregistrer un consentement qu en son nom propre.
     if (u.role === 'PARENT' && dto.parentId !== u.id) throw new ForbiddenException();
     return this.svc.recordConsentement(u, dto);
@@ -188,7 +241,10 @@ export class StructureController {
   // ---- Passage d annee ----
   @Post('annee/passage')
   @Roles('ADMINISTRATEUR')
-  rollover(@CurrentUser() u: AuthUser, @Body(new ZodPipe(yearRolloverSchema)) dto: z.infer<typeof yearRolloverSchema>) {
+  rollover(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(yearRolloverSchema)) dto: z.infer<typeof yearRolloverSchema>,
+  ) {
     return this.svc.rollover(u, dto);
   }
 }

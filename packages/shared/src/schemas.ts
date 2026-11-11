@@ -12,14 +12,25 @@ export const passwordSchema = z
   .regex(/[0-9]/, 'Un chiffre requis');
 
 export const loginSchema = z.object({
-  email: z.string().email().max(254).transform((v) => v.toLowerCase()),
+  email: z
+    .string()
+    .email()
+    .max(254)
+    .transform((v) => v.toLowerCase()),
   password: z.string().min(1).max(128),
-  totpCode: z.string().regex(/^\d{6}$/).optional(),
+  totpCode: z
+    .string()
+    .regex(/^\d{6}$/)
+    .optional(),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email().max(254).transform((v) => v.toLowerCase()),
+  email: z
+    .string()
+    .email()
+    .max(254)
+    .transform((v) => v.toLowerCase()),
 });
 
 export const resetPasswordSchema = z.object({
@@ -47,7 +58,12 @@ export const createGroupSchema = z.object({
 
 export const createSubjectSchema = z.object({
   nom: z.string().trim().min(1).max(80),
-  code: z.string().trim().min(1).max(20).regex(/^[A-Z0-9_]+$/),
+  code: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20)
+    .regex(/^[A-Z0-9_]+$/),
 });
 
 export const createCompetenceSchema = z.object({
@@ -80,7 +96,9 @@ export const yearRolloverSchema = z.object({
   anneeSource: z.string().regex(/^\d{4}-\d{4}$/),
   anneeCible: z.string().regex(/^\d{4}-\d{4}$/),
   /** classe source -> classe cible ; absence = archivage sans réaffectation */
-  correspondances: z.array(z.object({ classeSourceId: z.string().uuid(), classeCibleId: z.string().uuid() })),
+  correspondances: z.array(
+    z.object({ classeSourceId: z.string().uuid(), classeCibleId: z.string().uuid() }),
+  ),
 });
 
 export const csvImportKindSchema = z.enum(['eleves', 'enseignants']);

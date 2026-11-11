@@ -20,12 +20,18 @@ const NOMS = ['Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Pet
 
 const COMPETENCES: Record<string, { domaine: string; items: string[] }[]> = {
   MATH: [
-    { domaine: 'Nombres et calculs', items: ['Operations sur les entiers', 'Fractions', 'Nombres decimaux'] },
+    {
+      domaine: 'Nombres et calculs',
+      items: ['Operations sur les entiers', 'Fractions', 'Nombres decimaux'],
+    },
     { domaine: 'Geometrie', items: ['Perimetres et aires', 'Angles', 'Symetrie'] },
     { domaine: 'Grandeurs et mesures', items: ['Longueurs et masses', 'Durees'] },
   ],
   FR: [
-    { domaine: 'Lecture et comprehension', items: ['Comprendre un texte narratif', 'Identifier les idees principales'] },
+    {
+      domaine: 'Lecture et comprehension',
+      items: ['Comprendre un texte narratif', 'Identifier les idees principales'],
+    },
     { domaine: 'Grammaire', items: ['Nature des mots', 'Fonctions dans la phrase', 'Accords'] },
     { domaine: 'Conjugaison et orthographe', items: ['Temps simples', 'Homophones grammaticaux'] },
   ],
@@ -40,19 +46,37 @@ async function main(): Promise<void> {
   const passwordHash = await argon2.hash(DEMO_PASSWORD, { type: argon2.argon2id });
   const totpSecretEnc = encryptSecret(DEMO_TOTP_SECRET);
 
-  const etab = await prisma.etablissement.create({ data: { nom: 'College de demonstration', slug: 'college-demo' } });
+  const etab = await prisma.etablissement.create({
+    data: { nom: 'College de demonstration', slug: 'college-demo' },
+  });
   const eid = etab.id;
 
-  const staff = (email: string, prenom: string, nom: string, role: 'ADMINISTRATEUR' | 'ENSEIGNANT' | 'RESPONSABLE_PEDAGOGIQUE') =>
+  const staff = (
+    email: string,
+    prenom: string,
+    nom: string,
+    role: 'ADMINISTRATEUR' | 'ENSEIGNANT' | 'RESPONSABLE_PEDAGOGIQUE',
+  ) =>
     prisma.utilisateur.create({
-      data: { etablissementId: eid, email: `${email}@${DOMAIN}`, prenom, nom, role, passwordHash, totpSecretEnc, totpActive: true },
+      data: {
+        etablissementId: eid,
+        email: `${email}@${DOMAIN}`,
+        prenom,
+        nom,
+        role,
+        passwordHash,
+        totpSecretEnc,
+        totpActive: true,
+      },
     });
 
   await staff('admin', 'Alice', 'Admin', 'ADMINISTRATEUR');
   await staff('pedagogie', 'Paul', 'Pedagogue', 'RESPONSABLE_PEDAGOGIQUE');
 
   const niveaux = await Promise.all(
-    ['6eme', '5eme', '4eme'].map((nom, ordre) => prisma.niveau.create({ data: { etablissementId: eid, nom, ordre } })),
+    ['6eme', '5eme', '4eme'].map((nom, ordre) =>
+      prisma.niveau.create({ data: { etablissementId: eid, nom, ordre } }),
+    ),
   );
   const matieres = await Promise.all([
     prisma.matiere.create({ data: { etablissementId: eid, nom: 'Mathematiques', code: 'MATH' } }),
@@ -63,7 +87,14 @@ async function main(): Promise<void> {
   for (const niveau of niveaux) {
     for (const suffixe of ['A', 'B']) {
       classes.push(
-        await prisma.classe.create({ data: { etablissementId: eid, niveauId: niveau.id, nom: `${niveau.nom}${suffixe}`, anneeScolaire: ANNEE } }),
+        await prisma.classe.create({
+          data: {
+            etablissementId: eid,
+            niveauId: niveau.id,
+            nom: `${niveau.nom}${suffixe}`,
+            anneeScolaire: ANNEE,
+          },
+        }),
       );
     }
   }
@@ -73,7 +104,14 @@ async function main(): Promise<void> {
     const prof = await staff(`prof${i + 1}`, PRENOMS[i] ?? 'Prof', NOMS[i] ?? 'Prof', 'ENSEIGNANT');
     const matiere = matieres[i % 2];
     if (!matiere) continue;
-    await prisma.affectation.create({ data: { etablissementId: eid, enseignantId: prof.id, classeId: classe.id, matiereId: matiere.id } });
+    await prisma.affectation.create({
+      data: {
+        etablissementId: eid,
+        enseignantId: prof.id,
+        classeId: classe.id,
+        matiereId: matiere.id,
+      },
+    });
   }
 
   // 40 eleves repartis sur les 6 classes.
@@ -91,19 +129,35 @@ async function main(): Promise<void> {
       },
     });
     const classe = classes[i % classes.length];
-    if (classe) await prisma.inscription.create({ data: { etablissementId: eid, eleveId: eleve.id, classeId: classe.id } });
+    if (classe)
+      await prisma.inscription.create({
+        data: { etablissementId: eid, eleveId: eleve.id, classeId: classe.id },
+      });
     eleves.push(eleve);
   }
 
   // Un parent lie au premier eleve, avec consentement trace.
   const parent = await prisma.utilisateur.create({
-    data: { etablissementId: eid, email: `parent1@${DOMAIN}`, prenom: 'Pierre', nom: 'Parent', role: 'PARENT', passwordHash },
+    data: {
+      etablissementId: eid,
+      email: `parent1@${DOMAIN}`,
+      prenom: 'Pierre',
+      nom: 'Parent',
+      role: 'PARENT',
+      passwordHash,
+    },
   });
   const premier = eleves[0];
   if (premier) {
     await prisma.lienParentEleve.create({ data: { parentId: parent.id, eleveId: premier.id } });
     await prisma.consentementParental.create({
-      data: { etablissementId: eid, eleveId: premier.id, parentId: parent.id, finalite: 'Utilisation de la plateforme et profil de competences', accorde: true },
+      data: {
+        etablissementId: eid,
+        eleveId: premier.id,
+        parentId: parent.id,
+        finalite: 'Utilisation de la plateforme et profil de competences',
+        accorde: true,
+      },
     });
   }
 
@@ -112,11 +166,24 @@ async function main(): Promise<void> {
     for (const niveau of niveaux) {
       for (const [d, bloc] of (COMPETENCES[matiere.code] ?? []).entries()) {
         const domaine = await prisma.competence.create({
-          data: { etablissementId: eid, matiereId: matiere.id, niveauId: niveau.id, code: `${matiere.code}-D${d + 1}`, libelle: bloc.domaine },
+          data: {
+            etablissementId: eid,
+            matiereId: matiere.id,
+            niveauId: niveau.id,
+            code: `${matiere.code}-D${d + 1}`,
+            libelle: bloc.domaine,
+          },
         });
         for (const [c, libelle] of bloc.items.entries()) {
           await prisma.competence.create({
-            data: { etablissementId: eid, matiereId: matiere.id, niveauId: niveau.id, parentId: domaine.id, code: `${matiere.code}-D${d + 1}.${c + 1}`, libelle },
+            data: {
+              etablissementId: eid,
+              matiereId: matiere.id,
+              niveauId: niveau.id,
+              parentId: domaine.id,
+              code: `${matiere.code}-D${d + 1}.${c + 1}`,
+              libelle,
+            },
           });
         }
       }

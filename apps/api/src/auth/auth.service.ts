@@ -32,7 +32,11 @@ const DUMMY_HASH_PROMISE = argon2.hash('mot-de-passe-factice-0', HASH_OPTIONS);
 
 export class TotpRequiredError extends UnauthorizedException {
   constructor() {
-    super({ statusCode: 401, message: 'Code de double authentification requis', code: 'TOTP_REQUIRED' });
+    super({
+      statusCode: 401,
+      message: 'Code de double authentification requis',
+      code: 'TOTP_REQUIRED',
+    });
   }
 }
 
@@ -49,17 +53,32 @@ export class AuthService {
     return argon2.hash(password, HASH_OPTIONS);
   }
 
-  async login(email: string, password: string, totpCode: string | undefined, ip: string | null): Promise<SessionResult> {
+  async login(
+    email: string,
+    password: string,
+    totpCode: string | undefined,
+    ip: string | null,
+  ): Promise<SessionResult> {
     const user = await this.prisma.utilisateur.findFirst({ where: { email, deletedAt: null } });
     const now = new Date();
 
     if (!user || !user.actif || user.archive) {
       await argon2.verify(await DUMMY_HASH_PROMISE, password).catch(() => false);
-      await this.audit.log({ etablissementId: user?.etablissementId ?? null, acteurId: null, action: 'LOGIN_FAILED', ip });
+      await this.audit.log({
+        etablissementId: user?.etablissementId ?? null,
+        acteurId: null,
+        action: 'LOGIN_FAILED',
+        ip,
+      });
       throw new UnauthorizedException('Identifiants invalides');
     }
     if (user.verrouJusqua && user.verrouJusqua > now) {
-      await this.audit.log({ etablissementId: user.etablissementId, acteurId: user.id, action: 'LOGIN_BLOCKED_LOCKED', ip });
+      await this.audit.log({
+        etablissementId: user.etablissementId,
+        acteurId: user.id,
+        action: 'LOGIN_BLOCKED_LOCKED',
+        ip,
+      });
       throw new UnauthorizedException('Identifiants invalides');
     }
 
@@ -77,10 +96,19 @@ export class AuthService {
       where: { id: user.id },
       data: { echecsConnexion: 0, verrouJusqua: null },
     });
-    await this.audit.log({ etablissementId: user.etablissementId, acteurId: user.id, action: 'LOGIN_SUCCESS', ip });
+    await this.audit.log({
+      etablissementId: user.etablissementId,
+      acteurId: user.id,
+      action: 'LOGIN_SUCCESS',
+      ip,
+    });
 
     if (needs2fa && !user.totpActive) {
-      return { ...this.summary(user), status: 'TOTP_SETUP_REQUIRED', accessToken: await this.signAccess(user, 'totp-setup') };
+      return {
+        ...this.summary(user),
+        status: 'TOTP_SETUP_REQUIRED',
+        accessToken: await this.signAccess(user, 'totp-setup'),
+      };
     }
     return this.fullSession(user);
   }
@@ -114,7 +142,12 @@ export class AuthService {
         expireLe: new Date(Date.now() + REFRESH_TOKEN_TTL_DAYS * 86_400_000),
       },
     });
-    return { ...this.summary(user), status: 'OK', accessToken: await this.signAccess(user, 'full'), refreshToken };
+    return {
+      ...this.summary(user),
+      status: 'OK',
+      accessToken: await this.signAccess(user, 'full'),
+      refreshToken,
+    };
   }
 
   async refresh(refreshToken: string): Promise<SessionResult> {
@@ -137,14 +170,20 @@ export class AuthService {
       throw new UnauthorizedException();
     }
     const u = stored.utilisateur;
-    if (stored.expireLe < new Date() || !u.actif || u.archive || u.deletedAt) throw new UnauthorizedException();
-    await this.prisma.refreshToken.update({ where: { id: stored.id }, data: { revoqueLe: new Date() } });
+    if (stored.expireLe < new Date() || !u.actif || u.archive || u.deletedAt)
+      throw new UnauthorizedException();
+    await this.prisma.refreshToken.update({
+      where: { id: stored.id },
+      data: { revoqueLe: new Date() },
+    });
     return this.fullSession(u, stored.familleId);
   }
 
   async logout(refreshToken: string | undefined): Promise<void> {
     if (!refreshToken) return;
-    const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash: sha256(refreshToken) } });
+    const stored = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash: sha256(refreshToken) },
+    });
     if (!stored) return;
     await this.prisma.refreshToken.updateMany({
       where: { familleId: stored.familleId, revoqueLe: null },
@@ -156,7 +195,10 @@ export class AuthService {
     const user = await this.prisma.utilisateur.findUniqueOrThrow({ where: { id: userId } });
     if (user.totpActive) throw new UnauthorizedException('2FA deja active');
     const secret = authenticator.generateSecret();
-    await this.prisma.utilisateur.update({ where: { id: userId }, data: { totpSecretEnc: encryptSecret(secret) } });
+    await this.prisma.utilisateur.update({
+      where: { id: userId },
+      data: { totpSecretEnc: encryptSecret(secret) },
+    });
     const otpauthUrl = authenticator.keyuri(user.email, 'LMS', secret);
     return { otpauthUrl, qrDataUrl: await QRCode.toDataURL(otpauthUrl) };
   }
@@ -167,20 +209,38 @@ export class AuthService {
     if (!authenticator.check(code, decryptSecret(user.totpSecretEnc))) {
       throw new UnauthorizedException('Code invalide');
     }
-    const updated = await this.prisma.utilisateur.update({ where: { id: userId }, data: { totpActive: true } });
-    await this.audit.log({ etablissementId: user.etablissementId, acteurId: user.id, action: 'TOTP_ENABLED', ip });
+    const updated = await this.prisma.utilisateur.update({
+      where: { id: userId },
+      data: { totpActive: true },
+    });
+    await this.audit.log({
+      etablissementId: user.etablissementId,
+      acteurId: user.id,
+      action: 'TOTP_ENABLED',
+      ip,
+    });
     return this.fullSession(updated);
   }
 
   /** Reponse identique que le compte existe ou non (pas d enumeration de comptes). */
   async forgotPassword(email: string): Promise<void> {
-    const user = await this.prisma.utilisateur.findFirst({ where: { email, actif: true, deletedAt: null } });
+    const user = await this.prisma.utilisateur.findFirst({
+      where: { email, actif: true, deletedAt: null },
+    });
     if (!user) return;
     const token = randomToken();
     await this.prisma.passwordResetToken.create({
-      data: { utilisateurId: user.id, tokenHash: sha256(token), expireLe: new Date(Date.now() + 3_600_000) },
+      data: {
+        utilisateurId: user.id,
+        tokenHash: sha256(token),
+        expireLe: new Date(Date.now() + 3_600_000),
+      },
     });
-    await this.audit.log({ etablissementId: user.etablissementId, acteurId: user.id, action: 'PASSWORD_RESET_REQUESTED' });
+    await this.audit.log({
+      etablissementId: user.etablissementId,
+      acteurId: user.id,
+      action: 'PASSWORD_RESET_REQUESTED',
+    });
     await this.mail.send(
       user.email,
       'Reinitialisation de votre mot de passe',
@@ -199,9 +259,16 @@ export class AuthService {
     await this.prisma.$transaction([
       this.prisma.utilisateur.update({
         where: { id: stored.utilisateurId },
-        data: { passwordHash: await this.hashPassword(password), echecsConnexion: 0, verrouJusqua: null },
+        data: {
+          passwordHash: await this.hashPassword(password),
+          echecsConnexion: 0,
+          verrouJusqua: null,
+        },
       }),
-      this.prisma.passwordResetToken.update({ where: { id: stored.id }, data: { utiliseLe: new Date() } }),
+      this.prisma.passwordResetToken.update({
+        where: { id: stored.id },
+        data: { utiliseLe: new Date() },
+      }),
       this.prisma.refreshToken.updateMany({
         where: { utilisateurId: stored.utilisateurId, revoqueLe: null },
         data: { revoqueLe: new Date() },
@@ -223,7 +290,13 @@ export class AuthService {
 
   private summary(user: Utilisateur): Pick<SessionResult, 'user'> {
     return {
-      user: { id: user.id, role: user.role, prenom: user.prenom, nom: user.nom, etablissementId: user.etablissementId },
+      user: {
+        id: user.id,
+        role: user.role,
+        prenom: user.prenom,
+        nom: user.nom,
+        etablissementId: user.etablissementId,
+      },
     };
   }
 }

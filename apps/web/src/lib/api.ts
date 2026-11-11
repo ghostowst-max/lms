@@ -1,0 +1,81 @@
+import { CSRF_HEADER } from '@lms/shared';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+
+/** Le jeton d'acces reste en memoire (jamais dans localStorage) : il disparait au rechargement
+ *  et est reobtenu via le cookie de rafraichissement HttpOnly. */
+let accessToken: string | null = null;
+export const setAccessToken = (token: string | null): void => {
+  accessToken = token;
+};
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code?: string,
+    readonly details?: unknown,
+  ) {
+    super(`API ${status}`);
+  }
+}
+
+function csrfCookie(): string | undefined {
+  return /(?:^|; )csrf=([^;]+)/.exec(document.cookie)?.[1];
+}
+
+interface Options {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  form?: FormData;
+}
+
+async function rawFetch(path: string, opts: Options): Promise<Response> {
+  const headers: Record<string, string> = {};
+  if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+  const csrf = csrfCookie();
+  if (csrf) headers[CSRF_HEADER] = csrf;
+  let body: BodyInit | undefined;
+  if (opts.form) {
+    body = opts.form;
+  } else if (opts.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(opts.body);
+  }
+  return fetch(`${API_URL}${path}`, {
+    method: opts.method ?? 'GET',
+    headers,
+    body,
+    credentials: 'include',
+  });
+}
+
+let refreshing: Promise<boolean> | null = null;
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= (async () => {
+    try {
+      const res = await rawFetch('/auth/refresh', { method: 'POST' });
+      if (!res.ok) return false;
+      const data = (await res.json()) as { accessToken: string };
+      accessToken = data.accessToken;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+export async function api<T>(path: string, opts: Options = {}): Promise<T> {
+  let res = await rawFetch(path, opts);
+  if (res.status === 401 && !path.startsWith('/auth/') && (await refreshSession())) {
+    res = await rawFetch(path, opts);
+  }
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { code?: string };
+    throw new ApiError(res.status, data.code, data);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}

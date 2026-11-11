@@ -55,16 +55,23 @@ export class ImportsService {
     } catch {
       throw new BadRequestException('Fichier CSV illisible');
     }
-    if (rows.length > MAX_IMPORT_ROWS) throw new BadRequestException(`Maximum ${MAX_IMPORT_ROWS} lignes`);
+    if (rows.length > MAX_IMPORT_ROWS)
+      throw new BadRequestException(`Maximum ${MAX_IMPORT_ROWS} lignes`);
     const first = rows[0];
     if (first) {
       const missing = required.filter((c) => !(c in first));
-      if (missing.length > 0) throw new BadRequestException(`Colonnes manquantes : ${missing.join(', ')}`);
+      if (missing.length > 0)
+        throw new BadRequestException(`Colonnes manquantes : ${missing.join(', ')}`);
     }
     return rows;
   }
 
-  async importUsers(user: AuthUser, kind: 'eleves' | 'enseignants', buffer: Buffer, ip: string | null): Promise<ImportReport> {
+  async importUsers(
+    user: AuthUser,
+    kind: 'eleves' | 'enseignants',
+    buffer: Buffer,
+    ip: string | null,
+  ): Promise<ImportReport> {
     const rows = this.parseCsv(buffer, ['email', 'prenom', 'nom']);
     const db = this.prisma.tenant(user.etablissementId);
     const role = kind === 'eleves' ? 'ELEVE' : 'ENSEIGNANT';
@@ -74,7 +81,10 @@ export class ImportsService {
       const ligne = index + 2; // ligne 1 = en-tete
       const parsed = userRow.safeParse(raw);
       if (!parsed.success) {
-        report.erreurs.push({ ligne, message: parsed.error.issues.map((i) => `${i.path.join('.')} : ${i.message}`).join(' ; ') });
+        report.erreurs.push({
+          ligne,
+          message: parsed.error.issues.map((i) => `${i.path.join('.')} : ${i.message}`).join(' ; '),
+        });
         continue;
       }
       const d = parsed.data;
@@ -107,7 +117,9 @@ export class ImportsService {
           },
         });
         if (classeId) {
-          await db.inscription.create({ data: { etablissementId: user.etablissementId, eleveId: created.id, classeId } });
+          await db.inscription.create({
+            data: { etablissementId: user.etablissementId, eleveId: created.id, classeId },
+          });
         }
         report.crees += 1;
         await this.auth.forgotPassword(email);
@@ -125,7 +137,11 @@ export class ImportsService {
     return report;
   }
 
-  async importCompetences(user: AuthUser, buffer: Buffer, ip: string | null): Promise<ImportReport> {
+  async importCompetences(
+    user: AuthUser,
+    buffer: Buffer,
+    ip: string | null,
+  ): Promise<ImportReport> {
     const rows = this.parseCsv(buffer, ['matiere', 'niveau', 'code', 'libelle']);
     const db = this.prisma.tenant(user.etablissementId);
     const report: ImportReport = { total: rows.length, crees: 0, erreurs: [] };
@@ -134,7 +150,10 @@ export class ImportsService {
       const ligne = index + 2;
       const parsed = competenceRow.safeParse(raw);
       if (!parsed.success) {
-        report.erreurs.push({ ligne, message: parsed.error.issues.map((i) => `${i.path.join('.')} : ${i.message}`).join(' ; ') });
+        report.erreurs.push({
+          ligne,
+          message: parsed.error.issues.map((i) => `${i.path.join('.')} : ${i.message}`).join(' ; '),
+        });
         continue;
       }
       const d = parsed.data;
@@ -151,20 +170,31 @@ export class ImportsService {
         }
         let parentId: string | null = null;
         if (d.parent) {
-          const parent = await db.competence.findFirst({ where: { code: d.parent, matiereId: matiere.id, niveauId: niveau.id } });
+          const parent = await db.competence.findFirst({
+            where: { code: d.parent, matiereId: matiere.id, niveauId: niveau.id },
+          });
           if (!parent) {
             report.erreurs.push({ ligne, message: `Competence parente inconnue : ${d.parent}` });
             continue;
           }
           parentId = parent.id;
         }
-        const exists = await db.competence.findFirst({ where: { code: d.code, matiereId: matiere.id, niveauId: niveau.id } });
+        const exists = await db.competence.findFirst({
+          where: { code: d.code, matiereId: matiere.id, niveauId: niveau.id },
+        });
         if (exists) {
           report.erreurs.push({ ligne, message: 'Competence deja existante' });
           continue;
         }
         await db.competence.create({
-          data: { etablissementId: user.etablissementId, matiereId: matiere.id, niveauId: niveau.id, code: d.code, libelle: d.libelle, parentId },
+          data: {
+            etablissementId: user.etablissementId,
+            matiereId: matiere.id,
+            niveauId: niveau.id,
+            code: d.code,
+            libelle: d.libelle,
+            parentId,
+          },
         });
         report.crees += 1;
       } catch {

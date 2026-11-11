@@ -5,25 +5,25 @@ services:
       POSTGRES_USER: lms
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?défini dans .env}
       POSTGRES_DB: lms
-    ports: ["5433:5432"]
+    ports: ['5433:5432']
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U lms"]
+      test: ['CMD-SHELL', 'pg_isready -U lms']
       interval: 5s
       retries: 10
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    ports: ['6379:6379']
   minio:
     image: bitnamilegacy/minio:latest
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?défini dans .env}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?défini dans .env}
-    ports: ["9000:9000", "9001:9001"]
+    ports: ['9000:9000', '9001:9001']
     volumes: [miniodata:/bitnami/minio/data]
   mailpit:
     image: axllent/mailpit:latest
-    ports: ["1025:1025", "8025:8025"]
+    ports: ['1025:1025', '8025:8025']
 volumes:
   pgdata:
   miniodata:

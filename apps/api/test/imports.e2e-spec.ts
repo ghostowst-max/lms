@@ -24,7 +24,10 @@ describe('Import CSV', () => {
   });
 
   const upload = (path: string, token: string, csv: string) =>
-    http().post(path).set(...bearer(token)).attach('fichier', Buffer.from(csv), 'import.csv');
+    http()
+      .post(path)
+      .set(...bearer(token))
+      .attach('fichier', Buffer.from(csv), 'import.csv');
 
   it('importe les lignes valides et rapporte chaque erreur avec son numero de ligne', async () => {
     const csv = [
@@ -43,40 +46,64 @@ describe('Import CSV', () => {
     expect(res.body.crees).toBe(2);
     const lignes = res.body.erreurs.map((e: { ligne: number }) => e.ligne);
     expect(lignes).toEqual([3, 4, 5, 6, 7]);
-    expect(res.body.erreurs.find((e: { ligne: number }) => e.ligne === 5).message).toContain('Classe inconnue');
+    expect(res.body.erreurs.find((e: { ligne: number }) => e.ligne === 5).message).toContain(
+      'Classe inconnue',
+    );
 
     const lea = await prisma.utilisateur.findUniqueOrThrow({ where: { email: 'ok1@imp-a.test' } });
     expect(lea.role).toBe('ELEVE');
     expect(lea.mineur).toBe(true);
     expect(lea.etablissementId).toBe(a.etabId);
-    expect(await prisma.inscription.count({ where: { eleveId: lea.id, classeId: a.classeId } })).toBe(1);
+    expect(
+      await prisma.inscription.count({ where: { eleveId: lea.id, classeId: a.classeId } }),
+    ).toBe(1);
     expect(await prisma.utilisateur.count({ where: { email: 'ok2@imp-a.test' } })).toBe(0);
     expect(await prisma.journalAudit.count({ where: { action: 'IMPORT_ELEVES' } })).toBe(1);
   });
 
   it('n inscrit jamais un eleve dans une classe d un autre etablissement', async () => {
     await prisma.classe.update({ where: { id: b.classeId }, data: { nom: 'CLASSE-B-SECRETE' } });
-    const res = await upload('/imports/eleves', admin, 'email,prenom,nom,classe\nx1@imp-a.test,Max,Un,CLASSE-B-SECRETE');
+    const res = await upload(
+      '/imports/eleves',
+      admin,
+      'email,prenom,nom,classe\nx1@imp-a.test,Max,Un,CLASSE-B-SECRETE',
+    );
     expect(res.body.crees).toBe(0);
     expect(res.body.erreurs[0].message).toContain('Classe inconnue');
   });
 
   it('importe des enseignants avec le point-virgule comme separateur', async () => {
-    const res = await upload('/imports/enseignants', admin, 'email;prenom;nom\nprof9@imp-a.test;Ada;Lovelace');
+    const res = await upload(
+      '/imports/enseignants',
+      admin,
+      'email;prenom;nom\nprof9@imp-a.test;Ada;Lovelace',
+    );
     expect(res.body.crees).toBe(1);
-    const row = await prisma.utilisateur.findUniqueOrThrow({ where: { email: 'prof9@imp-a.test' } });
+    const row = await prisma.utilisateur.findUniqueOrThrow({
+      where: { email: 'prof9@imp-a.test' },
+    });
     expect(row.role).toBe('ENSEIGNANT');
     expect(row.totpActive).toBe(false);
   });
 
   it('refuse un fichier sans les colonnes requises, un type inconnu ou l absence de fichier', async () => {
     expect((await upload('/imports/eleves', admin, 'mail,nom\na@b.test,X')).status).toBe(400);
-    expect((await upload('/imports/administrateurs', admin, 'email,prenom,nom\na@b.test,A,B')).status).toBe(400);
-    expect((await http().post('/imports/eleves').set(...bearer(admin))).status).toBe(400);
+    expect(
+      (await upload('/imports/administrateurs', admin, 'email,prenom,nom\na@b.test,A,B')).status,
+    ).toBe(400);
+    expect(
+      (
+        await http()
+          .post('/imports/eleves')
+          .set(...bearer(admin))
+      ).status,
+    ).toBe(400);
   });
 
   it('refuse l import a un enseignant', async () => {
-    expect((await upload('/imports/eleves', teacher, 'email,prenom,nom\nz@imp-a.test,A,B')).status).toBe(403);
+    expect(
+      (await upload('/imports/eleves', teacher, 'email,prenom,nom\nz@imp-a.test,A,B')).status,
+    ).toBe(403);
   });
 
   it('importe le referentiel de competences hierarchique avec rapport d erreurs', async () => {
@@ -95,7 +122,9 @@ describe('Import CSV', () => {
     const enfant = await prisma.competence.findFirstOrThrow({ where: { code: 'D1.1' } });
     const parent = await prisma.competence.findFirstOrThrow({ where: { code: 'D1' } });
     expect(enfant.parentId).toBe(parent.id);
-    const list = await http().get(`/competences?matiereId=${a.matiereId}`).set(...bearer(admin));
+    const list = await http()
+      .get(`/competences?matiereId=${a.matiereId}`)
+      .set(...bearer(admin));
     expect(list.body).toHaveLength(2);
   });
 });

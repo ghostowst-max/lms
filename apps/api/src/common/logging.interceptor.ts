@@ -13,7 +13,8 @@ export class LoggingInterceptor implements NestInterceptor {
     const start = Date.now();
     return next.handle().pipe(
       tap({
-        next: () => this.logger.log(`${req.method} ${req.path} ${res.statusCode} ${Date.now() - start}ms`),
+        next: () =>
+          this.logger.log(`${req.method} ${req.path} ${res.statusCode} ${Date.now() - start}ms`),
         error: () => this.logger.warn(`${req.method} ${req.path} erreur ${Date.now() - start}ms`),
       }),
     );

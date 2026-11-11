@@ -30,7 +30,11 @@ export async function resetDb(): Promise<void> {
 
 let hashCache: string | undefined;
 async function passwordHash(): Promise<string> {
-  hashCache ??= await argon2.hash(PASSWORD, { type: argon2.argon2id, memoryCost: 4096, timeCost: 2 });
+  hashCache ??= await argon2.hash(PASSWORD, {
+    type: argon2.argon2id,
+    memoryCost: 4096,
+    timeCost: 2,
+  });
   return hashCache;
 }
 
@@ -71,25 +75,55 @@ export async function createTenant(slug: string): Promise<Tenant> {
   const otherTeacher = await user('prof2', 'ENSEIGNANT', true);
   const student = await user('eleve', 'ELEVE', false);
   const parent = await user('parent', 'PARENT', false);
-  const niveau = await prisma.niveau.create({ data: { etablissementId: etab.id, nom: '6eme', ordre: 0 } });
+  const niveau = await prisma.niveau.create({
+    data: { etablissementId: etab.id, nom: '6eme', ordre: 0 },
+  });
   const classe = await prisma.classe.create({
     data: { etablissementId: etab.id, niveauId: niveau.id, nom: '6A', anneeScolaire: '2025-2026' },
   });
-  const matiere = await prisma.matiere.create({ data: { etablissementId: etab.id, nom: 'Maths', code: 'MATH' } });
-  await prisma.affectation.create({
-    data: { etablissementId: etab.id, enseignantId: teacher.id, classeId: classe.id, matiereId: matiere.id },
+  const matiere = await prisma.matiere.create({
+    data: { etablissementId: etab.id, nom: 'Maths', code: 'MATH' },
   });
-  await prisma.inscription.create({ data: { etablissementId: etab.id, eleveId: student.id, classeId: classe.id } });
+  await prisma.affectation.create({
+    data: {
+      etablissementId: etab.id,
+      enseignantId: teacher.id,
+      classeId: classe.id,
+      matiereId: matiere.id,
+    },
+  });
+  await prisma.inscription.create({
+    data: { etablissementId: etab.id, eleveId: student.id, classeId: classe.id },
+  });
   await prisma.lienParentEleve.create({ data: { parentId: parent.id, eleveId: student.id } });
-  return { etabId: etab.id, niveauId: niveau.id, classeId: classe.id, matiereId: matiere.id, admin, teacher, otherTeacher, student, parent };
+  return {
+    etabId: etab.id,
+    niveauId: niveau.id,
+    classeId: classe.id,
+    matiereId: matiere.id,
+    admin,
+    teacher,
+    otherTeacher,
+    student,
+    parent,
+  };
 }
 
 /** Connexion complete (avec code TOTP si necessaire) ; renvoie le jeton d acces. */
-export async function login(app: INestApplication, email: string, withTotp: boolean): Promise<string> {
+export async function login(
+  app: INestApplication,
+  email: string,
+  withTotp: boolean,
+): Promise<string> {
   const res = await request(app.getHttpServer())
     .post('/auth/login')
-    .send({ email, password: PASSWORD, ...(withTotp ? { totpCode: authenticator.generate(TOTP_SECRET) } : {}) });
-  if (res.status !== 200 || res.body.status !== 'OK') throw new Error(`login ${email} -> ${res.status}`);
+    .send({
+      email,
+      password: PASSWORD,
+      ...(withTotp ? { totpCode: authenticator.generate(TOTP_SECRET) } : {}),
+    });
+  if (res.status !== 200 || res.body.status !== 'OK')
+    throw new Error(`login ${email} -> ${res.status}`);
   return res.body.accessToken as string;
 }
 
