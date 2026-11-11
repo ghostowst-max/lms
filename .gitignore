@@ -1,0 +1,13 @@
+node_modules
+dist
+.next
+.env
+.env.local
+*.log
+coverage
+playwright-report
+test-results
+__pycache__
+.venv
+*.tsbuildinfo
+docs/*.pdf

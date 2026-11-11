@@ -1,0 +1,303 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Champs de synchronisation communs (voir CLAUDE.md) :
+//   createdAt / updatedAt / deletedAt (suppression douce), deviceId (appareil a l origine
+//   de la derniere ecriture), version (compteur pour la resolution de conflits).
+
+enum Role {
+  ELEVE
+  ENSEIGNANT
+  ADMINISTRATEUR
+  PARENT
+  RESPONSABLE_PEDAGOGIQUE
+}
+
+model Etablissement {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  nom       String
+  slug      String    @unique
+  pays      String    @default("FR")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  deviceId  String?
+  version   Int       @default(1)
+
+  utilisateurs  Utilisateur[]
+  niveaux       Niveau[]
+  classes       Classe[]
+  groupes       Groupe[]
+  matieres      Matiere[]
+  competences   Competence[]
+  inscriptions  Inscription[]
+  affectations  Affectation[]
+  consentements ConsentementParental[]
+  journal       JournalAudit[]
+}
+
+model Utilisateur {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  email           String    @unique
+  prenom          String
+  nom             String
+  role            Role
+  passwordHash    String
+  mineur          Boolean   @default(false)
+  actif           Boolean   @default(true)
+  archive         Boolean   @default(false)
+  totpSecretEnc   String?
+  totpActive      Boolean   @default(false)
+  echecsConnexion Int       @default(0)
+  verrouJusqua    DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement       Etablissement          @relation(fields: [etablissementId], references: [id])
+  refreshTokens       RefreshToken[]
+  resetTokens         PasswordResetToken[]
+  inscriptions        Inscription[]
+  affectations        Affectation[]
+  groupes             GroupeMembre[]
+  enfants             LienParentEleve[]      @relation("parent")
+  parents             LienParentEleve[]      @relation("eleve")
+  consentementsRecus  ConsentementParental[] @relation("consentEleve")
+  consentementsDonnes ConsentementParental[] @relation("consentParent")
+
+  @@index([etablissementId, role])
+}
+
+model RefreshToken {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  utilisateurId String      @db.Uuid
+  familleId     String      @db.Uuid
+  tokenHash     String      @unique
+  expireLe      DateTime
+  revoqueLe     DateTime?
+  createdAt     DateTime    @default(now())
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+
+  @@index([utilisateurId])
+  @@index([familleId])
+}
+
+model PasswordResetToken {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  utilisateurId String      @db.Uuid
+  tokenHash     String      @unique
+  expireLe      DateTime
+  utiliseLe     DateTime?
+  createdAt     DateTime    @default(now())
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+}
+
+model Niveau {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  nom             String
+  ordre           Int
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  classes       Classe[]
+  competences   Competence[]
+
+  @@unique([etablissementId, nom])
+}
+
+model Classe {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  niveauId        String    @db.Uuid
+  nom             String
+  anneeScolaire   String
+  archivee        Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  niveau        Niveau        @relation(fields: [niveauId], references: [id])
+  groupes       Groupe[]
+  inscriptions  Inscription[]
+  affectations  Affectation[]
+
+  @@unique([etablissementId, nom, anneeScolaire])
+}
+
+model Groupe {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  classeId        String    @db.Uuid
+  nom             String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  classe        Classe        @relation(fields: [classeId], references: [id])
+  membres       GroupeMembre[]
+
+  @@unique([classeId, nom])
+}
+
+model GroupeMembre {
+  groupeId String      @db.Uuid
+  eleveId  String      @db.Uuid
+  groupe   Groupe      @relation(fields: [groupeId], references: [id], onDelete: Cascade)
+  eleve    Utilisateur @relation(fields: [eleveId], references: [id], onDelete: Cascade)
+
+  @@id([groupeId, eleveId])
+}
+
+model Matiere {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  nom             String
+  code            String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  competences   Competence[]
+  affectations  Affectation[]
+
+  @@unique([etablissementId, code])
+}
+
+// Referentiel hierarchique : une competence peut avoir un parent (domaine -> competence).
+model Competence {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  matiereId       String    @db.Uuid
+  niveauId        String    @db.Uuid
+  parentId        String?   @db.Uuid
+  code            String
+  libelle         String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  matiere       Matiere       @relation(fields: [matiereId], references: [id])
+  niveau        Niveau        @relation(fields: [niveauId], references: [id])
+  parent        Competence?   @relation("hierarchie", fields: [parentId], references: [id])
+  enfants       Competence[]  @relation("hierarchie")
+
+  @@unique([etablissementId, matiereId, niveauId, code])
+  @@index([parentId])
+}
+
+model Inscription {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  eleveId         String    @db.Uuid
+  classeId        String    @db.Uuid
+  active          Boolean   @default(true)
+  debutLe         DateTime  @default(now())
+  finLe           DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  eleve         Utilisateur   @relation(fields: [eleveId], references: [id])
+  classe        Classe        @relation(fields: [classeId], references: [id])
+
+  @@unique([eleveId, classeId])
+  @@index([etablissementId, classeId])
+}
+
+model Affectation {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  enseignantId    String    @db.Uuid
+  classeId        String    @db.Uuid
+  matiereId       String    @db.Uuid
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  enseignant    Utilisateur   @relation(fields: [enseignantId], references: [id])
+  classe        Classe        @relation(fields: [classeId], references: [id])
+  matiere       Matiere       @relation(fields: [matiereId], references: [id])
+
+  @@unique([enseignantId, classeId, matiereId])
+}
+
+model LienParentEleve {
+  parentId String      @db.Uuid
+  eleveId  String      @db.Uuid
+  parent   Utilisateur @relation("parent", fields: [parentId], references: [id], onDelete: Cascade)
+  eleve    Utilisateur @relation("eleve", fields: [eleveId], references: [id], onDelete: Cascade)
+
+  @@id([parentId, eleveId])
+}
+
+// Consentement parental tracable : chaque changement cree une ligne (historique conserve).
+model ConsentementParental {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  eleveId         String    @db.Uuid
+  parentId        String    @db.Uuid
+  finalite        String
+  accorde         Boolean
+  accordeLe       DateTime  @default(now())
+  revoqueLe       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  eleve         Utilisateur   @relation("consentEleve", fields: [eleveId], references: [id])
+  parent        Utilisateur   @relation("consentParent", fields: [parentId], references: [id])
+
+  @@index([etablissementId, eleveId])
+}
+
+model JournalAudit {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  etablissementId String?  @db.Uuid
+  acteurId        String?  @db.Uuid
+  action          String
+  cibleType       String?
+  cibleId         String?
+  details         Json?
+  ip              String?
+  createdAt       DateTime @default(now())
+
+  etablissement Etablissement? @relation(fields: [etablissementId], references: [id])
+
+  @@index([etablissementId, createdAt])
+  @@index([action])
+}

@@ -1,0 +1,7 @@
+node_modules
+dist
+.next
+pnpm-lock.yaml
+docs/CAHIER_DES_CHARGES.md
+prompts_claude_code_LMS.md
+apps/api/prisma/migrations

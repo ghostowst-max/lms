@@ -1,0 +1,22 @@
+{
+  "name": "lms",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @lms/shared --filter @lms/api --filter @lms/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md,yml,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md,yml,css}\"",
+    "migrate": "pnpm --filter @lms/api prisma:migrate",
+    "seed": "pnpm --filter @lms/api prisma:seed",
+    "e2e": "pnpm --filter @lms/web e2e"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2"
+  }
+}
