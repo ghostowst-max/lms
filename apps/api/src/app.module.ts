@@ -7,6 +7,9 @@ import { CsrfMiddleware } from './common/csrf.middleware';
 import { JwtAuthGuard } from './common/jwt-auth.guard';
 import { LoggingInterceptor } from './common/logging.interceptor';
 import { RolesGuard } from './common/roles.guard';
+import { DevoirsService } from './exercices/devoirs.service';
+import { ExercicesController } from './exercices/exercices.controller';
+import { ExercicesService } from './exercices/exercices.service';
 import { TracesService } from './exercices/traces.service';
 import { ImportsController } from './imports/imports.controller';
 import { ImportsService } from './imports/imports.service';
@@ -28,11 +31,13 @@ import { StructureService } from './structure/structure.service';
     MailModule,
     AuthModule,
   ],
-  controllers: [StructureController, ImportsController, RgpdController],
+  controllers: [StructureController, ImportsController, RgpdController, ExercicesController],
   providers: [
     StructureService,
     ImportsService,
     RgpdService,
+    ExercicesService,
+    DevoirsService,
     TracesService,
     // Ordre : limitation de debit -> authentification -> roles.
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -53,6 +53,7 @@ describe('traces d apprentissage', () => {
         titre: 'Test',
         type: 'QCM_UNIQUE',
         statut: 'PUBLIE',
+        entrainement: true,
       },
     });
     const v = await prisma.exerciceVersion.create({

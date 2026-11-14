@@ -30,19 +30,21 @@ model Etablissement {
   deviceId  String?
   version   Int       @default(1)
 
-  utilisateurs     Utilisateur[]
-  niveaux          Niveau[]
-  classes          Classe[]
-  groupes          Groupe[]
-  matieres         Matiere[]
-  competences      Competence[]
-  inscriptions     Inscription[]
-  affectations     Affectation[]
-  consentements    ConsentementParental[]
-  journal          JournalAudit[]
-  exercices        Exercice[]
-  versionsExercice ExerciceVersion[]
-  traces           TraceApprentissage[]
+  utilisateurs        Utilisateur[]
+  niveaux             Niveau[]
+  classes             Classe[]
+  groupes             Groupe[]
+  matieres            Matiere[]
+  competences         Competence[]
+  inscriptions        Inscription[]
+  affectations        Affectation[]
+  consentements       ConsentementParental[]
+  journal             JournalAudit[]
+  exercices           Exercice[]
+  versionsExercice    ExerciceVersion[]
+  traces              TraceApprentissage[]
+  devoirs             Devoir[]
+  evaluationManuelles EvaluationManuelle[]
 }
 
 model Utilisateur {
@@ -76,6 +78,8 @@ model Utilisateur {
   parents             LienParentEleve[]      @relation("eleve")
   exercicesCrees      Exercice[]
   traces              TraceApprentissage[]
+  devoirsCrees        Devoir[]
+  evaluationsDonnees  EvaluationManuelle[]
   consentementsRecus  ConsentementParental[] @relation("consentEleve")
   consentementsDonnes ConsentementParental[] @relation("consentParent")
 
@@ -143,6 +147,7 @@ model Classe {
   groupes       Groupe[]
   inscriptions  Inscription[]
   affectations  Affectation[]
+  devoirs       Devoir[]
 
   @@unique([etablissementId, nom, anneeScolaire])
 }
@@ -189,6 +194,7 @@ model Matiere {
   competences   Competence[]
   affectations  Affectation[]
   exercices     Exercice[]
+  devoirs       Devoir[]
 
   @@unique([etablissementId, code])
 }
@@ -358,6 +364,8 @@ model Exercice {
   difficulte      Difficulte     @default(MOYEN)
   tags            String[]
   statut          StatutExercice @default(BROUILLON)
+  // Publie en acces libre (entrainement) : jouable hors devoir. Sinon, uniquement via un devoir.
+  entrainement    Boolean        @default(false)
   versionCourante Int            @default(1)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -372,6 +380,7 @@ model Exercice {
   versions      ExerciceVersion[]
   competences   ExerciceCompetence[]
   traces        TraceApprentissage[]
+  devoirItems   DevoirExercice[]
 
   @@index([etablissementId, matiereId, niveauId])
   @@index([tags], type: Gin)
@@ -396,6 +405,8 @@ model ExerciceVersion {
   enonce          String
   contenu         Json
   indices         Json     @default("[]")
+  // Parametres numeriques des variantes : [{nom, min, max, entier}]
+  parametres      Json     @default("[]")
   explication     String?
   tentativesMax   Int?
   dureeMaxSec     Int?
@@ -405,6 +416,7 @@ model ExerciceVersion {
   etablissement Etablissement        @relation(fields: [etablissementId], references: [id])
   exercice      Exercice             @relation(fields: [exerciceId], references: [id])
   traces        TraceApprentissage[]
+  devoirItems   DevoirExercice[]
 
   @@unique([exerciceId, numero])
 }
@@ -420,6 +432,7 @@ model TraceApprentissage {
   eleveId           String        @db.Uuid
   exerciceId        String        @db.Uuid
   exerciceVersionId String        @db.Uuid
+  devoirId          String?       @db.Uuid
   reponse           Json
   resultat          ResultatTrace
   score             Float
@@ -430,11 +443,74 @@ model TraceApprentissage {
   deviceId          String?
   createdAt         DateTime      @default(now())
 
-  etablissement   Etablissement   @relation(fields: [etablissementId], references: [id])
-  eleve           Utilisateur     @relation(fields: [eleveId], references: [id])
+  etablissement   Etablissement        @relation(fields: [etablissementId], references: [id])
+  eleve           Utilisateur          @relation(fields: [eleveId], references: [id])
+  exercice        Exercice             @relation(fields: [exerciceId], references: [id])
+  exerciceVersion ExerciceVersion      @relation(fields: [exerciceVersionId], references: [id])
+  devoir          Devoir?              @relation(fields: [devoirId], references: [id])
+  evaluations     EvaluationManuelle[]
+
+  @@index([etablissementId, eleveId, exerciceId])
+  @@index([devoirId, eleveId])
+  @@index([exerciceId, createdAt])
+}
+
+// Devoir : un ensemble d exercices (versions figees) propose a une classe sur une periode.
+model Devoir {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  auteurId        String    @db.Uuid
+  classeId        String    @db.Uuid
+  matiereId       String    @db.Uuid
+  titre           String
+  consigne        String?
+  ouvreLe         DateTime
+  fermeLe         DateTime
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement        @relation(fields: [etablissementId], references: [id])
+  auteur        Utilisateur          @relation(fields: [auteurId], references: [id])
+  classe        Classe               @relation(fields: [classeId], references: [id])
+  matiere       Matiere              @relation(fields: [matiereId], references: [id])
+  items         DevoirExercice[]
+  traces        TraceApprentissage[]
+
+  @@index([etablissementId, classeId])
+}
+
+// Bareme : `points` par exercice, version de l exercice epinglee a la creation du devoir.
+model DevoirExercice {
+  devoirId          String @db.Uuid
+  exerciceId        String @db.Uuid
+  exerciceVersionId String @db.Uuid
+  ordre             Int
+  points            Float
+
+  devoir          Devoir          @relation(fields: [devoirId], references: [id], onDelete: Cascade)
   exercice        Exercice        @relation(fields: [exerciceId], references: [id])
   exerciceVersion ExerciceVersion @relation(fields: [exerciceVersionId], references: [id])
 
-  @@index([etablissementId, eleveId, exerciceId])
-  @@index([exerciceId, createdAt])
+  @@id([devoirId, exerciceId])
+}
+
+// Correction manuelle d une trace : ajout seul (la plus recente fait foi), la trace d origine
+// n est jamais modifiee.
+model EvaluationManuelle {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  etablissementId String   @db.Uuid
+  traceId         String   @db.Uuid
+  evaluateurId    String   @db.Uuid
+  points          Float
+  commentaire     String?
+  createdAt       DateTime @default(now())
+
+  etablissement Etablissement      @relation(fields: [etablissementId], references: [id])
+  trace         TraceApprentissage @relation(fields: [traceId], references: [id])
+  evaluateur    Utilisateur        @relation(fields: [evaluateurId], references: [id])
+
+  @@index([traceId, createdAt])
 }

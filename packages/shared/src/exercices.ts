@@ -136,6 +136,8 @@ export const enregistrerTraceSchema = z.object({
   exerciceId: z.string().uuid(),
   /** Version affichée à l'élève (important pour une réponse donnée hors ligne). */
   exerciceVersionId: z.string().uuid(),
+  /** Devoir dans lequel l'exercice est réalisé ; absent = entraînement libre. */
+  devoirId: z.string().uuid().optional(),
   reponse: reponseExerciceSchema,
   dureeMs: z
     .number()
@@ -148,3 +150,122 @@ export const enregistrerTraceSchema = z.object({
   deviceId: z.string().max(100).optional(),
 });
 export type EnregistrerTraceInput = z.infer<typeof enregistrerTraceSchema>;
+
+// ---------------------------------------------------------------------------
+// Exercices : création, recherche
+// ---------------------------------------------------------------------------
+
+/** Paramètre numérique d'une variante : `{nom}` est remplacé dans les textes de l'exercice. */
+export const parametreVarianteSchema = z
+  .object({
+    nom: z.string().regex(/^[a-z][a-z0-9]{0,9}$/),
+    min: z.number().finite(),
+    max: z.number().finite(),
+    entier: z.boolean().default(true),
+  })
+  .refine((p) => p.min <= p.max, { message: 'min doit être inférieur ou égal à max' });
+export type ParametreVariante = z.infer<typeof parametreVarianteSchema>;
+
+const tagSchema = z.string().trim().min(1).max(40);
+
+export const exerciceBaseSchema = z.object({
+  titre: z.string().trim().min(1).max(200),
+  matiereId: z.string().uuid(),
+  niveauId: z.string().uuid(),
+  difficulte: difficulteSchema.default('MOYEN'),
+  tags: z.array(tagSchema).max(20).default([]),
+  competenceIds: z.array(z.string().uuid()).max(20).default([]),
+  enonce: z.string().min(1).max(10000),
+  contenu: contenuExerciceSchema,
+  /** Indices progressifs, du plus discret au plus explicite. */
+  indices: z.array(z.string().min(1).max(1000)).max(10).default([]),
+  explication: z.string().max(5000).optional(),
+  tentativesMax: z.number().int().min(1).max(100).nullable().default(null),
+  dureeMaxSec: z
+    .number()
+    .int()
+    .min(5)
+    .max(4 * 3600)
+    .nullable()
+    .default(null),
+  parametres: z.array(parametreVarianteSchema).max(8).default([]),
+});
+export const creerExerciceSchema = exerciceBaseSchema;
+export type CreerExerciceInput = z.infer<typeof creerExerciceSchema>;
+/** Modifier = publier une nouvelle version (le type d'exercice ne change pas). */
+export const modifierExerciceSchema = exerciceBaseSchema;
+
+export const publierExerciceSchema = z.object({ entrainement: z.boolean().default(false) });
+
+export const rechercheExercicesSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  tags: z
+    .string()
+    .max(400)
+    .optional()
+    .transform((v) =>
+      v
+        ? v
+            .split(',')
+            .map((t) => t.trim())
+            .filter(Boolean)
+        : [],
+    ),
+  matiereId: z.string().uuid().optional(),
+  niveauId: z.string().uuid().optional(),
+  competenceId: z.string().uuid().optional(),
+  type: typeExerciceSchema.optional(),
+  difficulte: difficulteSchema.optional(),
+  statut: z.enum(['BROUILLON', 'PUBLIE', 'ARCHIVE']).optional(),
+  mine: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+// ---------------------------------------------------------------------------
+// Devoirs
+// ---------------------------------------------------------------------------
+
+export const creerDevoirSchema = z
+  .object({
+    titre: z.string().trim().min(1).max(200),
+    consigne: z.string().max(5000).optional(),
+    classeId: z.string().uuid(),
+    matiereId: z.string().uuid(),
+    ouvreLe: z.string().datetime(),
+    fermeLe: z.string().datetime(),
+    items: z
+      .array(
+        z.object({
+          exerciceId: z.string().uuid(),
+          points: z.number().positive().max(1000),
+        }),
+      )
+      .min(1)
+      .max(100)
+      .refine((l) => new Set(l.map((i) => i.exerciceId)).size === l.length, {
+        message: 'Un exercice ne peut apparaître qu’une fois',
+      }),
+  })
+  .refine((d) => new Date(d.fermeLe) > new Date(d.ouvreLe), {
+    message: 'La clôture doit suivre l’ouverture',
+    path: ['fermeLe'],
+  });
+export type CreerDevoirInput = z.infer<typeof creerDevoirSchema>;
+
+/** Après ouverture seuls le titre, la consigne et la clôture changent (le barème est figé). */
+export const modifierDevoirSchema = z.object({
+  titre: z.string().trim().min(1).max(200).optional(),
+  consigne: z.string().max(5000).nullable().optional(),
+  ouvreLe: z.string().datetime().optional(),
+  fermeLe: z.string().datetime().optional(),
+  items: creerDevoirSchema.innerType().shape.items.optional(),
+});
+
+export const evaluationManuelleSchema = z.object({
+  points: z.number().min(0).max(1000),
+  commentaire: z.string().trim().max(2000).optional(),
+});

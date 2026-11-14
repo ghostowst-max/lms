@@ -1,14 +1,23 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { contenuExerciceSchema, EnregistrerTraceInput, ResultatCorrection } from '@lms/shared';
+import { z } from 'zod';
+import {
+  contenuExerciceSchema,
+  EnregistrerTraceInput,
+  parametreVarianteSchema,
+  ResultatCorrection,
+} from '@lms/shared';
 import { AuthUser } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { corriger } from './correction';
+import { ExercicesService, graineVariante } from './exercices.service';
+import { genererValeurs, substituer } from './variantes';
 
 export interface TraceEnregistree {
   reponseId: string;
@@ -25,7 +34,10 @@ export interface TraceEnregistree {
  */
 @Injectable()
 export class TracesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly exercices: ExercicesService,
+  ) {}
 
   async enregistrer(user: AuthUser, dto: EnregistrerTraceInput): Promise<TraceEnregistree> {
     if (user.role !== 'ELEVE') throw new ForbiddenException('Réservé aux élèves');
@@ -35,17 +47,20 @@ export class TracesService {
     const existante = await db.traceApprentissage.findFirst({ where: { id: dto.reponseId } });
     if (existante) return this.rejouer(user, dto, existante);
 
-    const exercice = await db.exercice.findFirst({
-      where: { id: dto.exerciceId, statut: 'PUBLIE' },
-    });
-    if (!exercice) throw new NotFoundException('Exercice introuvable');
-    const version = await db.exerciceVersion.findFirst({
-      where: { id: dto.exerciceVersionId, exerciceId: exercice.id },
-    });
+    // Acces : devoir ouvert (heure du SERVEUR : la date de l'appareil est falsifiable ; la
+    // synchronisation differee hors ligne sera traitee a l'etape 4) ou entrainement libre.
+    if (new Date(dto.repondueLe).getTime() > Date.now() + 5 * 60_000)
+      throw new BadRequestException('Horodatage dans le futur');
+    const acces = await this.exercices.resoudreAcces(
+      user,
+      dto.exerciceId,
+      dto.devoirId,
+      new Date(),
+      dto.exerciceVersionId,
+    );
+    const exercice = { id: acces.exerciceId };
+    const version = await db.exerciceVersion.findFirst({ where: { id: acces.versionId } });
     if (!version) throw new NotFoundException('Version introuvable');
-
-    const contenu = contenuExerciceSchema.parse(version.contenu);
-    const resultat = corriger(contenu, dto.reponse);
 
     const precedentes = await db.traceApprentissage.count({
       where: { eleveId: user.id, exerciceId: exercice.id, exerciceVersionId: version.id },
@@ -55,6 +70,18 @@ export class TracesService {
     }
     const tentative = precedentes + 1;
 
+    // La variante est rederivee cote serveur : le client ne peut pas choisir ses valeurs.
+    const valeurs = genererValeurs(
+      z.array(parametreVarianteSchema).parse(version.parametres ?? []),
+      graineVariante(user.id, version.id, tentative),
+    );
+    const contenu = substituer(contenuExerciceSchema.parse(version.contenu), valeurs);
+    let resultat = corriger(contenu, dto.reponse);
+    // Duree declaree par l'appareil (non verifiable) ; tolerance de 2 s pour la latence.
+    if (version.dureeMaxSec !== null && dto.dureeMs > version.dureeMaxSec * 1000 + 2000) {
+      resultat = { statut: 'INCORRECT', score: 0 };
+    }
+
     try {
       await db.traceApprentissage.create({
         data: {
@@ -62,6 +89,7 @@ export class TracesService {
           eleveId: user.id,
           exerciceId: exercice.id,
           exerciceVersionId: version.id,
+          devoirId: acces.devoirId,
           reponse: dto.reponse as Prisma.InputJsonValue,
           resultat: resultat.statut,
           score: resultat.score,
