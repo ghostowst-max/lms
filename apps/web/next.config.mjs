@@ -10,7 +10,8 @@ const nextConfig = {
     const api = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"),
+      "script-src 'self' 'unsafe-inline'" +
+        (process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"),
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data:",
       `connect-src 'self' ${api}`,

@@ -5,7 +5,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const candidates = [join(here, '.venv', 'Scripts', 'python.exe'), join(here, '.venv', 'bin', 'python')];
+const candidates = [
+  join(here, '.venv', 'Scripts', 'python.exe'),
+  join(here, '.venv', 'bin', 'python'),
+];
 const python = candidates.find(existsSync) ?? 'python';
 const result = spawnSync(python, process.argv.slice(2), { cwd: here, stdio: 'inherit' });
 process.exit(result.status ?? 1);

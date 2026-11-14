@@ -24,7 +24,7 @@ function csrfCookie(): string | undefined {
 }
 
 interface Options {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   form?: FormData;
 }
@@ -78,4 +78,12 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** Telecharge une ressource texte (ex. export CSV) avec la meme authentification. */
+export async function apiText(path: string): Promise<string> {
+  let res = await rawFetch(path, {});
+  if (res.status === 401 && (await refreshSession())) res = await rawFetch(path, {});
+  if (!res.ok) throw new ApiError(res.status);
+  return res.text();
 }

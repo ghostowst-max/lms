@@ -2,7 +2,7 @@
 
 Source de vérité fonctionnelle : `docs/CAHIER_DES_CHARGES.md` (extrait du PDF). Ce fichier décrit l'état réel du dépôt à la fin de l'**étape 1 (socle)**. Les étapes suivantes (contenus, IA, hors ligne) sont décrites dans `prompts_claude_code_LMS.md`.
 
-## Étape 2 (en cours) — sous-phases B1 et B2 (API) livrées
+## Étape 2 (en cours) — sous-phases B1 et B2 livrées (API + écrans)
 
 Exercices et traces d'apprentissage (pas de contenu d'exemple : le seed est inchangé, les écrans resteront vides jusqu'à saisie par les enseignants).
 
@@ -10,6 +10,8 @@ Exercices et traces d'apprentissage (pas de contenu d'exemple : le seed est inch
 - **Correction** : `apps/api/src/exercices/correction.ts`, fonction pure `corriger(contenu, reponse)`. Crédit partiel (QCM multiple : bonnes − mauvaises ; trous, paires, éléments au prorata). Ouverte → `EN_ATTENTE` (correction manuelle puis IA, étape 3). Maths : `math-expr.ts`, évaluateur sans `eval`, équivalence **numérique** (points d'échantillonnage fixes), pas symbolique.
 - **Modèles** (migration additive) : `Exercice` (métadonnées, tags GIN, soft-delete), `ExerciceVersion` (contenu figé, une modification = nouvelle version), `ExerciceCompetence`, `TraceApprentissage`.
 - **Traces** : `TracesService.enregistrer`. Clé primaire = `reponseId` généré par le client (idempotence, y compris sous concurrence) ; résultat et n° de tentative **recalculés par le serveur** ; même `reponseId` pour un autre élève → 409. Table **en ajout seul** : trigger SQL refuse UPDATE/DELETE ligne à ligne (exception assumée à la règle `deletedAt`/`version` : pas de `updatedAt`, `deletedAt`, `version` sur cette table). Une correction manuelle/IA ajoutera une table d'évaluation, elle ne réécrit pas la trace.
+- **B2 — écrans web** : `/exercices` (banque, recherche, publier/archiver), `/exercices/nouveau` (éditeur par type : `components/exercice-editor.tsx`), `/exercices/[id]/jouer?devoirId=` (`components/exercice-player.tsx`, élève), `/devoirs`, `/devoirs/nouveau`, `/devoirs/[id]` (élève : exercices + sa note ; enseignant : résultats, réponses à corriger, export CSV). Liens d'accès dans le tableau de bord. Textes i18n `exercices.*` et `devoirs.*` en fr/en/ar. Le lecteur génère **un `reponseId` par tentative** (un renvoi après coupure reste idempotent) et remplace le glisser-déposer par des listes déroulantes (alternative clavier WCAG 2.5.7 ; la couche visuelle de glisser-déposer reste à faire). Aucune donnée d'exemple n'est ajoutée au seed.
+- **Limites connues de B2** (à reprendre) : pas d'écran de _modification_ d'un exercice (l'API `PUT /exercices/:id` existe), pas de liste d'exercices « entraînement libre » côté élève (accessible seulement par lien), pas de saisie de formule WYSIWYG (syntaxe texte `2*(x+1)`), pas de rapports par compétence (étape 3).
 - **B2 — API** (`apps/api/src/exercices/`, une seule `ExercicesController`) :
   - Banque : `GET/POST /exercices`, `GET/PUT/DELETE /exercices/:id`, `POST …/publier` (`entrainement` = jouable hors devoir), `…/archiver`. Rôles : écriture ENSEIGNANT (matière affectée) + ADMINISTRATEUR ; lecture + RESPONSABLE_PEDAGOGIQUE. Un brouillon est invisible (404) pour les autres enseignants. Modifier = nouvelle `ExerciceVersion` (le type ne change pas). Recherche : `q`, `tags` (tous requis), `matiereId`, `niveauId`, `competenceId`, `type`, `difficulte`, `statut`, `mine`.
   - Validation de cohérence (`validation.ts`) : bonnes réponses ∈ options, marqueurs `[[id]]` ↔ trous, zones existantes, expression maths lisible.
@@ -144,7 +146,8 @@ Mot de passe commun : `Demo-Passw0rd-2025`. Secret TOTP du personnel : `JBSWY3DP
 
 ## Tests
 
-- `apps/api/test/*.e2e-spec.ts` : 33 tests d'intégration sur une vraie base PostgreSQL (`lms_test`) — authentification (2FA, verrouillage, rotation de refresh, CSRF, réinitialisation, 429), rôles, isolation entre établissements, import CSV, RGPD, consentement, passage d'année.
+- `apps/api/test/*.e2e-spec.ts` + `src/**/*.spec.ts` : 78 tests (33 de l'étape 1, 45 pour exercices/traces/devoirs/correction) d'intégration sur une vraie base PostgreSQL (`lms_test`) — authentification (2FA, verrouillage, rotation de refresh, CSRF, réinitialisation, 429), rôles, isolation entre établissements, import CSV, RGPD, consentement, passage d'année.
 - `apps/ai/tests` : test de `/health`.
+- `apps/web/e2e/exercices.spec.ts` : 2 tests Playwright (parcours enseignant → élève → note, avec axe WCAG sur l'éditeur et le lecteur ; élève sans accès à la banque).
 - `apps/web/e2e/login.spec.ts` : 12 tests Playwright (connexion par rôle, TOTP, accès console, import CSV dans le navigateur, RTL arabe, clavier, axe WCAG A/AA sur login, mot de passe oublié, tableau de bord, console).
 - CI : `.github/workflows/ci.yml` (format, lint, tests, build, migrate+seed, e2e).
