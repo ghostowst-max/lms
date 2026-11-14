@@ -24,7 +24,7 @@ export class RgpdService {
   async export(actor: AuthUser, targetId: string, ip: string | null) {
     const t = await this.resolveTarget(actor, targetId);
     const db = this.prisma.tenant(actor.etablissementId);
-    const [inscriptions, affectations, consentements, journal, groupes, enfants, traces] =
+    const [inscriptions, affectations, consentements, journal, groupes, enfants, traces, lectures] =
       await Promise.all([
         db.inscription.findMany({
           where: { eleveId: t.id },
@@ -66,6 +66,10 @@ export class RgpdService {
             repondueLe: true,
           },
         }),
+        db.progressionLecture.findMany({
+          where: { eleveId: t.id },
+          select: { leconId: true, position: true, termine: true, tempsSec: true, updatedAt: true },
+        }),
       ]);
     await this.audit.log({
       etablissementId: actor.etablissementId,
@@ -95,6 +99,7 @@ export class RgpdService {
       enfants,
       journalActivite: journal,
       tracesApprentissage: traces,
+      progressionLecture: lectures,
     };
   }
 

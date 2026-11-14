@@ -19,6 +19,7 @@ import { AuthUser } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantClient } from '../prisma/tenant';
 import { contenuPublic, verifierContenu } from './validation';
+import { leconPublieePourEleve } from '../cours/visibilite';
 import { genererValeurs, melanger, substituer } from './variantes';
 
 type Creer = z.infer<typeof creerExerciceSchema>;
@@ -35,6 +36,7 @@ export interface AccesEleve {
   exerciceId: string;
   versionId: string;
   devoirId: string | null;
+  leconId: string | null;
 }
 
 @Injectable()
@@ -312,8 +314,28 @@ export class ExercicesService {
     devoirId: string | undefined,
     maintenant: Date,
     versionDemandee?: string,
+    leconId?: string,
   ): Promise<AccesEleve> {
     const db = this.db(user);
+    if (devoirId && leconId) throw new BadRequestException('Devoir et leçon ne se combinent pas');
+    if (leconId) {
+      // Exercice incrusté dans une leçon publiée visible par l'élève (version publiée du cours).
+      const lecon = await leconPublieePourEleve(db, user.id, leconId);
+      const incruste = lecon
+        ? await db.leconExercice.findFirst({ where: { leconId, exerciceId } })
+        : null;
+      const ex = incruste
+        ? await db.exercice.findFirst({ where: { id: exerciceId, statut: 'PUBLIE' } })
+        : null;
+      if (!ex) throw new NotFoundException('Exercice introuvable');
+      const v = await db.exerciceVersion.findFirst({
+        where: versionDemandee
+          ? { id: versionDemandee, exerciceId }
+          : { exerciceId, numero: ex.versionCourante },
+      });
+      if (!v) throw new NotFoundException('Version introuvable');
+      return { exerciceId, versionId: v.id, devoirId: null, leconId };
+    }
     if (devoirId) {
       const devoir = await db.devoir.findFirst({
         where: {
@@ -328,7 +350,7 @@ export class ExercicesService {
       if (maintenant > devoir.fermeLe) throw new ForbiddenException('Devoir clos');
       if (versionDemandee && versionDemandee !== item.exerciceVersionId)
         throw new NotFoundException('Version introuvable');
-      return { exerciceId, versionId: item.exerciceVersionId, devoirId };
+      return { exerciceId, versionId: item.exerciceVersionId, devoirId, leconId: null };
     }
     const ex = await db.exercice.findFirst({
       where: { id: exerciceId, statut: 'PUBLIE', entrainement: true },
@@ -340,12 +362,19 @@ export class ExercicesService {
         : { exerciceId, numero: ex.versionCourante },
     });
     if (!v) throw new NotFoundException('Version introuvable');
-    return { exerciceId, versionId: v.id, devoirId: null };
+    return { exerciceId, versionId: v.id, devoirId: null, leconId: null };
   }
 
-  async jouer(user: AuthUser, exerciceId: string, devoirId?: string) {
+  async jouer(user: AuthUser, exerciceId: string, devoirId?: string, leconId?: string) {
     if (user.role !== 'ELEVE') throw new ForbiddenException('Réservé aux élèves');
-    const acces = await this.resoudreAcces(user, exerciceId, devoirId, new Date());
+    const acces = await this.resoudreAcces(
+      user,
+      exerciceId,
+      devoirId,
+      new Date(),
+      undefined,
+      leconId,
+    );
     const db = this.db(user);
     const [ex, v, precedentes] = await Promise.all([
       db.exercice.findFirstOrThrow({ where: { id: exerciceId } }),
@@ -364,6 +393,7 @@ export class ExercicesService {
       exerciceId,
       exerciceVersionId: v.id,
       devoirId: acces.devoirId,
+      leconId: acces.leconId,
       titre: ex.titre,
       type: ex.type,
       enonce: substituer(v.enonce, valeurs),
@@ -377,9 +407,16 @@ export class ExercicesService {
 
   /** Indice n (à partir de 1) pour la tentative en cours. L'élève déclare ensuite le nombre
    *  d'indices utilisés dans sa réponse. */
-  async indice(user: AuthUser, exerciceId: string, n: number, devoirId?: string) {
+  async indice(user: AuthUser, exerciceId: string, n: number, devoirId?: string, leconId?: string) {
     if (user.role !== 'ELEVE') throw new ForbiddenException('Réservé aux élèves');
-    const acces = await this.resoudreAcces(user, exerciceId, devoirId, new Date());
+    const acces = await this.resoudreAcces(
+      user,
+      exerciceId,
+      devoirId,
+      new Date(),
+      undefined,
+      leconId,
+    );
     const v = await this.db(user).exerciceVersion.findFirstOrThrow({
       where: { id: acces.versionId },
     });

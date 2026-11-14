@@ -45,6 +45,12 @@ model Etablissement {
   traces              TraceApprentissage[]
   devoirs             Devoir[]
   evaluationManuelles EvaluationManuelle[]
+  cours               Cours[]
+  modules             Module[]
+  chapitres           Chapitre[]
+  lecons              Lecon[]
+  versionsLecon       LeconVersion[]
+  progressions        ProgressionLecture[]
 }
 
 model Utilisateur {
@@ -78,6 +84,10 @@ model Utilisateur {
   parents             LienParentEleve[]      @relation("eleve")
   exercicesCrees      Exercice[]
   traces              TraceApprentissage[]
+  coursCrees          Cours[]
+  coursPartages       CoursPartage[]
+  versionsLeconCrees  LeconVersion[]
+  progressions        ProgressionLecture[]
   devoirsCrees        Devoir[]
   evaluationsDonnees  EvaluationManuelle[]
   consentementsRecus  ConsentementParental[] @relation("consentEleve")
@@ -125,6 +135,7 @@ model Niveau {
   classes       Classe[]
   competences   Competence[]
   exercices     Exercice[]
+  cours         Cours[]
 
   @@unique([etablissementId, nom])
 }
@@ -148,6 +159,7 @@ model Classe {
   inscriptions  Inscription[]
   affectations  Affectation[]
   devoirs       Devoir[]
+  coursClasses  CoursClasse[]
 
   @@unique([etablissementId, nom, anneeScolaire])
 }
@@ -195,6 +207,7 @@ model Matiere {
   affectations  Affectation[]
   exercices     Exercice[]
   devoirs       Devoir[]
+  cours         Cours[]
 
   @@unique([etablissementId, code])
 }
@@ -220,6 +233,7 @@ model Competence {
   parent        Competence?          @relation("hierarchie", fields: [parentId], references: [id])
   enfants       Competence[]         @relation("hierarchie")
   exercices     ExerciceCompetence[]
+  lecons        LeconCompetence[]
 
   @@unique([etablissementId, matiereId, niveauId, code])
   @@index([parentId])
@@ -381,6 +395,7 @@ model Exercice {
   competences   ExerciceCompetence[]
   traces        TraceApprentissage[]
   devoirItems   DevoirExercice[]
+  lecons        LeconExercice[]
 
   @@index([etablissementId, matiereId, niveauId])
   @@index([tags], type: Gin)
@@ -449,6 +464,8 @@ model TraceApprentissage {
   exerciceVersion ExerciceVersion      @relation(fields: [exerciceVersionId], references: [id])
   devoir          Devoir?              @relation(fields: [devoirId], references: [id])
   evaluations     EvaluationManuelle[]
+  leconId         String?              @db.Uuid
+  lecon           Lecon?               @relation(fields: [leconId], references: [id])
 
   @@index([etablissementId, eleveId, exerciceId])
   @@index([devoirId, eleveId])
@@ -513,4 +530,204 @@ model EvaluationManuelle {
   evaluateur    Utilisateur        @relation(fields: [evaluateurId], references: [id])
 
   @@index([traceId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Etape 2 / A : cours > module > chapitre > lecon
+// ---------------------------------------------------------------------------
+
+enum StatutCours {
+  BROUILLON
+  PUBLIE
+  ARCHIVE
+}
+
+enum DroitPartage {
+  LECTURE
+  EDITION
+}
+
+model Cours {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  etablissementId String      @db.Uuid
+  auteurId        String      @db.Uuid
+  matiereId       String      @db.Uuid
+  niveauId        String      @db.Uuid
+  titre           String
+  description     String?
+  statut          StatutCours @default(BROUILLON)
+  // Les eleves voient le cours des que statut = PUBLIE et publieLe <= maintenant
+  // (publication planifiee : pas de tache de fond, la date est evaluee a la lecture).
+  publieLe        DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int         @default(1)
+
+  etablissement Etablissement        @relation(fields: [etablissementId], references: [id])
+  auteur        Utilisateur          @relation(fields: [auteurId], references: [id])
+  matiere       Matiere              @relation(fields: [matiereId], references: [id])
+  niveau        Niveau               @relation(fields: [niveauId], references: [id])
+  modules       Module[]
+  chapitres     Chapitre[]
+  lecons        Lecon[]
+  partages      CoursPartage[]
+  classes       CoursClasse[]
+  progressions  ProgressionLecture[]
+
+  @@index([etablissementId, auteurId])
+}
+
+model CoursPartage {
+  coursId      String       @db.Uuid
+  enseignantId String       @db.Uuid
+  droit        DroitPartage
+  cours        Cours        @relation(fields: [coursId], references: [id], onDelete: Cascade)
+  enseignant   Utilisateur  @relation(fields: [enseignantId], references: [id], onDelete: Cascade)
+
+  @@id([coursId, enseignantId])
+}
+
+model CoursClasse {
+  coursId  String @db.Uuid
+  classeId String @db.Uuid
+  cours    Cours  @relation(fields: [coursId], references: [id], onDelete: Cascade)
+  classe   Classe @relation(fields: [classeId], references: [id])
+
+  @@id([coursId, classeId])
+}
+
+model Module {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  coursId         String    @db.Uuid
+  titre           String
+  ordre           Int
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  cours         Cours         @relation(fields: [coursId], references: [id])
+  chapitres     Chapitre[]
+
+  @@index([coursId, ordre])
+}
+
+model Chapitre {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  coursId         String    @db.Uuid
+  moduleId        String    @db.Uuid
+  titre           String
+  ordre           Int
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  cours         Cours         @relation(fields: [coursId], references: [id])
+  module        Module        @relation(fields: [moduleId], references: [id])
+  lecons        Lecon[]
+
+  @@index([moduleId, ordre])
+}
+
+// `version` sert aussi de revision du brouillon (controle de conflit de l auto-enregistrement).
+// `brouillon` est la copie de travail ; LeconVersion en garde des instantanes immuables ;
+// `versionPublieeId` est l instantane vu par les eleves.
+model Lecon {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  etablissementId   String    @db.Uuid
+  coursId           String    @db.Uuid
+  chapitreId        String    @db.Uuid
+  titre             String
+  ordre             Int
+  brouillon         Json
+  dernierSnapshotLe DateTime?
+  versionPublieeId  String?   @unique @db.Uuid
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+  deviceId          String?
+  version           Int       @default(1)
+
+  etablissement  Etablissement        @relation(fields: [etablissementId], references: [id])
+  cours          Cours                @relation(fields: [coursId], references: [id])
+  chapitre       Chapitre             @relation(fields: [chapitreId], references: [id])
+  versions       LeconVersion[]       @relation("versionsDeLecon")
+  versionPubliee LeconVersion?        @relation("versionPublieeDeLecon", fields: [versionPublieeId], references: [id])
+  competences    LeconCompetence[]
+  exercices      LeconExercice[]
+  progressions   ProgressionLecture[]
+  traces         TraceApprentissage[]
+
+  @@index([chapitreId, ordre])
+}
+
+model LeconVersion {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  etablissementId String   @db.Uuid
+  leconId         String   @db.Uuid
+  numero          Int
+  contenu         Json
+  libelle         String?
+  auteurId        String   @db.Uuid
+  createdAt       DateTime @default(now())
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  lecon         Lecon         @relation("versionsDeLecon", fields: [leconId], references: [id])
+  publieePour   Lecon?        @relation("versionPublieeDeLecon")
+  auteur        Utilisateur   @relation(fields: [auteurId], references: [id])
+
+  @@unique([leconId, numero])
+}
+
+model LeconCompetence {
+  leconId      String     @db.Uuid
+  competenceId String     @db.Uuid
+  lecon        Lecon      @relation(fields: [leconId], references: [id], onDelete: Cascade)
+  competence   Competence @relation(fields: [competenceId], references: [id])
+
+  @@id([leconId, competenceId])
+}
+
+// Exercices incrustes dans la version PUBLIEE d une lecon (donne l acces aux eleves).
+model LeconExercice {
+  leconId    String   @db.Uuid
+  exerciceId String   @db.Uuid
+  lecon      Lecon    @relation(fields: [leconId], references: [id], onDelete: Cascade)
+  exercice   Exercice @relation(fields: [exerciceId], references: [id])
+
+  @@id([leconId, exerciceId])
+}
+
+// Etat de lecture (une ligne par eleve et lecon, mise a jour sur place).
+// Pas de deletedAt : etat derive, supprime avec l anonymisation de l eleve.
+model ProgressionLecture {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  etablissementId String   @db.Uuid
+  eleveId         String   @db.Uuid
+  coursId         String   @db.Uuid
+  leconId         String   @db.Uuid
+  position        Float    @default(0)
+  termine         Boolean  @default(false)
+  tempsSec        Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deviceId        String?
+  version         Int      @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  eleve         Utilisateur   @relation(fields: [eleveId], references: [id])
+  cours         Cours         @relation(fields: [coursId], references: [id])
+  lecon         Lecon         @relation(fields: [leconId], references: [id])
+
+  @@unique([eleveId, leconId])
+  @@index([eleveId, coursId, updatedAt])
 }

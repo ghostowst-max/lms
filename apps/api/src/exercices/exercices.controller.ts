@@ -32,7 +32,10 @@ import { ExercicesService } from './exercices.service';
 import { TracesService } from './traces.service';
 
 const id = new ParseUUIDPipe();
-const devoirQuery = z.object({ devoirId: z.string().uuid().optional() });
+const devoirQuery = z.object({
+  devoirId: z.string().uuid().optional(),
+  leconId: z.string().uuid().optional(),
+});
 
 @ApiTags('exercices')
 @ApiBearerAuth()
@@ -112,7 +115,7 @@ export class ExercicesController {
     @Param('id', id) exId: string,
     @Query(new ZodPipe(devoirQuery)) q: z.infer<typeof devoirQuery>,
   ) {
-    return this.exercices.jouer(u, exId, q.devoirId);
+    return this.exercices.jouer(u, exId, q.devoirId, q.leconId);
   }
 
   @Get('exercices/:id/indices/:n')
@@ -123,7 +126,7 @@ export class ExercicesController {
     @Param('n', ParseIntPipe) n: number,
     @Query(new ZodPipe(devoirQuery)) q: z.infer<typeof devoirQuery>,
   ) {
-    return this.exercices.indice(u, exId, n, q.devoirId);
+    return this.exercices.indice(u, exId, n, q.devoirId, q.leconId);
   }
 
   @Post('traces')

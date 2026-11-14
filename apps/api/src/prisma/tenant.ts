@@ -17,6 +17,12 @@ const TENANT_MODELS = new Set<string>([
   'TraceApprentissage',
   'Devoir',
   'EvaluationManuelle',
+  'Cours',
+  'Module',
+  'Chapitre',
+  'Lecon',
+  'LeconVersion',
+  'ProgressionLecture',
 ]);
 const SOFT_DELETE_MODELS = new Set<string>([
   'Utilisateur',
@@ -30,6 +36,10 @@ const SOFT_DELETE_MODELS = new Set<string>([
   'ConsentementParental',
   'Exercice',
   'Devoir',
+  'Cours',
+  'Module',
+  'Chapitre',
+  'Lecon',
 ]);
 const READ_OPS = new Set([
   'findMany',

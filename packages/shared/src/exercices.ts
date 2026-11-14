@@ -138,6 +138,8 @@ export const enregistrerTraceSchema = z.object({
   exerciceVersionId: z.string().uuid(),
   /** Devoir dans lequel l'exercice est réalisé ; absent = entraînement libre. */
   devoirId: z.string().uuid().optional(),
+  /** Leçon publiée dans laquelle l'exercice est incrusté (alternative au devoir). */
+  leconId: z.string().uuid().optional(),
   reponse: reponseExerciceSchema,
   dureeMs: z
     .number()

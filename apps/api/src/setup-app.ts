@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -14,12 +15,14 @@ export function setupApp(app: INestApplication): void {
       crossOriginResourcePolicy: { policy: 'same-site' },
     }),
   );
+  // Les lecons (contenu riche) depassent la limite par defaut de 100 ko.
+  (app as NestExpressApplication).useBodyParser('json', { limit: '1mb' });
   app.use(cookieParser());
   app.enableCors({
     origin: env().WEB_ORIGIN,
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
 }
 

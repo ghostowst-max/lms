@@ -57,6 +57,7 @@ export class TracesService {
       dto.devoirId,
       new Date(),
       dto.exerciceVersionId,
+      dto.leconId,
     );
     const exercice = { id: acces.exerciceId };
     const version = await db.exerciceVersion.findFirst({ where: { id: acces.versionId } });
@@ -90,6 +91,7 @@ export class TracesService {
           exerciceId: exercice.id,
           exerciceVersionId: version.id,
           devoirId: acces.devoirId,
+          leconId: acces.leconId,
           reponse: dto.reponse as Prisma.InputJsonValue,
           resultat: resultat.statut,
           score: resultat.score,

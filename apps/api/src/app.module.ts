@@ -7,6 +7,9 @@ import { CsrfMiddleware } from './common/csrf.middleware';
 import { JwtAuthGuard } from './common/jwt-auth.guard';
 import { LoggingInterceptor } from './common/logging.interceptor';
 import { RolesGuard } from './common/roles.guard';
+import { CoursController } from './cours/cours.controller';
+import { CoursService } from './cours/cours.service';
+import { LeconsService } from './cours/lecons.service';
 import { DevoirsService } from './exercices/devoirs.service';
 import { ExercicesController } from './exercices/exercices.controller';
 import { ExercicesService } from './exercices/exercices.service';
@@ -31,11 +34,19 @@ import { StructureService } from './structure/structure.service';
     MailModule,
     AuthModule,
   ],
-  controllers: [StructureController, ImportsController, RgpdController, ExercicesController],
+  controllers: [
+    StructureController,
+    ImportsController,
+    RgpdController,
+    ExercicesController,
+    CoursController,
+  ],
   providers: [
     StructureService,
     ImportsService,
     RgpdService,
+    CoursService,
+    LeconsService,
     ExercicesService,
     DevoirsService,
     TracesService,
