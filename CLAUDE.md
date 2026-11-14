@@ -2,6 +2,16 @@
 
 Source de vérité fonctionnelle : `docs/CAHIER_DES_CHARGES.md` (extrait du PDF). Ce fichier décrit l'état réel du dépôt à la fin de l'**étape 1 (socle)**. Les étapes suivantes (contenus, IA, hors ligne) sont décrites dans `prompts_claude_code_LMS.md`.
 
+## Étape 2 (en cours) — sous-phase B1 livrée
+
+Exercices et traces d'apprentissage (pas de contenu d'exemple : le seed est inchangé, les écrans resteront vides jusqu'à saisie par les enseignants).
+
+- **Schémas partagés** : `packages/shared/src/exercices.ts` (10 types : QCM unique/multiple, vrai-faux, texte à trous `[[id]]`, association, glisser-déposer, classement, réponse courte, ouverte, maths ; contenu = avec bonnes réponses, **jamais envoyé à l'élève**).
+- **Correction** : `apps/api/src/exercices/correction.ts`, fonction pure `corriger(contenu, reponse)`. Crédit partiel (QCM multiple : bonnes − mauvaises ; trous, paires, éléments au prorata). Ouverte → `EN_ATTENTE` (correction manuelle puis IA, étape 3). Maths : `math-expr.ts`, évaluateur sans `eval`, équivalence **numérique** (points d'échantillonnage fixes), pas symbolique.
+- **Modèles** (migration additive) : `Exercice` (métadonnées, tags GIN, soft-delete), `ExerciceVersion` (contenu figé, une modification = nouvelle version), `ExerciceCompetence`, `TraceApprentissage`.
+- **Traces** : `TracesService.enregistrer`. Clé primaire = `reponseId` généré par le client (idempotence, y compris sous concurrence) ; résultat et n° de tentative **recalculés par le serveur** ; même `reponseId` pour un autre élève → 409. Table **en ajout seul** : trigger SQL refuse UPDATE/DELETE ligne à ligne (exception assumée à la règle `deletedAt`/`version` : pas de `updatedAt`, `deletedAt`, `version` sur cette table). Une correction manuelle/IA ajoutera une table d'évaluation, elle ne réécrit pas la trace.
+- Pas encore de route HTTP pour les exercices/traces : B2.
+
 ## Périmètre livré (étape 1)
 
 Authentification (e-mail + mot de passe argon2id, JWT d'accès + refresh à rotation, TOTP obligatoire enseignant/administrateur, réinitialisation, verrouillage), rôles et isolation multi-établissement, structure scolaire (établissement, niveaux, classes, groupes, matières, inscriptions, affectations, référentiel de compétences hiérarchique), import CSV avec rapport ligne par ligne, passage d'année, consentement parental, export/effacement RGPD, journal d'audit, OpenAPI, interface web (design system accessible, i18n fr/en/ar avec RTL, console d'administration), service IA vide avec `/health`.

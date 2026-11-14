@@ -12,6 +12,9 @@ const TENANT_MODELS = new Set<string>([
   'Affectation',
   'ConsentementParental',
   'JournalAudit',
+  'Exercice',
+  'ExerciceVersion',
+  'TraceApprentissage',
 ]);
 const SOFT_DELETE_MODELS = new Set<string>([
   'Utilisateur',
@@ -23,6 +26,7 @@ const SOFT_DELETE_MODELS = new Set<string>([
   'Inscription',
   'Affectation',
   'ConsentementParental',
+  'Exercice',
 ]);
 const READ_OPS = new Set([
   'findMany',

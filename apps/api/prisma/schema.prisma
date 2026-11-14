@@ -30,16 +30,19 @@ model Etablissement {
   deviceId  String?
   version   Int       @default(1)
 
-  utilisateurs  Utilisateur[]
-  niveaux       Niveau[]
-  classes       Classe[]
-  groupes       Groupe[]
-  matieres      Matiere[]
-  competences   Competence[]
-  inscriptions  Inscription[]
-  affectations  Affectation[]
-  consentements ConsentementParental[]
-  journal       JournalAudit[]
+  utilisateurs     Utilisateur[]
+  niveaux          Niveau[]
+  classes          Classe[]
+  groupes          Groupe[]
+  matieres         Matiere[]
+  competences      Competence[]
+  inscriptions     Inscription[]
+  affectations     Affectation[]
+  consentements    ConsentementParental[]
+  journal          JournalAudit[]
+  exercices        Exercice[]
+  versionsExercice ExerciceVersion[]
+  traces           TraceApprentissage[]
 }
 
 model Utilisateur {
@@ -71,6 +74,8 @@ model Utilisateur {
   groupes             GroupeMembre[]
   enfants             LienParentEleve[]      @relation("parent")
   parents             LienParentEleve[]      @relation("eleve")
+  exercicesCrees      Exercice[]
+  traces              TraceApprentissage[]
   consentementsRecus  ConsentementParental[] @relation("consentEleve")
   consentementsDonnes ConsentementParental[] @relation("consentParent")
 
@@ -115,6 +120,7 @@ model Niveau {
   etablissement Etablissement @relation(fields: [etablissementId], references: [id])
   classes       Classe[]
   competences   Competence[]
+  exercices     Exercice[]
 
   @@unique([etablissementId, nom])
 }
@@ -152,8 +158,8 @@ model Groupe {
   deviceId        String?
   version         Int       @default(1)
 
-  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
-  classe        Classe        @relation(fields: [classeId], references: [id])
+  etablissement Etablissement  @relation(fields: [etablissementId], references: [id])
+  classe        Classe         @relation(fields: [classeId], references: [id])
   membres       GroupeMembre[]
 
   @@unique([classeId, nom])
@@ -182,6 +188,7 @@ model Matiere {
   etablissement Etablissement @relation(fields: [etablissementId], references: [id])
   competences   Competence[]
   affectations  Affectation[]
+  exercices     Exercice[]
 
   @@unique([etablissementId, code])
 }
@@ -201,11 +208,12 @@ model Competence {
   deviceId        String?
   version         Int       @default(1)
 
-  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
-  matiere       Matiere       @relation(fields: [matiereId], references: [id])
-  niveau        Niveau        @relation(fields: [niveauId], references: [id])
-  parent        Competence?   @relation("hierarchie", fields: [parentId], references: [id])
-  enfants       Competence[]  @relation("hierarchie")
+  etablissement Etablissement        @relation(fields: [etablissementId], references: [id])
+  matiere       Matiere              @relation(fields: [matiereId], references: [id])
+  niveau        Niveau               @relation(fields: [niveauId], references: [id])
+  parent        Competence?          @relation("hierarchie", fields: [parentId], references: [id])
+  enfants       Competence[]         @relation("hierarchie")
+  exercices     ExerciceCompetence[]
 
   @@unique([etablissementId, matiereId, niveauId, code])
   @@index([parentId])
@@ -300,4 +308,133 @@ model JournalAudit {
 
   @@index([etablissementId, createdAt])
   @@index([action])
+}
+
+// ---------------------------------------------------------------------------
+// Etape 2 : exercices et traces d apprentissage
+// ---------------------------------------------------------------------------
+
+enum TypeExercice {
+  QCM_UNIQUE
+  QCM_MULTIPLE
+  VRAI_FAUX
+  TEXTE_A_TROUS
+  ASSOCIATION
+  GLISSER_DEPOSER
+  CLASSEMENT
+  REPONSE_COURTE
+  OUVERTE
+  MATHS
+}
+
+enum Difficulte {
+  FACILE
+  MOYEN
+  DIFFICILE
+}
+
+enum StatutExercice {
+  BROUILLON
+  PUBLIE
+  ARCHIVE
+}
+
+enum ResultatTrace {
+  CORRECT
+  PARTIEL
+  INCORRECT
+  EN_ATTENTE
+}
+
+// Banque d exercices. Le contenu vit dans ExerciceVersion (une version = un etat fige).
+model Exercice {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  etablissementId String         @db.Uuid
+  auteurId        String         @db.Uuid
+  matiereId       String         @db.Uuid
+  niveauId        String         @db.Uuid
+  titre           String
+  type            TypeExercice
+  difficulte      Difficulte     @default(MOYEN)
+  tags            String[]
+  statut          StatutExercice @default(BROUILLON)
+  versionCourante Int            @default(1)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int            @default(1)
+
+  etablissement Etablissement        @relation(fields: [etablissementId], references: [id])
+  auteur        Utilisateur          @relation(fields: [auteurId], references: [id])
+  matiere       Matiere              @relation(fields: [matiereId], references: [id])
+  niveau        Niveau               @relation(fields: [niveauId], references: [id])
+  versions      ExerciceVersion[]
+  competences   ExerciceCompetence[]
+  traces        TraceApprentissage[]
+
+  @@index([etablissementId, matiereId, niveauId])
+  @@index([tags], type: Gin)
+}
+
+model ExerciceCompetence {
+  exerciceId   String     @db.Uuid
+  competenceId String     @db.Uuid
+  exercice     Exercice   @relation(fields: [exerciceId], references: [id], onDelete: Cascade)
+  competence   Competence @relation(fields: [competenceId], references: [id])
+
+  @@id([exerciceId, competenceId])
+}
+
+// Etat fige d un exercice : toute modification cree une nouvelle version (jamais d UPDATE du
+// contenu), pour que chaque trace reste interpretable. `contenu` contient les bonnes reponses.
+model ExerciceVersion {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  etablissementId String   @db.Uuid
+  exerciceId      String   @db.Uuid
+  numero          Int
+  enonce          String
+  contenu         Json
+  indices         Json     @default("[]")
+  explication     String?
+  tentativesMax   Int?
+  dureeMaxSec     Int?
+  createdAt       DateTime @default(now())
+  deviceId        String?
+
+  etablissement Etablissement        @relation(fields: [etablissementId], references: [id])
+  exercice      Exercice             @relation(fields: [exerciceId], references: [id])
+  traces        TraceApprentissage[]
+
+  @@unique([exerciceId, numero])
+}
+
+// Trace d apprentissage : AJOUT SEUL. `id` est l identifiant de reponse genere par le client
+// (UUID) : un renvoi de la meme reponse (reseau coupe, synchronisation hors ligne) est sans
+// effet. Pas de updatedAt/deletedAt/version : une trace ne se modifie ni ne se supprime
+// (trigger SQL dans la migration). Une correction manuelle ou IA ajoute une nouvelle ligne
+// d evaluation plus tard, elle ne reecrit pas la trace.
+model TraceApprentissage {
+  id                String        @id @db.Uuid
+  etablissementId   String        @db.Uuid
+  eleveId           String        @db.Uuid
+  exerciceId        String        @db.Uuid
+  exerciceVersionId String        @db.Uuid
+  reponse           Json
+  resultat          ResultatTrace
+  score             Float
+  dureeMs           Int
+  tentative         Int
+  indicesUtilises   Int           @default(0)
+  repondueLe        DateTime
+  deviceId          String?
+  createdAt         DateTime      @default(now())
+
+  etablissement   Etablissement   @relation(fields: [etablissementId], references: [id])
+  eleve           Utilisateur     @relation(fields: [eleveId], references: [id])
+  exercice        Exercice        @relation(fields: [exerciceId], references: [id])
+  exerciceVersion ExerciceVersion @relation(fields: [exerciceVersionId], references: [id])
+
+  @@index([etablissementId, eleveId, exerciceId])
+  @@index([exerciceId, createdAt])
 }
