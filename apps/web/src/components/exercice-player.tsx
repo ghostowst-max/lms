@@ -42,10 +42,12 @@ function initiale(jeu: Jeu): Rep {
 export function ExercicePlayer({
   exerciceId,
   devoirId,
+  leconId,
   onDone,
 }: {
   exerciceId: string;
   devoirId?: string;
+  leconId?: string;
   onDone?: () => void;
 }) {
   const t = useTranslations('exercices.player');
@@ -60,7 +62,7 @@ export function ExercicePlayer({
   const debut = useRef(0);
   // Un identifiant par tentative : un renvoi apres coupure reseau reste sans effet (idempotence).
   const reponseId = useRef('');
-  const qs = devoirId ? `?devoirId=${devoirId}` : '';
+  const qs = devoirId ? `?devoirId=${devoirId}` : leconId ? `?leconId=${leconId}` : '';
 
   const charger = useCallback(async () => {
     setJeu(null);
@@ -95,6 +97,7 @@ export function ExercicePlayer({
             exerciceId: jeu.exerciceId,
             exerciceVersionId: jeu.exerciceVersionId,
             devoirId: jeu.devoirId ?? undefined,
+            leconId: jeu.leconId ?? undefined,
             reponse: donnees,
             dureeMs: Math.round(performance.now() - debut.current),
             indicesUtilises: indices.length,

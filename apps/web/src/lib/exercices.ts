@@ -23,6 +23,7 @@ export interface Jeu {
   exerciceId: string;
   exerciceVersionId: string;
   devoirId: string | null;
+  leconId?: string | null;
   titre: string;
   type: string;
   enonce: string;

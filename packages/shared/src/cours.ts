@@ -91,7 +91,10 @@ export function validerContenu(doc: unknown): string[] {
           err('Niveau de titre invalide (2 à 4)');
         break;
       case 'codeBlock':
-        if (a['language'] != null && !(typeof a['language'] === 'string' && a['language'].length <= 30))
+        if (
+          a['language'] != null &&
+          !(typeof a['language'] === 'string' && a['language'].length <= 30)
+        )
           err('Langage de code invalide');
         break;
       case 'math':

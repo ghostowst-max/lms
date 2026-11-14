@@ -1,0 +1,167 @@
+'use client';
+
+import { ReactNode } from 'react';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+import { lienSur, NoeudDoc } from '@lms/shared';
+import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
+
+/** Formule LaTeX -> HTML KaTeX (avec MathML pour les lecteurs d'écran). `trust: false` : pas de \href ni \url. */
+export function formuleHtml(latex: string, display: boolean): string {
+  return katex.renderToString(latex, {
+    displayMode: display,
+    throwOnError: false,
+    trust: false,
+    output: 'htmlAndMathml',
+    maxExpand: 200,
+    maxSize: 20,
+  });
+}
+
+export interface ExerciceRef {
+  id: string;
+  titre: string;
+}
+
+/**
+ * Rendu d'un document de leçon à partir de son JSON (liste blanche stricte, voir
+ * `validerContenu` côté partagé). Aucun HTML brut n'est injecté, sauf la sortie de KaTeX.
+ */
+export function RichContent({
+  doc,
+  exercices = [],
+  leconId,
+}: {
+  doc: NoeudDoc;
+  exercices?: ExerciceRef[];
+  leconId?: string;
+}) {
+  const t = useTranslations('cours.reader');
+
+  const marquer = (n: NoeudDoc, base: ReactNode): ReactNode =>
+    (n.marks ?? []).reduce<ReactNode>((acc, m) => {
+      switch (m.type) {
+        case 'bold':
+          return <strong>{acc}</strong>;
+        case 'italic':
+          return <em>{acc}</em>;
+        case 'underline':
+          return <u>{acc}</u>;
+        case 'code':
+          return <code>{acc}</code>;
+        case 'link': {
+          const href = m.attrs?.['href'];
+          return lienSur(href) ? (
+            <a href={href} target="_blank" rel="noopener noreferrer">
+              {acc}
+            </a>
+          ) : (
+            acc
+          );
+        }
+        default:
+          return acc;
+      }
+    }, base);
+
+  const enfants = (n: NoeudDoc): ReactNode =>
+    (n.content ?? []).map((c, i) => <Noeud key={i} n={c} />);
+
+  function Noeud({ n }: { n: NoeudDoc }): ReactNode {
+    switch (n.type) {
+      case 'text':
+        return marquer(n, n.text ?? '');
+      case 'paragraph':
+        return <p>{enfants(n)}</p>;
+      case 'heading': {
+        const level = Math.min(4, Math.max(2, Number(n.attrs?.['level']) || 2));
+        const H = `h${level}` as 'h2' | 'h3' | 'h4';
+        return <H>{enfants(n)}</H>;
+      }
+      case 'bulletList':
+        return <ul>{enfants(n)}</ul>;
+      case 'orderedList':
+        return <ol>{enfants(n)}</ol>;
+      case 'listItem':
+        return <li>{enfants(n)}</li>;
+      case 'blockquote':
+        return <blockquote>{enfants(n)}</blockquote>;
+      case 'codeBlock':
+        return (
+          // Zone defilable : focus clavier requis (WCAG 2.1.1) pour pouvoir la faire defiler.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          <pre tabIndex={0}>
+            <code>{(n.content ?? []).map((c) => c.text ?? '').join('')}</code>
+          </pre>
+        );
+      case 'hardBreak':
+        return <br />;
+      case 'horizontalRule':
+        return <hr />;
+      case 'table':
+        return (
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- zone defilable focalisable
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('table')}>
+            <table>
+              <tbody>{enfants(n)}</tbody>
+            </table>
+          </div>
+        );
+      case 'tableRow':
+        return <tr>{enfants(n)}</tr>;
+      case 'tableHeader':
+        return (
+          <th
+            scope="col"
+            colSpan={Number(n.attrs?.['colspan']) || 1}
+            rowSpan={Number(n.attrs?.['rowspan']) || 1}
+          >
+            {enfants(n)}
+          </th>
+        );
+      case 'tableCell':
+        return (
+          <td
+            colSpan={Number(n.attrs?.['colspan']) || 1}
+            rowSpan={Number(n.attrs?.['rowspan']) || 1}
+          >
+            {enfants(n)}
+          </td>
+        );
+      case 'math': {
+        const display = n.attrs?.['display'] !== false;
+        const Tag = display ? 'div' : 'span';
+        return (
+          <Tag
+            className="math"
+            // KaTeX échappe son entrée ; trust:false désactive les commandes à risque.
+            dangerouslySetInnerHTML={{
+              __html: formuleHtml(String(n.attrs?.['latex'] ?? ''), display),
+            }}
+          />
+        );
+      }
+      case 'exercice': {
+        const id = String(n.attrs?.['exerciceId'] ?? '');
+        const ex = exercices.find((e) => e.id === id);
+        if (!ex || !leconId) return <p className="exercice-carte">{t('exerciseUnavailable')}</p>;
+        return (
+          <p className="exercice-carte">
+            <Link href={`/exercices/${id}/jouer?leconId=${leconId}`}>
+              {t('doExercise', { title: ex.titre })}
+            </Link>
+          </p>
+        );
+      }
+      default:
+        return null;
+    }
+  }
+
+  return (
+    <div className="rich" data-testid="rich-content">
+      {enfants(doc)}
+    </div>
+  );
+}

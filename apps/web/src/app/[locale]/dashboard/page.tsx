@@ -89,13 +89,25 @@ function DashboardContent() {
       <nav aria-label={t('quickLinks')} className="mt-4">
         <ul className="flex flex-wrap gap-4">
           {user.role === 'ELEVE' ? (
-            <li>
-              <Link href="/devoirs" className="font-medium text-primary underline">
-                {t('linkMyHomework')}
-              </Link>
-            </li>
+            <>
+              <li>
+                <Link href="/cours" className="font-medium text-primary underline">
+                  {t('linkCourses')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/devoirs" className="font-medium text-primary underline">
+                  {t('linkMyHomework')}
+                </Link>
+              </li>
+            </>
           ) : user.role !== 'PARENT' ? (
             <>
+              <li>
+                <Link href="/cours" className="font-medium text-primary underline">
+                  {t('linkCourses')}
+                </Link>
+              </li>
               <li>
                 <Link href="/exercices" className="font-medium text-primary underline">
                   {t('linkExercises')}

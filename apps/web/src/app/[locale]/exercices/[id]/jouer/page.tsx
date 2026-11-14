@@ -9,16 +9,24 @@ import { Link } from '@/i18n/navigation';
 function Content() {
   const t = useTranslations('exercices.player');
   const { id } = useParams<{ id: string }>();
-  const devoirId = useSearchParams().get('devoirId') ?? undefined;
+  const params = useSearchParams();
+  const devoirId = params.get('devoirId') ?? undefined;
+  const leconId = params.get('leconId') ?? undefined;
   return (
     <AppShell>
       <p className="mb-4">
-        <Link href={devoirId ? `/devoirs/${devoirId}` : '/dashboard'} className="underline">
-          {t('back')}
-        </Link>
+        {devoirId || !leconId ? (
+          <Link href={devoirId ? `/devoirs/${devoirId}` : '/dashboard'} className="underline">
+            {t('back')}
+          </Link>
+        ) : (
+          <button type="button" className="underline" onClick={() => window.history.back()}>
+            {t('back')}
+          </button>
+        )}
       </p>
       <div className="max-w-3xl">
-        <ExercicePlayer exerciceId={id} devoirId={devoirId} />
+        <ExercicePlayer exerciceId={id} devoirId={devoirId} leconId={leconId} />
       </div>
     </AppShell>
   );

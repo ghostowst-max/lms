@@ -1,0 +1,245 @@
+'use client';
+
+import { FormEvent, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { NoeudDoc } from '@lms/shared';
+import { Alert, Button, Input, useToast } from './ui';
+import { EditableTitle } from './editable-title';
+import { LeconEditor } from './lecon-editor';
+import { RichContent } from './rich-content';
+import { CoursDetail } from './cours-manager';
+import { Link } from '@/i18n/navigation';
+import { api } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
+
+interface LeconStaffData {
+  id: string;
+  coursId: string;
+  titre: string;
+  contenu: NoeudDoc;
+  revision: number;
+  competenceIds: string[];
+  publiee: boolean;
+  peutEcrire: boolean;
+}
+interface Version {
+  numero: number;
+  libelle: string | null;
+  createdAt: string;
+  auteur: string;
+  publiee: boolean;
+}
+interface Competence {
+  id: string;
+  code: string;
+  libelle: string;
+}
+
+export function LeconStaff({ coursId, leconId }: { coursId: string; leconId: string }) {
+  const t = useTranslations('cours');
+  const c = useTranslations('common');
+  const lecon = useLoad<LeconStaffData>(`/lecons/${leconId}`);
+  const cours = useLoad<CoursDetail & { matiereId: string; niveauId: string }>(`/cours/${coursId}`);
+  const [majVersions, setMajVersions] = useState(0);
+
+  if (lecon.error) return <Alert kind="error">{t('notFound')}</Alert>;
+  if (!lecon.data || !cours.data) return <p role="status">{c('loading')}</p>;
+  const l = lecon.data;
+
+  return (
+    <div>
+      <p className="mb-4">
+        <Link href={`/cours/${coursId}`} className="underline">
+          {t('backToCourse', { title: cours.data.titre })}
+        </Link>
+      </p>
+      <h1 className="mb-4 text-2xl font-bold">
+        {l.peutEcrire ? (
+          <EditableTitle
+            value={l.titre}
+            label={`${t('lesson')} : ${l.titre}`}
+            onSave={async (titre) => {
+              await api(`/lecons/${l.id}`, { method: 'PUT', body: { titre } });
+              lecon.reload();
+            }}
+          />
+        ) : (
+          l.titre
+        )}
+      </h1>
+
+      {l.peutEcrire ? (
+        <LeconEditor
+          key={`${l.id}`}
+          leconId={l.id}
+          contenu={l.contenu}
+          revision={l.revision}
+          onSaved={() => setMajVersions((n) => n + 1)}
+        />
+      ) : (
+        <>
+          <p className="mb-2 text-muted">{t('readOnly')}</p>
+          <RichContent doc={l.contenu} />
+        </>
+      )}
+
+      <Competences
+        leconId={l.id}
+        initial={l.competenceIds}
+        matiereId={cours.data.matiereId}
+        niveauId={cours.data.niveauId}
+        editable={l.peutEcrire}
+      />
+      <Versions leconId={l.id} peutEcrire={l.peutEcrire} refresh={majVersions} />
+    </div>
+  );
+}
+
+function Competences({
+  leconId,
+  initial,
+  matiereId,
+  niveauId,
+  editable,
+}: {
+  leconId: string;
+  initial: string[];
+  matiereId: string;
+  niveauId: string;
+  editable: boolean;
+}) {
+  const t = useTranslations('cours.skills');
+  const c = useTranslations('common');
+  const toast = useToast();
+  const liste = useLoad<Competence[]>(`/competences?matiereId=${matiereId}&niveauId=${niveauId}`);
+  const [choix, setChoix] = useState<string[]>(initial);
+
+  async function enregistrer(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await api(`/lecons/${leconId}`, { method: 'PUT', body: { competenceIds: choix } });
+      toast('success', t('saved'));
+    } catch {
+      toast('error', c('genericError'));
+    }
+  }
+
+  return (
+    <section aria-labelledby="competences" className="mt-8">
+      <h2 id="competences" className="mb-2 text-xl font-semibold">
+        {t('title')}
+      </h2>
+      <form onSubmit={enregistrer}>
+        {(liste.data ?? []).length === 0 && <p className="text-muted">{t('none')}</p>}
+        <fieldset disabled={!editable} className="border-0 p-0">
+          <legend className="sr-only">{t('title')}</legend>
+          {(liste.data ?? []).map((k) => (
+            <label key={k.id} className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={choix.includes(k.id)}
+                onChange={() =>
+                  setChoix((s) => (s.includes(k.id) ? s.filter((x) => x !== k.id) : [...s, k.id]))
+                }
+              />
+              {k.code} — {k.libelle}
+            </label>
+          ))}
+        </fieldset>
+        {editable && (liste.data ?? []).length > 0 && (
+          <Button type="submit" variant="secondary">
+            {c('save')}
+          </Button>
+        )}
+      </form>
+    </section>
+  );
+}
+
+function Versions({
+  leconId,
+  peutEcrire,
+  refresh,
+}: {
+  leconId: string;
+  peutEcrire: boolean;
+  refresh: number;
+}) {
+  const t = useTranslations('cours.history');
+  const c = useTranslations('common');
+  const toast = useToast();
+  const [tick, setTick] = useState(0);
+  const { data } = useLoad<Version[]>(`/lecons/${leconId}/versions?r=${refresh}-${tick}`);
+  const [libelle, setLibelle] = useState('');
+
+  async function creer(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await api(`/lecons/${leconId}/versions`, {
+        method: 'POST',
+        body: { libelle: libelle || undefined },
+      });
+      setLibelle('');
+      setTick((n) => n + 1);
+      toast('success', t('created'));
+    } catch {
+      toast('error', c('genericError'));
+    }
+  }
+
+  async function restaurer(numero: number) {
+    try {
+      await api(`/lecons/${leconId}/versions/${numero}/restaurer`, { method: 'POST' });
+      window.location.reload();
+    } catch {
+      toast('error', c('genericError'));
+    }
+  }
+
+  return (
+    <section aria-labelledby="historique" className="mt-8">
+      <h2 id="historique" className="mb-2 text-xl font-semibold">
+        {t('title')}
+      </h2>
+      {peutEcrire && (
+        <form onSubmit={creer} className="mb-3 flex flex-wrap items-end gap-2">
+          <div className="min-w-56">
+            <Input
+              label={t('label')}
+              value={libelle}
+              maxLength={100}
+              onChange={(e) => setLibelle(e.target.value)}
+            />
+          </div>
+          <div className="mb-4">
+            <Button type="submit" variant="secondary">
+              {t('create')}
+            </Button>
+          </div>
+        </form>
+      )}
+      {(data ?? []).length === 0 && <p className="text-muted">{t('empty')}</p>}
+      <ul>
+        {(data ?? []).map((v) => (
+          <li key={v.numero} className="flex flex-wrap items-center gap-3 py-1">
+            <span>
+              {t('version', { n: v.numero })}
+              {v.libelle ? ` — ${v.libelle}` : ''} · {new Date(v.createdAt).toLocaleString()} ·{' '}
+              {v.auteur}
+              {v.publiee ? ` · ${t('published')}` : ''}
+            </span>
+            {peutEcrire && (
+              <Button
+                variant="secondary"
+                aria-label={t('restoreN', { n: v.numero })}
+                onClick={() => void restaurer(v.numero)}
+              >
+                {t('restore')}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
