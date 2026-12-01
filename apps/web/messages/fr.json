@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "LMS Intelligent",
+    "appName": "Education Time",
     "skipToContent": "Aller au contenu principal",
     "loading": "Chargement…",
     "save": "Enregistrer",
@@ -22,14 +22,19 @@
     "subject": "Matière",
     "class": "Classe",
     "year": "Année scolaire",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "themeToDark": "Passer en mode sombre",
+    "themeToLight": "Passer en mode clair",
+    "mascotAlt": "Ikko, la mascotte robot d'Education Time",
+    "menu": "Menu"
   },
   "roles": {
     "ELEVE": "Élève",
     "ENSEIGNANT": "Enseignant",
     "ADMINISTRATEUR": "Administrateur",
     "PARENT": "Parent",
-    "RESPONSABLE_PEDAGOGIQUE": "Responsable pédagogique"
+    "RESPONSABLE_PEDAGOGIQUE": "Responsable pédagogique",
+    "SUPER_ADMIN": "Super administrateur"
   },
   "auth": {
     "loginTitle": "Connexion",
@@ -61,10 +66,10 @@
     "title": "Tableau de bord",
     "welcome": "Bonjour {name}",
     "emptyELEVE": "Vos cours et exercices apparaîtront ici dès qu'ils seront disponibles.",
-    "emptyENSEIGNANT": "Les outils de suivi de vos classes apparaîtront ici dès qu'ils seront disponibles.",
+    "emptyENSEIGNANT": "Retrouvez ci-dessous l’aperçu de vos classes ; tout le détail est dans « Statistiques ».",
     "emptyADMINISTRATEUR": "Gérez votre établissement depuis la console d'administration.",
     "emptyPARENT": "Le suivi de la progression de votre enfant apparaîtra ici.",
-    "emptyRESPONSABLE_PEDAGOGIQUE": "Le pilotage pédagogique par niveau apparaîtra ici.",
+    "emptyRESPONSABLE_PEDAGOGIQUE": "Retrouvez ci-dessous l’aperçu des classes ; tout le détail est dans « Statistiques ».",
     "myClasses": "Mes classes",
     "noClasses": "Aucune classe ne vous est affectée.",
     "openAdmin": "Ouvrir la console d'administration",
@@ -75,7 +80,22 @@
     "linkMyHomework": "Mes devoirs",
     "linkExercises": "Banque d'exercices",
     "linkHomework": "Devoirs",
-    "linkCourses": "Mes cours"
+    "linkCourses": "Mes cours",
+    "emptySUPER_ADMIN": "Gérez les établissements et leurs administrateurs depuis la console de la plateforme.",
+    "openSuperAdmin": "Ouvrir la console de la plateforme",
+    "subtitleELEVE": "Prêt à apprendre ? Retrouvez vos cours et vos devoirs.",
+    "subtitleENSEIGNANT": "Préparez vos cours, vos exercices et suivez vos classes.",
+    "subtitleADMINISTRATEUR": "Pilotez votre établissement et accompagnez vos équipes.",
+    "subtitleRESPONSABLE_PEDAGOGIQUE": "Suivez les contenus et le référentiel de compétences.",
+    "subtitlePARENT": "Suivez la scolarité de votre enfant.",
+    "subtitleSUPER_ADMIN": "Gérez la plateforme.",
+    "descCourses": "Leçons, formules et exercices intégrés",
+    "descMyCourses": "Reprenez là où vous vous êtes arrêté",
+    "descExercises": "Créez et publiez vos exercices",
+    "descHomework": "Assignez et corrigez les devoirs",
+    "descMyHomework": "Vos devoirs à rendre et vos notes",
+    "descAdmin": "Élèves, classes, utilisateurs et structure",
+    "myDataHint": "Téléchargez une copie de toutes vos données (RGPD)."
   },
   "admin": {
     "title": "Console d'administration",
@@ -84,7 +104,8 @@
       "users": "Utilisateurs",
       "competences": "Compétences",
       "year": "Passage d'année",
-      "audit": "Journal d'audit"
+      "audit": "Journal d'audit",
+      "classes": "Classes"
     },
     "structure": {
       "levels": "Niveaux",
@@ -151,6 +172,84 @@
       "target": "Cible",
       "next": "Page suivante",
       "previous": "Page précédente"
+    },
+    "school": {
+      "nav": "Classes",
+      "title": "Classes",
+      "intro": "Composez chaque classe : élèves, enseignants et cours.",
+      "open": "Ouvrir",
+      "students": "Élèves",
+      "teachers": "Enseignants",
+      "courses": "Cours",
+      "studentsCount": "{n} élèves",
+      "back": "Toutes les classes",
+      "level": "Niveau",
+      "year": "Année",
+      "addUser": "Ajouter un utilisateur",
+      "addStudent": "Créer un élève",
+      "addTeacher": "Créer un enseignant",
+      "createUser": "Créer le compte",
+      "created": "Compte créé. Un e-mail d'invitation a été envoyé.",
+      "conflict": "Cet e-mail est déjà utilisé.",
+      "role": "Rôle",
+      "classOptional": "Classe (facultatif)",
+      "noClass": "Aucune classe",
+      "firstName": "Prénom",
+      "email": "Adresse e-mail",
+      "inviteHint": "La personne reçoit un lien pour choisir son mot de passe.",
+      "minor": "Élève mineur",
+      "enroll": "Inscrire un élève existant",
+      "enrollPick": "Choisir un élève…",
+      "enrollSubmit": "Inscrire",
+      "enrolled": "Élève inscrit.",
+      "remove": "Retirer",
+      "removed": "Retiré de la classe.",
+      "noStudents": "Aucun élève dans cette classe.",
+      "assign": "Affecter un enseignant",
+      "teacherPick": "Choisir un enseignant…",
+      "subjectPick": "Choisir une matière…",
+      "assignSubmit": "Affecter",
+      "assigned": "Enseignant affecté.",
+      "noTeachers": "Aucun enseignant affecté à cette classe.",
+      "teacher": "Enseignant",
+      "subject": "Matière",
+      "coursesIntro": "Cochez les cours publiés que les élèves de cette classe peuvent suivre.",
+      "noCourses": "Aucun cours publié pour le moment. Un enseignant doit d'abord publier un cours.",
+      "saveCourses": "Enregistrer les cours",
+      "coursesSaved": "Cours de la classe enregistrés.",
+      "actions": "Actions"
+    },
+    "side": {
+      "more": "Gestion",
+      "dashboard": "Tableau de bord",
+      "students": "Élèves",
+      "courses": "Cours",
+      "teachers": "Enseignants",
+      "classes": "Classes",
+      "publishedCourses": "Cours publiés",
+      "kpis": "Chiffres clés",
+      "hello": "Bonjour",
+      "intro": "Gérez vos élèves, vos classes et les cours de votre établissement.",
+      "manageStudents": "Gérer les élèves",
+      "manageClasses": "Gérer les classes",
+      "studentsIntro": "Tous les élèves de votre établissement.",
+      "search": "Rechercher (nom ou e-mail)",
+      "allClasses": "Toutes les classes",
+      "noClass": "Sans classe",
+      "deactivated": "Compte désactivé.",
+      "activated": "Compte réactivé.",
+      "coursesIntro": "Les cours de l’établissement et les classes qui les reçoivent.",
+      "courseTitle": "Titre",
+      "author": "Auteur",
+      "status": "Statut",
+      "givenTo": "Donné à",
+      "chooseClasses": "Choisir les classes",
+      "publishFirst": "À publier d’abord",
+      "draft": "Brouillon",
+      "published": "Publié",
+      "archived": "Archivé",
+      "save": "Enregistrer",
+      "classesSaved": "Classes du cours enregistrées."
     }
   },
   "exercices": {
@@ -208,7 +307,7 @@
       "duration": "Durée maximale (secondes)",
       "durationHint": "Laissez vide pour ne pas chronométrer.",
       "params": "Paramètres de variantes",
-      "paramsHint": "Facultatif. Une ligne par paramètre : nom:min:max. Utilisez {nom} dans l'énoncé, les indices et les réponses attendues (ex. attendue « {a}+{b} » en mode valeur)."
+      "paramsHint": "Facultatif. Une ligne par paramètre : nom:min:max. Utilisez '{nom}' dans l'énoncé, les indices et les réponses attendues (ex. attendue « '{a}+{b}' » en mode valeur)."
     },
     "editor": {
       "options": "Options de réponse",
@@ -323,6 +422,11 @@
       "closes": "Clôture",
       "exercises": "Exercices",
       "points": "Points"
+    },
+    "state": {
+      "open": "Ouvert",
+      "upcoming": "À venir",
+      "closed": "Clos"
     }
   },
   "cours": {
@@ -428,7 +532,10 @@
       "resume": "Reprendre : {title}",
       "outline": "Plan du cours",
       "lessonDone": "terminée",
-      "inProgress": "en cours"
+      "inProgress": "en cours",
+      "previous": "Leçon précédente",
+      "next": "Leçon suivante",
+      "lessonNav": "Navigation entre les leçons"
     },
     "editor": {
       "label": "Contenu de la leçon",
@@ -474,8 +581,539 @@
         "addColumn": "Colonne +",
         "deleteRow": "Supprimer la ligne",
         "deleteColumn": "Supprimer la colonne",
-        "deleteTable": "Supprimer le tableau"
-      }
+        "deleteTable": "Supprimer le tableau",
+        "video": "Vidéo"
+      },
+      "videoUrl": "Lien de la vidéo YouTube",
+      "videoHint": "Collez le lien (youtube.com/watch?v=… ou youtu.be/…). Les élèves ne verront pas ce lien.",
+      "videoTitle": "Titre affiché sous la vidéo (facultatif)",
+      "badVideo": "Lien YouTube non reconnu."
+    }
+  },
+  "superAdmin": {
+    "title": "Console de la plateforme",
+    "intro": "Créez des écoles et leurs administrateurs, puis suivez tous les comptes.",
+    "addAdmin": "Ajouter un administrateur",
+    "etablissement": "Établissement",
+    "choose": "Choisir…",
+    "firstName": "Prénom",
+    "email": "Adresse e-mail",
+    "inviteHint": "L'administrateur reçoit un lien pour choisir son mot de passe, puis configure la double authentification.",
+    "addAdminSubmit": "Créer l'administrateur",
+    "addEtab": "Ajouter un établissement",
+    "etabName": "Nom de l'établissement",
+    "etabCode": "Code (identifiant court)",
+    "etabCodeHint": "Minuscules, chiffres et tirets. Exemple : college-les-lilas",
+    "addEtabSubmit": "Créer l'établissement",
+    "allAccounts": "Tous les comptes",
+    "noPassword": "Les mots de passe ne sont jamais lisibles : ils sont stockés sous forme d'empreinte irréversible. Utilisez « Réinitialiser » pour envoyer un lien à la personne.",
+    "all": "Tous",
+    "role": "Rôle",
+    "search": "Rechercher (nom ou e-mail)",
+    "status": "Statut",
+    "active": "Actif",
+    "inactive": "Désactivé",
+    "protected": "Compte protégé",
+    "resetPassword": "Réinitialiser le mot de passe",
+    "deactivate": "Désactiver",
+    "activate": "Réactiver",
+    "adminCreated": "Administrateur créé. Un e-mail d'invitation a été envoyé.",
+    "etabCreated": "Établissement créé.",
+    "resetSent": "Lien de réinitialisation envoyé.",
+    "deactivated": "Compte désactivé.",
+    "activated": "Compte réactivé.",
+    "conflict": "Cet e-mail ou ce code existe déjà.",
+    "nav": {
+      "dashboard": "Tableau de bord",
+      "schools": "Écoles",
+      "users": "Utilisateurs"
+    },
+    "kpis": "Chiffres clés",
+    "kpiSchools": "Écoles",
+    "kpiUsers": "Comptes",
+    "kpiActive": "Comptes actifs",
+    "kpiAdmins": "Administrateurs",
+    "byRole": "Comptes par rôle",
+    "recent": "Activité récente",
+    "recentEmpty": "Aucune action pour l'instant.",
+    "manage": "Gérer les écoles",
+    "accounts": "Comptes",
+    "seeUsers": "Voir les utilisateurs",
+    "actions": {
+      "SUPERADMIN_ETABLISSEMENT_CREATE": "École créée",
+      "SUPERADMIN_ADMIN_CREATE": "Administrateur ajouté",
+      "SUPERADMIN_USER_ACTIVATE": "Compte réactivé",
+      "SUPERADMIN_USER_DEACTIVATE": "Compte désactivé",
+      "SUPERADMIN_PASSWORD_RESET_SENT": "Réinitialisation envoyée"
+    },
+    "hello": "Bonjour",
+    "schoolsIntro": "Les écoles de la plateforme et leur nombre de comptes.",
+    "usersIntro": "Tous les comptes de la plateforme et leurs actions."
+  },
+  "login": {
+    "titleStart": "Bon retour",
+    "titleAccent": "parmi nous",
+    "subtitle": "Connectez-vous pour reprendre vos cours là où vous les avez laissés.",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "submitting": "Connexion en cours…",
+    "help": "Besoin d’aide ?",
+    "support": "Contactez le support",
+    "privacy": "Confidentialité",
+    "terms": "Conditions d’utilisation",
+    "brandPanel": "Présentation de la plateforme",
+    "heroAlt": "Un étudiant souriant qui apprend sur son ordinateur, entouré de cours en vidéo, de livres et d’une tablette",
+    "sloganStart": "Apprenez, progressez,",
+    "sloganAccent": "excellez.",
+    "sloganText": "Votre partenaire pour l’innovation numérique et la formation professionnelle."
+  },
+  "nav": {
+    "main": "Navigation principale",
+    "dashboard": "Tableau de bord",
+    "courses": "Cours",
+    "myCourses": "Mes cours",
+    "exercises": "Exercices",
+    "homework": "Devoirs",
+    "myHomework": "Mes devoirs",
+    "admin": "Administration",
+    "stats": "Statistiques"
+  },
+  "jeux": {
+    "title": "Let's play",
+    "intro": "Des jeux pour apprendre en s’amusant.",
+    "play": "Jouer",
+    "playTitle": "Jouer à « {title} »",
+    "empty": "Aucun jeu pour ce cours.",
+    "add": "Ajouter un jeu",
+    "file": "Fichier du jeu (HTML)",
+    "fileHint": "Une page HTML autonome (CSS et JavaScript inclus), 900 Ko au plus.",
+    "name": "Nom du jeu",
+    "description": "Description (facultatif)",
+    "added": "Jeu ajouté.",
+    "deleted": "Jeu supprimé.",
+    "errFile": "Choisissez une page HTML complète de 900 Ko au plus.",
+    "fullscreen": "Plein écran",
+    "frame": "Jeu : {title}",
+    "sandbox": "Le jeu s’exécute dans une zone isolée : il n’a pas accès à votre compte.",
+    "notFound": "Jeu introuvable.",
+    "backToCourse": "Retour au cours"
+  },
+  "activite": {
+    "frame": "Activité interactive : {title}",
+    "fullscreen": "Plein écran",
+    "open": "Ouvrir en grand",
+    "unavailable": "Cette activité n’est pas disponible.",
+    "sandbox": "L’activité s’exécute dans une zone isolée : elle n’a pas accès à votre compte.",
+    "status": {
+      "saving": "Enregistrement des réponses…",
+      "saved": "Réponses enregistrées",
+      "error": "Réponses non enregistrées : nouvel essai à la prochaine réponse"
+    },
+    "reponses": {
+      "title": "Réponses des élèves — {title}",
+      "caption": "Réponses des élèves à l’activité {title}",
+      "detailCaption": "Détail des réponses de l’élève",
+      "refresh": "Actualiser",
+      "noStudents": "Aucun élève n’est inscrit dans les classes de ce cours.",
+      "student": "Élève",
+      "class": "Classe",
+      "answered": "Réponses",
+      "correct": "Justes",
+      "last": "Dernière réponse",
+      "details": "Voir le détail",
+      "hide": "Masquer",
+      "nothing": "Aucune réponse pour l’instant.",
+      "page": "Page",
+      "answer": "Réponse",
+      "expected": "Attendu",
+      "result": "Résultat",
+      "when": "Date",
+      "question": "Question",
+      "free": "Réponse libre",
+      "choice": "Choix {n}",
+      "ok": "Juste",
+      "ko": "Faux",
+      "notGraded": "À corriger"
+    }
+  },
+  "enfant": {
+    "hello": "Bonjour",
+    "subtitle": "Prêt pour une nouvelle aventure ? On apprend en s’amusant !",
+    "mySubjects": "Mes cours",
+    "mySubjectsHint": "Choisis un cours pour commencer ou continuer.",
+    "noCourse": "Tes cours vont bientôt arriver ici !",
+    "go": "C’est parti !",
+    "continue": "Continuer",
+    "review": "Revoir",
+    "lessons": "{done} / {total} leçons",
+    "homework": "Mes devoirs",
+    "homeworkHint": "Regarde ce que ton enseignant t’a demandé.",
+    "seeHomework": "Voir mes devoirs",
+    "level": "Niveau {level}",
+    "stepsDone": "Bravo ! Tu as terminé {done} leçon(s) sur {total}.",
+    "stepsStart": "Tu n’as pas encore commencé ce cours. Lance-toi !",
+    "lesson": "Leçon {n}",
+    "todo": "À faire",
+    "hwNow": "À faire maintenant",
+    "hwSoon": "Bientôt",
+    "hwDone": "Terminés",
+    "hwNone": "Pas de devoir pour le moment. Profites-en pour réviser tes cours !",
+    "hwDue": "À rendre avant le {date}",
+    "hwOpens": "Disponible le {date}",
+    "hwClosed": "Terminé le {date}",
+    "hwCount": "{n, plural, one {# exercice} other {# exercices}} · {points} points",
+    "hwOpen": "Ouvrir",
+    "hwTeacher": "Le mot de ton enseignant",
+    "hwScore": "Mon score",
+    "hwPending": "Ton enseignant doit encore corriger une réponse.",
+    "hwExercises": "Les exercices",
+    "hwExercise": "Exercice {n}",
+    "hwPoints": "{n} pt",
+    "hwClosedHint": "Ce devoir est terminé : tu peux voir tes résultats.",
+    "lsReady": "Tu as fini de lire ?",
+    "lsReadyHint": "Clique sur le bouton pour gagner ta coche verte.",
+    "lsBravo": "Bravo !",
+    "lsBravoHint": "Tu peux passer à la suite.",
+    "exRead": "Lis bien la question, puis réponds.",
+    "exHelp": "Coup de pouce",
+    "exCORRECT": "Super travail, continue comme ça !",
+    "exPARTIEL": "Tu y es presque ! Regarde bien ce qui manque.",
+    "exEN_ATTENTE": "Bien joué ! Ton enseignant va lire ta réponse.",
+    "exINCORRECT": "Pas grave : on apprend en se trompant. Essaie encore !"
+  },
+  "video": {
+    "player": "Lecteur vidéo : {title}",
+    "untitled": "Vidéo",
+    "play": "Lecture",
+    "pause": "Pause",
+    "seek": "Position dans la vidéo",
+    "mute": "Couper le son",
+    "unmute": "Remettre le son",
+    "volume": "Volume",
+    "fullscreen": "Plein écran",
+    "replay": "Revoir la vidéo"
+  },
+  "accueil": {
+    "home": "Accueil Education Time",
+    "login": "Se connecter",
+    "mySpace": "Mon espace",
+    "nav": {
+      "label": "Sections de la page",
+      "subjects": "Matières",
+      "features": "Fonctionnalités",
+      "how": "Comment ça marche",
+      "faq": "Questions"
+    },
+    "hero": {
+      "badge": "La plateforme d’apprentissage de ton école",
+      "title1": "Apprendre devient",
+      "titleAccent": "un jeu",
+      "title2": "d’enfant !",
+      "text": "Des livres interactifs, des vidéos, des exercices corrigés tout de suite et des coups de pouce : chaque élève avance à son rythme, et son enseignant suit ses progrès.",
+      "discover": "Découvrir",
+      "levels": "Du CP à la 6e"
+    },
+    "heroAlt": "Un élève souriant qui apprend sur son ordinateur, entouré de vidéos, de livres et d’une tablette",
+    "floats": {
+      "exercise": "Exercice réussi !",
+      "book": "Livre interactif",
+      "progress": "Leçon terminée"
+    },
+    "levels": {
+      "kicker": "Pour tous les niveaux",
+      "title": "Un parcours pour chaque classe",
+      "text": "Des contenus adaptés à l’âge de chaque élève, du tout premier livre de lecture jusqu’à l’entrée au collège.",
+      "age": "{age} ans"
+    },
+    "subjects": {
+      "kicker": "Les matières",
+      "title": "Tout ce qu’il faut pour bien apprendre",
+      "text": "Des cours clairs, illustrés et rythmés, préparés par les enseignants de ton école.",
+      "items": [
+        {
+          "name": "Français",
+          "tag": "Lire et écrire",
+          "text": "Des livres interactifs à feuilleter, avec des sons, des images et des zones pour répondre directement sur la page."
+        },
+        {
+          "name": "Mathématiques",
+          "tag": "Compter et raisonner",
+          "text": "Des leçons pas à pas et des exercices pour s’entraîner sur les nombres, le calcul, la géométrie et les problèmes."
+        },
+        {
+          "name": "Jeux éducatifs",
+          "tag": "Apprendre en jouant",
+          "text": "Des petits jeux pour réviser autrement : on s’amuse, on recommence et on retient mieux."
+        }
+      ]
+    },
+    "features": {
+      "kicker": "Fonctionnalités",
+      "title": "Une plateforme pensée pour les enfants",
+      "text": "Grosses tuiles, couleurs vives, textes lisibles : tout est fait pour que l’élève se repère seul.",
+      "items": [
+        {
+          "t": "Livres interactifs",
+          "d": "On tourne les pages, on écoute, on écrit ses réponses dans le livre. Les réponses sont enregistrées."
+        },
+        {
+          "t": "Vidéos sans distraction",
+          "d": "Un lecteur simple, sans lien vers l’extérieur : on regarde, on met en pause, on revient en arrière."
+        },
+        {
+          "t": "Exercices corrigés",
+          "d": "QCM, textes à trous, associations, calculs… La correction est immédiate, avec des encouragements."
+        },
+        {
+          "t": "Coups de pouce",
+          "d": "Un indice quand on bloque, pour trouver la réponse soi-même plutôt que de la recopier."
+        },
+        {
+          "t": "Suivi des progrès",
+          "d": "L’enseignant voit les leçons terminées, les réponses et les notes de chaque élève."
+        },
+        {
+          "t": "Trois langues",
+          "d": "La plateforme est disponible en français, en anglais et en arabe."
+        }
+      ]
+    },
+    "audiences": {
+      "kicker": "Pour qui ?",
+      "title": "Toute l’école avance ensemble",
+      "items": [
+        {
+          "name": "Élèves",
+          "points": [
+            "Un espace coloré et facile à utiliser",
+            "Des leçons, des vidéos et des jeux",
+            "Des devoirs avec leur score"
+          ]
+        },
+        {
+          "name": "Enseignants",
+          "points": [
+            "Créer et publier ses cours",
+            "Une banque d’exercices réutilisables",
+            "Les réponses et les notes de la classe"
+          ]
+        },
+        {
+          "name": "Parents",
+          "points": [
+            "Un compte lié à celui de leur enfant",
+            "Des données protégées (RGPD)",
+            "Un consentement géré par l’école"
+          ]
+        }
+      ]
+    },
+    "steps": {
+      "kicker": "Comment ça marche",
+      "title": "Trois étapes, c’est tout",
+      "items": [
+        {
+          "t": "L’école crée les comptes",
+          "d": "L’établissement ajoute ses classes, ses élèves et ses enseignants."
+        },
+        {
+          "t": "L’enseignant publie",
+          "d": "Il prépare ses leçons, ses exercices et ses devoirs pour sa classe."
+        },
+        {
+          "t": "L’élève apprend",
+          "d": "Il se connecte, suit ses leçons et voit ses progrès jour après jour."
+        }
+      ],
+      "note": "Pas d’inscription : ton école te donne ton identifiant et ton mot de passe."
+    },
+    "faq": {
+      "kicker": "Questions fréquentes",
+      "title": "On répond à tes questions",
+      "items": [
+        {
+          "q": "Comment obtenir un compte ?",
+          "a": "Les comptes sont créés par l’établissement. Demande ton identifiant à ton enseignant ou à l’administration de ton école."
+        },
+        {
+          "q": "J’ai oublié mon mot de passe, que faire ?",
+          "a": "Sur la page de connexion, clique sur « Mot de passe oublié ? » : tu recevras un lien pour en choisir un nouveau."
+        },
+        {
+          "q": "Sur quels appareils fonctionne la plateforme ?",
+          "a": "Sur ordinateur, tablette, téléphone et tableau interactif, dans un navigateur récent."
+        },
+        {
+          "q": "Les données des élèves sont-elles protégées ?",
+          "a": "Oui : chaque école ne voit que ses propres données, les mots de passe sont chiffrés et la plateforme respecte le RGPD."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Prêt à apprendre ?",
+      "text": "Connecte-toi avec l’identifiant donné par ton école et retrouve tes cours."
+    },
+    "footer": {
+      "tagline": "La plateforme d’apprentissage qui rend l’école plus vivante.",
+      "privacy": "Confidentialité",
+      "terms": "Conditions d’utilisation"
+    },
+    "marquee": ["Lire", "Écrire", "Compter", "Jouer", "Comprendre", "Progresser", "Réussir"]
+  },
+  "stats": {
+    "title": "Statistiques",
+    "subtitle": "Suivez l’activité et les progrès de vos élèves : temps passé, vidéos, leçons, exercices et devoirs.",
+    "overview": "Aperçu de mes classes",
+    "overviewHint": "L’essentiel des 7 derniers jours.",
+    "seeAll": "Voir toutes les statistiques",
+    "seeDetail": "Voir le détail",
+    "seeStudents": "Voir tous les élèves",
+    "class": "Classe",
+    "chooseClass": "Choisir la classe",
+    "studentsCount": "{n, plural, =0 {aucun élève} one {# élève} other {# élèves}}",
+    "period": "Période",
+    "days": "{n} jours",
+    "last": "{n} derniers jours",
+    "noClass": "Aucune classe à afficher pour le moment.",
+    "noStudent": "Aucun élève inscrit dans cette classe.",
+    "loading": "Chargement des statistiques…",
+    "loadError": "Impossible de charger les statistiques.",
+    "detailTabs": "Détail des statistiques",
+    "search": "Rechercher un élève",
+    "never": "Jamais",
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "daysAgo": "Il y a {n} jours",
+    "topVideos": "Vidéos les plus regardées",
+    "videoLine": "{n}/{total} élèves · {d} au total",
+    "videosDone": "{n, plural, =0 {aucune vidéo finie} one {# vidéo finie} other {# vidéos finies}}",
+    "submitted": "{n}/{total} rendus",
+    "courseLine": "{n, plural, one {# leçon} other {# leçons}} · {d} passées au total",
+    "watchLine": "Regardé : {vu} sur {total}",
+    "done": "Terminée",
+    "notStarted": "Pas commencée",
+    "inProgressPct": "En cours · {n} %",
+    "watchedAll": "Vue jusqu’au bout",
+    "partial": "Commencée",
+    "notSeen": "Pas regardée",
+    "notSubmitted": "Non rendu",
+    "pending": "À corriger",
+    "submittedOne": "Rendu",
+    "kpi": {
+      "active": "Élèves actifs",
+      "activeHint": "au moins une activité",
+      "time": "Temps d’apprentissage",
+      "perStudent": "{d} par élève actif",
+      "video": "Temps de vidéo",
+      "videoHint": "réellement regardé",
+      "lessons": "Leçons terminées",
+      "lessonsHint": "{done} sur {total} leçons-élèves",
+      "lessonsDone": "Leçons terminées",
+      "lessonTime": "{d} sur les leçons",
+      "success": "Réussite aux exercices",
+      "exercisesCount": "{n, plural, =0 {aucune réponse} one {# réponse} other {# réponses}}",
+      "grade": "Moyenne des devoirs",
+      "toGradeHint": "{n, plural, one {# copie à corriger} other {# copies à corriger}}",
+      "nothingToGrade": "rien à corriger",
+      "new": "nouveau",
+      "activities": "Activités interactives",
+      "activitiesHint": "livres et pages commencés"
+    },
+    "chart": {
+      "title": "Activité des 7 derniers jours",
+      "titlePeriod": "Activité jour par jour ({n} jours)",
+      "reading": "Lecture des leçons",
+      "video": "Vidéos",
+      "minutes": "{n} min",
+      "active": "{n, plural, =0 {aucun élève actif} one {# élève actif} other {# élèves actifs}}",
+      "activeCol": "Élèves actifs",
+      "table": "Temps d’activité par jour",
+      "day": "Jour",
+      "empty": "Aucune activité sur la période."
+    },
+    "watch": {
+      "title": "À surveiller",
+      "empty": "Aucun élève à signaler : bravo à la classe !",
+      "shortINACTIF": "Inactif depuis 7 jours",
+      "shortDIFFICULTE": "En difficulté",
+      "shortDEVOIRS": "Devoir non rendu"
+    },
+    "tabs": {
+      "students": "Élèves",
+      "courses": "Cours et leçons",
+      "videos": "Vidéos",
+      "homework": "Devoirs",
+      "exercises": "Exercices"
+    },
+    "col": {
+      "student": "Élève",
+      "time": "Temps (période)",
+      "video": "Vidéo regardée",
+      "lessons": "Leçons terminées",
+      "success": "Réussite",
+      "grade": "Moyenne /20",
+      "last": "Dernière activité",
+      "actions": "Actions",
+      "lesson": "Leçon",
+      "finished": "Terminée par",
+      "started": "Ouverte par",
+      "lessonTime": "Temps passé",
+      "completionCourse": "Achèvement du cours",
+      "videoTitle": "Vidéo",
+      "duration": "Durée",
+      "viewers": "Élèves qui l’ont regardée",
+      "completed": "Vue jusqu’au bout",
+      "completion": "Regardée en moyenne",
+      "totalWatch": "Temps total regardé",
+      "homework": "Devoir",
+      "dueDate": "Date limite",
+      "submitted": "Rendus",
+      "average": "Moyenne",
+      "exercise": "Exercice",
+      "attempts": "Tentatives",
+      "students": "Élèves",
+      "status": "État",
+      "grade20": "Note",
+      "lastScore": "Dernier score",
+      "bestScore": "Meilleur score",
+      "when": "Dernière fois",
+      "position": "Avancée dans la vidéo",
+      "activity": "Activité",
+      "answers": "Réponses données",
+      "checks": "Vérifications",
+      "updated": "Mis à jour"
+    },
+    "caption": {
+      "students": "Élèves de la classe {classe}",
+      "lessons": "Leçons du cours {cours}",
+      "videos": "Vidéos des leçons",
+      "homework": "Devoirs de la classe",
+      "exercises": "Exercices des {n} derniers jours (du plus difficile au plus réussi)"
+    },
+    "empty": {
+      "courses": "Aucun cours publié pour cette classe.",
+      "videos": "Aucune vidéo dans les cours publiés pour cette classe.",
+      "homework": "Aucun devoir ouvert pour cette classe.",
+      "exercises": "Aucun exercice fait sur la période."
+    },
+    "student": {
+      "back": "Retour aux statistiques de la classe",
+      "notFound": "Élève introuvable dans cette classe.",
+      "classLine": "Classe {classe} ({niveau})",
+      "lastActivity": "dernière activité : {when}",
+      "courses": "Progression dans les cours",
+      "videos": "Vidéos",
+      "noVideos": "Aucune vidéo dans les cours de cette classe.",
+      "homework": "Devoirs",
+      "exercises": "Exercices ({n} derniers jours)",
+      "activities": "Livres et activités interactives",
+      "noActivities": "Aucune activité interactive commencée."
+    },
+    "duration": {
+      "zero": "0 min",
+      "s": "{s} s",
+      "m": "{m} min",
+      "h": "{h} h {m}"
     }
   }
 }

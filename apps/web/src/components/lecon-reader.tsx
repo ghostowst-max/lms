@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { NoeudDoc } from '@lms/shared';
-import { Alert, Button } from './ui';
+import { Alert, Button, Icon, ICON_PATHS } from './ui';
+import { BackLink } from './back-link';
+import { styleMatiere, varsMatiere, VignetteMatiere } from './enfant';
 import { ExerciceRef, RichContent } from './rich-content';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
@@ -21,6 +23,9 @@ export interface ArbreEleve {
   id: string;
   titre: string;
   description: string | null;
+  matiere?: string;
+  matiereCode?: string;
+  niveau?: string;
   reprise: string | null;
   modules: {
     id: string;
@@ -40,6 +45,7 @@ const ratioDefilement = (): number => {
 
 export function LeconReader({ coursId, leconId }: { coursId: string; leconId: string }) {
   const t = useTranslations('cours.reader');
+  const e = useTranslations('enfant');
   const c = useTranslations('common');
   const lecon = useLoad<LeconLue>(`/lecons/${leconId}/lire`);
   const arbre = useLoad<ArbreEleve>(`/cours/${coursId}/lecture`);
@@ -116,35 +122,179 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
   const precedente = i > 0 ? plat[i - 1] : undefined;
   const suivante = i >= 0 ? plat[i + 1] : undefined;
 
-  return (
-    <article>
-      <p className="mb-4">
-        <Link href={`/cours/${coursId}`} className="underline">
-          {t('backToCourse', { title: arbre.data?.titre ?? '' })}
-        </Link>
-      </p>
-      <h1 className="mb-4 text-2xl font-bold">{d.titre}</h1>
-      <RichContent doc={d.contenu} exercices={d.exercices} leconId={d.id} />
+  // Une activité intégrée (livre interactif…) a besoin de largeur : la colonne s'élargit.
+  const large = (d.contenu.content ?? []).some((n) => n.type === 'activite' || n.type === 'video');
+  const s = styleMatiere(arbre.data?.matiereCode, arbre.data?.matiere);
+  const fleche = (sens: 'back' | 'arrow') => (
+    <span
+      aria-hidden="true"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white"
+      style={{ background: s.jauge, boxShadow: '0 3px 0 rgba(0,0,0,0.25)' }}
+    >
+      <Icon d={ICON_PATHS[sens]} size={20} className="rtl:-scale-x-100" />
+    </span>
+  );
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-border pt-4">
-        {termine ? (
-          <p role="status" data-testid="lecon-terminee" className="font-medium text-success">
-            {t('done')}
+  return (
+    // data-large : la zone principale perd sa largeur maximale (voir globals.css) pour le livre.
+    <article
+      className={`mx-auto ${large ? 'w-full' : 'max-w-3xl'}`}
+      data-large={large ? '' : undefined}
+      style={varsMatiere(s)}
+    >
+      <ProgressionLecture />
+      <BackLink href={`/cours/${coursId}`}>
+        {t('backToCourse', { title: arbre.data?.titre ?? '' })}
+      </BackLink>
+      <header className="card mb-6 flex flex-wrap items-center gap-4 p-4 sm:gap-5 sm:p-5">
+        <VignetteMatiere style={s} className="h-16 w-16 sm:h-20 sm:w-20" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <p className="flex flex-wrap gap-2">
+            {arbre.data?.matiere && (
+              <span
+                className="rounded-full px-3 py-0.5 text-sm font-bold text-white"
+                style={{ background: s.jauge }}
+              >
+                {arbre.data.matiere}
+              </span>
+            )}
+            {i >= 0 && plat.length > 1 && (
+              <span className="rounded-full bg-primary-soft px-3 py-0.5 text-sm font-bold text-primary-soft-fg">
+                {e('lesson', { n: i + 1 })} / {plat.length}
+              </span>
+            )}
           </p>
-        ) : (
-          <Button onClick={() => void envoyer(true)}>{t('markDone')}</Button>
+          <h1 className="text-[clamp(1.7rem,3.2vw,2.5rem)] leading-tight">{d.titre}</h1>
+        </div>
+        {i >= 0 && plat.length > 1 && (
+          // Frise des leçons du cours (décorative : « Leçon n / total » est écrit au-dessus).
+          <span aria-hidden="true" className="flex w-full gap-1.5">
+            {plat.map((l, k) => (
+              <span
+                key={l.id}
+                className="h-2.5 flex-1 rounded-full"
+                style={{
+                  background: k === i ? s.jauge : l.termine ? '#16a34a' : 'var(--color-surface-2)',
+                  boxShadow: k === i ? `0 0 0 3px ${s.doux}` : undefined,
+                }}
+              />
+            ))}
+          </span>
         )}
-        {precedente && (
-          <Link href={`/cours/${coursId}/lecons/${precedente.id}`} className="underline">
-            ← {precedente.titre}
-          </Link>
-        )}
-        {suivante && (
-          <Link href={`/cours/${coursId}/lecons/${suivante.id}`} className="underline">
-            {suivante.titre} →
-          </Link>
-        )}
+      </header>
+      <div className="card overflow-hidden">
+        <span aria-hidden="true" className="block h-2.5" style={{ background: s.fond }} />
+        <div
+          className={
+            large
+              ? 'px-2 py-4 text-[1.08rem] sm:px-3 sm:py-5'
+              : 'px-5 py-7 text-[1.08rem] sm:px-10 sm:py-10'
+          }
+        >
+          <RichContent doc={d.contenu} exercices={d.exercices} leconId={d.id} />
+        </div>
       </div>
+
+      {termine ? (
+        <section
+          className="card mt-6 flex flex-wrap items-center gap-5 p-5 sm:p-6"
+          style={{ background: '#e8f9ee', borderColor: '#9fe0b6' }}
+        >
+          <span
+            aria-hidden="true"
+            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-white"
+            style={{ background: '#16a34a', boxShadow: '0 4px 0 #0f6b31' }}
+          >
+            <Icon d={ICON_PATHS.check} size={32} />
+          </span>
+          <div className="flex min-w-[12rem] flex-1 flex-col">
+            <h2 className="text-2xl text-[#0f5130]">{e('lsBravo')}</h2>
+            <p
+              role="status"
+              data-testid="lecon-terminee"
+              className="text-lg font-bold text-[#14532d]"
+            >
+              {t('done')}
+            </p>
+            <p className="text-[#1f5136]">{e('lsBravoHint')}</p>
+          </div>
+        </section>
+      ) : (
+        <section
+          className="card mt-6 flex flex-wrap items-center gap-5 p-5 sm:p-6"
+          style={{ background: '#fff4c2', borderColor: '#f5d76e' }}
+        >
+          <div className="flex min-w-[12rem] flex-1 flex-col">
+            <h2 className="text-2xl text-[#24164a]">{e('lsReady')}</h2>
+            <p className="text-[#4a3b1a]">{e('lsReadyHint')}</p>
+          </div>
+          <Button onClick={() => void envoyer(true)} className="w-full text-lg sm:w-auto">
+            <Icon d={ICON_PATHS.check} size={20} />
+            {t('markDone')}
+          </Button>
+        </section>
+      )}
+
+      {(precedente || suivante) && (
+        <nav aria-label={t('lessonNav')} className="mt-6 grid gap-4 sm:grid-cols-2">
+          {precedente && (
+            <Link
+              href={`/cours/${coursId}/lecons/${precedente.id}`}
+              className="card card-hover flex items-center gap-3 p-4"
+            >
+              {fleche('back')}
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm font-bold text-muted">{t('previous')}</span>
+                <span className="font-display text-lg font-semibold text-text">
+                  {precedente.titre}
+                </span>
+              </span>
+            </Link>
+          )}
+          {suivante && (
+            <Link
+              href={`/cours/${coursId}/lecons/${suivante.id}`}
+              className="card card-hover flex items-center justify-end gap-3 p-4 text-end sm:col-start-2"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm font-bold text-muted">{t('next')}</span>
+                <span className="font-display text-lg font-semibold text-text">
+                  {suivante.titre}
+                </span>
+              </span>
+              {fleche('arrow')}
+            </Link>
+          )}
+        </nav>
+      )}
     </article>
+  );
+}
+
+/** Barre de progression de lecture en haut de l'ecran (decorative : la progression est aussi enregistree). */
+function ProgressionLecture() {
+  const [ratio, setRatio] = useState(0);
+  useEffect(() => {
+    let image = 0;
+    const maj = () => {
+      cancelAnimationFrame(image);
+      image = requestAnimationFrame(() => setRatio(ratioDefilement()));
+    };
+    maj();
+    window.addEventListener('scroll', maj, { passive: true });
+    window.addEventListener('resize', maj);
+    return () => {
+      cancelAnimationFrame(image);
+      window.removeEventListener('scroll', maj);
+      window.removeEventListener('resize', maj);
+    };
+  }, []);
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-40 h-1">
+      <div
+        className="h-full origin-left transition-transform duration-150 rtl:origin-right"
+        style={{ transform: `scaleX(${ratio})`, background: 'var(--gradient-primary)' }}
+      />
+    </div>
   );
 }

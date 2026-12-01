@@ -8,14 +8,19 @@ const TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
 
 async function loginAs(page: Page, email: string, withTotp: boolean): Promise<void> {
   await page.goto('/fr/login');
-  await page.getByLabel('Adresse e-mail').fill(email);
-  await page.getByLabel('Mot de passe').fill(PASSWORD);
+  await page.getByLabel('Adresse e-mail', { exact: true }).fill(email);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Se connecter' }).click();
   if (withTotp) {
+    // Le champ n'apparait que si la double authentification est exigee (REQUIRE_2FA).
     const code = page.getByLabel('Code de double authentification');
-    await expect(code).toBeVisible();
-    await code.fill(authenticator.generate(TOTP_SECRET));
-    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(
+      code.or(page.getByRole('heading', { name: 'Tableau de bord', level: 1 })),
+    ).toBeVisible();
+    if (await code.isVisible()) {
+      await code.fill(authenticator.generate(TOTP_SECRET));
+      await page.getByRole('button', { name: 'Se connecter' }).click();
+    }
   }
   await expect(page).toHaveURL(/\/fr\/dashboard/);
 }
@@ -23,13 +28,16 @@ async function loginAs(page: Page, email: string, withTotp: boolean): Promise<vo
 test('redirige un visiteur non connecte vers la page de connexion', async ({ page }) => {
   await page.goto('/fr/dashboard');
   await expect(page).toHaveURL(/\/fr\/login/);
-  await expect(page.getByRole('heading', { name: 'Connexion', level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Bon retour parmi nous', level: 1 }),
+  ).toBeVisible();
 });
 
-test('un eleve se connecte et voit un tableau de bord vide adapte a son role', async ({ page }) => {
+test("un eleve se connecte et voit l'accueil de l'espace primaire", async ({ page }) => {
   await loginAs(page, 'eleve01@demo.lms.test', false);
-  await expect(page.getByRole('heading', { name: 'Tableau de bord', level: 1 })).toBeVisible();
-  await expect(page.getByTestId('dashboard-empty')).toContainText('Vos cours et exercices');
+  await expect(page.getByRole('heading', { name: /^Bonjour .+ !$/, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mes cours', level: 2 })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-espace', 'enfant');
   await expect(page.getByRole('link', { name: /console d'administration/ })).toHaveCount(0);
 });
 
@@ -37,8 +45,8 @@ test('un identifiant invalide affiche une erreur annoncee et reste sur la page',
   page,
 }) => {
   await page.goto('/fr/login');
-  await page.getByLabel('Adresse e-mail').fill('eleve40@demo.lms.test');
-  await page.getByLabel('Mot de passe').fill('Mauvais-Passw0rd-1');
+  await page.getByLabel('Adresse e-mail', { exact: true }).fill('eleve40@demo.lms.test');
+  await page.getByLabel('Mot de passe', { exact: true }).fill('Mauvais-Passw0rd-1');
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page.locator('main').getByRole('alert')).toHaveText('Identifiants invalides.');
   await expect(page).toHaveURL(/\/fr\/login/);
@@ -53,6 +61,8 @@ test('un enseignant doit saisir son code TOTP', async ({ page }) => {
 test('un administrateur accede a la console, un eleve non', async ({ page, context }) => {
   await loginAs(page, 'admin@demo.lms.test', true);
   await page.getByRole('link', { name: /console d'administration/ }).click();
+  await expect(page).toHaveURL(/\/fr\/admin$/);
+  await page.getByRole('link', { name: 'Structure scolaire' }).click();
   await expect(page).toHaveURL(/\/fr\/admin\/structure/);
   await expect(page.getByRole('table', { name: 'Niveaux' })).toBeVisible();
   await expect(
@@ -67,18 +77,18 @@ test('un administrateur accede a la console, un eleve non', async ({ page, conte
 
 test('la langue arabe passe la page en ecriture de droite a gauche', async ({ page }) => {
   await page.goto('/fr/login');
-  await page.getByRole('link', { name: 'العربية' }).click();
+  await page.getByRole('link', { name: 'عربية' }).click();
   await expect(page).toHaveURL(/\/ar\/login/);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('تسجيل الدخول');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('مرحبًا بعودتك معنا');
 });
 
 test('le formulaire de connexion est utilisable au clavier seul', async ({ page }) => {
   await page.goto('/fr/login');
   await page.keyboard.press('Tab'); // lien d'evitement
   await expect(page.getByRole('link', { name: 'Aller au contenu principal' })).toBeFocused();
-  await page.getByLabel('Adresse e-mail').focus();
+  await page.getByLabel('Adresse e-mail', { exact: true }).focus();
   await page.keyboard.type('eleve03@demo.lms.test');
   await page.keyboard.press('Tab');
   await page.keyboard.type(PASSWORD);

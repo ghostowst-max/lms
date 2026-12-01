@@ -23,6 +23,10 @@ const TENANT_MODELS = new Set<string>([
   'Lecon',
   'LeconVersion',
   'ProgressionLecture',
+  'Jeu',
+  'ReponseActivite',
+  'VisionnageVideo',
+  'ActiviteJour',
 ]);
 const SOFT_DELETE_MODELS = new Set<string>([
   'Utilisateur',
@@ -40,6 +44,7 @@ const SOFT_DELETE_MODELS = new Set<string>([
   'Module',
   'Chapitre',
   'Lecon',
+  'Jeu',
 ]);
 const READ_OPS = new Set([
   'findMany',

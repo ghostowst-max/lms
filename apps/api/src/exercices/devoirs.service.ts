@@ -233,7 +233,7 @@ export class DevoirsService {
   // ---------------------------------------------------------------------------
 
   /** Notes d'un lot d'élèves : dernière tentative de chacun, correction manuelle prioritaire. */
-  private async calculer(
+  async calculer(
     user: AuthUser,
     d: { id: string; items: { exerciceId: string; points: number }[] },
     eleveIds: string[],

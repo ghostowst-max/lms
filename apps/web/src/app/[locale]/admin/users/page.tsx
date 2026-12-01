@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { CreateUserModal } from '@/components/create-user-modal';
 import { Alert, Button, Modal, Select, Table, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -30,6 +31,9 @@ export default function UsersPage() {
   const users = useLoad<UserRow[]>('/utilisateurs');
   const [report, setReport] = useState<Report | null>(null);
   const [toErase, setToErase] = useState<UserRow | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const classes = useLoad<{ id: string; nom: string }[]>('/classes');
+  const s = useTranslations('admin.school');
 
   async function toggle(u: UserRow) {
     try {
@@ -84,9 +88,12 @@ export default function UsersPage() {
   return (
     <div className="space-y-10">
       <section aria-labelledby="users-title">
-        <h1 id="users-title" className="mb-3 text-xl font-bold">
-          {t('title')}
-        </h1>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h1 id="users-title" className="text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">
+            {t('title')}
+          </h1>
+          <Button onClick={() => setCreateOpen(true)}>+ {s('addUser')}</Button>
+        </div>
         <Table
           caption={t('title')}
           empty={c('empty')}
@@ -131,7 +138,7 @@ export default function UsersPage() {
             <option value="enseignants">{t('enseignants')}</option>
           </Select>
           <div className="mb-4">
-            <label htmlFor="csv-file" className="mb-1 block font-medium">
+            <label htmlFor="csv-file" className="mb-1.5 block text-sm font-semibold text-text">
               {t('importFile')}
             </label>
             <input
@@ -175,6 +182,13 @@ export default function UsersPage() {
           </div>
         )}
       </section>
+
+      <CreateUserModal
+        open={createOpen}
+        classes={classes.data ?? []}
+        onClose={() => setCreateOpen(false)}
+        onCreated={users.reload}
+      />
 
       <Modal open={toErase !== null} title={t('erase')} onClose={() => setToErase(null)}>
         <p>{t('eraseConfirm', { name: toErase ? `${toErase.prenom} ${toErase.nom}` : '' })}</p>

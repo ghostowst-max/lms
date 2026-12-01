@@ -2,7 +2,8 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Alert, Button, Input, Select } from './ui';
+import { Alert, Button, Icon, ICON_PATHS, Input, Select } from './ui';
+import { Mascot } from './mascot';
 import { api, ApiError } from '@/lib/api';
 import { Jeu, ResultatTrace, segmenterTrous } from '@/lib/exercices';
 
@@ -51,6 +52,7 @@ export function ExercicePlayer({
   onDone?: () => void;
 }) {
   const t = useTranslations('exercices.player');
+  const e = useTranslations('enfant');
   const c = useTranslations('common');
   const [jeu, setJeu] = useState<Jeu | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -151,247 +153,417 @@ export function ExercicePlayer({
   const co = jeu.contenu;
   const set = (patch: Rep) => setRep((r) => ({ ...r, ...patch }));
   const fige = !!resultat;
+  const statut = resultat?.resultat.statut ?? 'INCORRECT';
+  /** Carte de résultat : couleurs « en relief » et humeur de la mascotte selon le statut. */
+  const ton = {
+    CORRECT: { fond: '#e8f9ee', bord: '#9fe0b6', texte: '#0f5130', humeur: 'cheer' as const },
+    PARTIEL: { fond: '#fff4c2', bord: '#f5d76e', texte: '#5c4300', humeur: 'happy' as const },
+    EN_ATTENTE: { fond: '#e6f1ff', bord: '#a9cdf5', texte: '#0b3f78', humeur: 'happy' as const },
+    INCORRECT: { fond: '#fff0f0', bord: '#f6b4b6', texte: '#8a1c20', humeur: 'sad' as const },
+  }[statut] ?? { fond: '#fff0f0', bord: '#f6b4b6', texte: '#8a1c20', humeur: 'sad' as const };
 
   return (
-    <form onSubmit={submit} aria-labelledby="ex-titre" data-testid="player">
-      <h1 id="ex-titre" className="text-2xl font-bold">
-        {jeu.titre}
-      </h1>
-      <p className="mt-1 text-sm text-muted">
-        {t('attempt', { n: jeu.tentative })}
-        {jeu.tentativesMax ? ` / ${jeu.tentativesMax}` : ''}
-      </p>
-      {reste !== null && !fige && (
-        <p role="timer" className="mt-1 font-medium" data-testid="timer">
-          {t('timeLeft', { s: reste })}
+    <form
+      onSubmit={submit}
+      aria-labelledby="ex-titre"
+      data-testid="player"
+      className="card overflow-hidden"
+    >
+      <div
+        className="bandeau-enfant relative flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8"
+        style={{ borderRadius: 0, boxShadow: 'none' }}
+      >
+        <svg
+          viewBox="0 0 600 120"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <circle cx="570" cy="10" r="70" fill="var(--hero-blob-1)" />
+          <circle cx="20" cy="120" r="45" fill="var(--hero-blob-2)" />
+          <circle cx="470" cy="95" r="8" fill="#ffd43b" />
+        </svg>
+        <h1 id="ex-titre" className="relative text-[clamp(1.5rem,2.6vw,2rem)] leading-tight">
+          {jeu.titre}
+        </h1>
+        <div className="relative flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-h-7 items-center rounded-full bg-white px-3 text-sm font-bold text-primary-soft-fg">
+            {t('attempt', { n: jeu.tentative })}
+            {jeu.tentativesMax ? ` / ${jeu.tentativesMax}` : ''}
+          </span>
+          {reste !== null && !fige && (
+            <p
+              role="timer"
+              data-testid="timer"
+              className="inline-flex min-h-7 items-center gap-1.5 rounded-full px-3 text-sm font-bold tabular-nums"
+              style={
+                reste <= 10
+                  ? { background: '#fff0f0', color: '#a3161b' }
+                  : { background: '#ffffff', color: '#0b3f78' }
+              }
+            >
+              <Icon d={ICON_PATHS.clock} size={15} />
+              {t('timeLeft', { s: reste })}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="px-5 py-6 sm:px-8 sm:py-8">
+        {erreur && <Alert kind="error">{erreur}</Alert>}
+
+        <p className="mb-3 flex items-center gap-3 font-bold text-muted">
+          <Mascot size={48} mood="happy" />
+          {e('exRead')}
         </p>
-      )}
-      {erreur && <Alert kind="error">{erreur}</Alert>}
 
-      <fieldset disabled={fige || envoi} className="mt-4 border-0 p-0">
-        <legend className="mb-3 whitespace-pre-wrap text-lg" data-testid="enonce">
-          {jeu.enonce}
-        </legend>
+        <fieldset disabled={fige || envoi} className="border-0 p-0">
+          <legend
+            className="mb-6 w-full whitespace-pre-wrap rounded-3xl border-2 border-border bg-surface-2 px-5 py-4 font-display text-xl font-semibold leading-relaxed text-text shadow-[0_4px_0_var(--relief)] sm:text-2xl"
+            data-testid="enonce"
+          >
+            {jeu.enonce}
+          </legend>
 
-        {jeu.type === 'QCM_UNIQUE' &&
-          asItems(co['options']).map((o) => (
-            <label key={o.id} className="flex min-h-11 items-center gap-2">
-              <input
-                type="radio"
-                name="choix"
-                checked={rep['choix'] === o.id}
-                onChange={() => set({ choix: o.id })}
-              />
-              {o.texte}
-            </label>
-          ))}
-
-        {jeu.type === 'QCM_MULTIPLE' &&
-          asItems(co['options']).map((o) => {
-            const choix = rep['choix'] as string[];
-            return (
-              <label key={o.id} className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={choix.includes(o.id)}
-                  onChange={() =>
-                    set({
-                      choix: choix.includes(o.id)
-                        ? choix.filter((x) => x !== o.id)
-                        : [...choix, o.id],
-                    })
-                  }
-                />
-                {o.texte}
-              </label>
-            );
-          })}
-
-        {jeu.type === 'VRAI_FAUX' &&
-          [true, false].map((v) => (
-            <label key={String(v)} className="flex min-h-11 items-center gap-2">
-              <input
-                type="radio"
-                name="vf"
-                checked={rep['valeur'] === v}
-                onChange={() => set({ valeur: v })}
-              />
-              {v ? t('true') : t('false')}
-            </label>
-          ))}
-
-        {jeu.type === 'TEXTE_A_TROUS' && (
-          <p className="leading-12">
-            {segmenterTrous(String(co['texte'] ?? '')).map((s, i) =>
-              s.trou ? (
-                <input
-                  key={i}
-                  aria-label={t('gap', { id: s.trou })}
-                  className="mx-1 min-h-11 w-40 rounded border border-border bg-surface px-2"
-                  value={(rep['trous'] as Record<string, string>)[s.trou] ?? ''}
-                  onChange={(e) =>
-                    set({
-                      trous: { ...(rep['trous'] as object), [s.trou as string]: e.target.value },
-                    })
-                  }
-                />
-              ) : (
-                <span key={i}>{s.texte}</span>
-              ),
-            )}
-          </p>
-        )}
-
-        {jeu.type === 'ASSOCIATION' &&
-          asItems(co['gauche']).map((g) => (
-            <Select
-              key={g.id}
-              label={g.texte}
-              value={(rep['liens'] as Record<string, string>)[g.id] ?? ''}
-              onChange={(e) =>
-                set({ liens: { ...(rep['liens'] as object), [g.id]: e.target.value } })
-              }
-            >
-              <option value="">{t('choose')}</option>
-              {asItems(co['droite']).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.texte}
-                </option>
+          {jeu.type === 'QCM_UNIQUE' && (
+            <div className="grid gap-2.5">
+              {asItems(co['options']).map((o, i) => (
+                <label key={o.id} className="choice">
+                  <input
+                    type="radio"
+                    name="choix"
+                    checked={rep['choix'] === o.id}
+                    onChange={() => set({ choix: o.id })}
+                  />
+                  <Lettre i={i} />
+                  {o.texte}
+                </label>
               ))}
-            </Select>
-          ))}
+            </div>
+          )}
 
-        {/* Alternative clavier au glisser-déposer : chaque élément se place via une liste. */}
-        {jeu.type === 'GLISSER_DEPOSER' &&
-          asItems(co['elements']).map((el) => (
-            <Select
-              key={el.id}
-              label={t('placeItem', { item: el.texte })}
-              value={(rep['placements'] as Record<string, string>)[el.id] ?? ''}
-              onChange={(e) =>
-                set({ placements: { ...(rep['placements'] as object), [el.id]: e.target.value } })
-              }
-            >
-              <option value="">{t('choose')}</option>
-              {asItems(co['zones']).map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.texte}
-                </option>
+          {jeu.type === 'QCM_MULTIPLE' && (
+            <div className="grid gap-2.5">
+              {asItems(co['options']).map((o, i) => {
+                const choix = rep['choix'] as string[];
+                return (
+                  <label key={o.id} className="choice">
+                    <input
+                      type="checkbox"
+                      checked={choix.includes(o.id)}
+                      onChange={() =>
+                        set({
+                          choix: choix.includes(o.id)
+                            ? choix.filter((x) => x !== o.id)
+                            : [...choix, o.id],
+                        })
+                      }
+                    />
+                    <Lettre i={i} />
+                    {o.texte}
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          {jeu.type === 'VRAI_FAUX' && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[true, false].map((v) => (
+                <label key={String(v)} className="choice">
+                  <input
+                    type="radio"
+                    name="vf"
+                    checked={rep['valeur'] === v}
+                    onChange={() => set({ valeur: v })}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"
+                    style={{ background: v ? '#16a34a' : '#e5484d' }}
+                  >
+                    <Icon d={v ? ICON_PATHS.check : 'M6 6l12 12M18 6L6 18'} size={18} />
+                  </span>
+                  {v ? t('true') : t('false')}
+                </label>
               ))}
-            </Select>
-          ))}
+            </div>
+          )}
 
-        {jeu.type === 'CLASSEMENT' && (
-          <ol className="list-decimal ps-6" aria-label={t('rankingList')}>
-            {(rep['ordre'] as string[]).map((id, i, arr) => {
-              const el = asItems(co['elements']).find((x) => x.id === id);
-              const bouger = (d: number) => {
-                const n = [...arr];
-                const [x] = n.splice(i, 1);
-                n.splice(i + d, 0, x as string);
-                set({ ordre: n });
-              };
-              return (
-                <li key={id} className="mb-2">
-                  <span className="me-3">{el?.texte}</span>
-                  <Button
-                    variant="secondary"
-                    disabled={i === 0}
-                    aria-label={t('moveUp', { item: el?.texte ?? '' })}
-                    onClick={() => bouger(-1)}
+          {jeu.type === 'TEXTE_A_TROUS' && (
+            <p className="text-xl font-semibold leading-[3.6rem] text-text">
+              {segmenterTrous(String(co['texte'] ?? '')).map((s, i) =>
+                s.trou ? (
+                  <input
+                    key={i}
+                    aria-label={t('gap', { id: s.trou })}
+                    className="field mx-1 inline-block w-40"
+                    value={(rep['trous'] as Record<string, string>)[s.trou] ?? ''}
+                    onChange={(e) =>
+                      set({
+                        trous: { ...(rep['trous'] as object), [s.trou as string]: e.target.value },
+                      })
+                    }
+                  />
+                ) : (
+                  <span key={i}>{s.texte}</span>
+                ),
+              )}
+            </p>
+          )}
+
+          {jeu.type === 'ASSOCIATION' &&
+            asItems(co['gauche']).map((g) => (
+              <Select
+                key={g.id}
+                label={g.texte}
+                value={(rep['liens'] as Record<string, string>)[g.id] ?? ''}
+                onChange={(e) =>
+                  set({ liens: { ...(rep['liens'] as object), [g.id]: e.target.value } })
+                }
+              >
+                <option value="">{t('choose')}</option>
+                {asItems(co['droite']).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.texte}
+                  </option>
+                ))}
+              </Select>
+            ))}
+
+          {/* Alternative clavier au glisser-déposer : chaque élément se place via une liste. */}
+          {jeu.type === 'GLISSER_DEPOSER' &&
+            asItems(co['elements']).map((el) => (
+              <Select
+                key={el.id}
+                label={t('placeItem', { item: el.texte })}
+                value={(rep['placements'] as Record<string, string>)[el.id] ?? ''}
+                onChange={(e) =>
+                  set({ placements: { ...(rep['placements'] as object), [el.id]: e.target.value } })
+                }
+              >
+                <option value="">{t('choose')}</option>
+                {asItems(co['zones']).map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.texte}
+                  </option>
+                ))}
+              </Select>
+            ))}
+
+          {jeu.type === 'CLASSEMENT' && (
+            <ol className="flex flex-col gap-2" aria-label={t('rankingList')}>
+              {(rep['ordre'] as string[]).map((id, i, arr) => {
+                const el = asItems(co['elements']).find((x) => x.id === id);
+                const bouger = (d: number) => {
+                  const n = [...arr];
+                  const [x] = n.splice(i, 1);
+                  n.splice(i + d, 0, x as string);
+                  set({ ordre: n });
+                };
+                return (
+                  <li
+                    key={id}
+                    className="flex items-center gap-3 rounded-xl border-[1.5px] border-border bg-surface px-3 py-2"
                   >
-                    ↑
-                  </Button>{' '}
-                  <Button
-                    variant="secondary"
-                    disabled={i === arr.length - 1}
-                    aria-label={t('moveDown', { item: el?.texte ?? '' })}
-                    onClick={() => bouger(1)}
-                  >
-                    ↓
-                  </Button>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+                    <span
+                      aria-hidden="true"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-sm font-bold text-primary-soft-fg"
+                    >
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 font-medium text-text">{el?.texte}</span>
+                    <button
+                      type="button"
+                      className="btn btn-icon h-9 min-h-9 w-9"
+                      disabled={i === 0}
+                      aria-label={t('moveUp', { item: el?.texte ?? '' })}
+                      onClick={() => bouger(-1)}
+                    >
+                      <Icon d={ICON_PATHS.up} size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-icon h-9 min-h-9 w-9"
+                      disabled={i === arr.length - 1}
+                      aria-label={t('moveDown', { item: el?.texte ?? '' })}
+                      onClick={() => bouger(1)}
+                    >
+                      <Icon d={ICON_PATHS.down} size={18} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
 
-        {jeu.type === 'REPONSE_COURTE' && (
-          <Input
-            label={t('yourAnswer')}
-            value={String(rep['texte'] ?? '')}
-            inputMode={co['numerique'] ? 'decimal' : 'text'}
-            onChange={(e) => set({ texte: e.target.value })}
-          />
-        )}
-
-        {jeu.type === 'OUVERTE' && (
-          <div>
-            <label htmlFor="ouverte" className="mb-1 block font-medium">
-              {t('yourAnswer')}
-            </label>
-            <textarea
-              id="ouverte"
-              className="block min-h-40 w-full rounded border border-border bg-surface px-3 py-2"
+          {jeu.type === 'REPONSE_COURTE' && (
+            <Input
+              label={t('yourAnswer')}
               value={String(rep['texte'] ?? '')}
+              inputMode={co['numerique'] ? 'decimal' : 'text'}
               onChange={(e) => set({ texte: e.target.value })}
             />
+          )}
+
+          {jeu.type === 'OUVERTE' && (
+            <div>
+              <label htmlFor="ouverte" className="mb-1.5 block text-sm font-semibold text-text">
+                {t('yourAnswer')}
+              </label>
+              <textarea
+                id="ouverte"
+                className="field min-h-40"
+                value={String(rep['texte'] ?? '')}
+                onChange={(e) => set({ texte: e.target.value })}
+              />
+            </div>
+          )}
+
+          {jeu.type === 'MATHS' && (
+            <Input
+              label={t('yourFormula')}
+              hint={t('formulaHint')}
+              autoComplete="off"
+              spellCheck={false}
+              value={String(rep['formule'] ?? '')}
+              onChange={(e) => set({ formule: e.target.value })}
+            />
+          )}
+        </fieldset>
+
+        {indices.length > 0 && (
+          <section
+            aria-label={t('hints')}
+            className="mt-6 flex gap-4 rounded-3xl border-2 p-5 shadow-[0_4px_0_#ecd27a]"
+            style={{ background: '#fff9db', borderColor: '#f5d76e', color: '#2b2140' }}
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white"
+              style={{ background: 'linear-gradient(135deg, #ffb703, #fb6f24)' }}
+            >
+              <Icon d={ICON_PATHS.bulb} size={22} />
+            </span>
+            <div>
+              <p className="font-display text-lg font-semibold text-[#5c4300]">{e('exHelp')}</p>
+              <ol className="flex list-decimal flex-col gap-1 ps-5 text-lg">
+                {indices.map((h, i) => (
+                  <li key={i}>{h}</li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        )}
+
+        {!fige && (
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button type="submit" disabled={envoi} className="w-full text-lg sm:w-auto">
+              <Icon d={ICON_PATHS.check} size={20} />
+              {t('submit')}
+            </Button>
+            {indices.length < jeu.nbIndices && (
+              <Button
+                variant="secondary"
+                className="w-full sm:w-auto"
+                onClick={() => void indiceSuivant()}
+              >
+                <Icon d={ICON_PATHS.bulb} size={18} />
+                {t('hint', { n: indices.length + 1, total: jeu.nbIndices })}
+              </Button>
+            )}
           </div>
         )}
 
-        {jeu.type === 'MATHS' && (
-          <Input
-            label={t('yourFormula')}
-            hint={t('formulaHint')}
-            autoComplete="off"
-            spellCheck={false}
-            value={String(rep['formule'] ?? '')}
-            onChange={(e) => set({ formule: e.target.value })}
-          />
-        )}
-      </fieldset>
-
-      {indices.length > 0 && (
-        <section aria-label={t('hints')} className="mt-4">
-          <ol className="list-decimal ps-6">
-            {indices.map((h, i) => (
-              <li key={i}>{h}</li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {!fige && (
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Button type="submit" disabled={envoi}>
-            {t('submit')}
-          </Button>
-          {indices.length < jeu.nbIndices && (
-            <Button variant="secondary" onClick={() => void indiceSuivant()}>
-              {t('hint', { n: indices.length + 1, total: jeu.nbIndices })}
-            </Button>
+        {/* Region toujours presente : le resultat qui s'y insere est annonce par les lecteurs d'ecran. */}
+        <div aria-live="polite">
+          {resultat && (
+            <section className="mt-8">
+              <div
+                className="relative flex items-center gap-4 overflow-hidden rounded-3xl border-2 p-5 sm:p-6"
+                style={{
+                  background: ton.fond,
+                  borderColor: ton.bord,
+                  boxShadow: `0 5px 0 ${ton.bord}`,
+                  color: ton.texte,
+                }}
+              >
+                {statut === 'CORRECT' && (
+                  <svg
+                    viewBox="0 0 400 120"
+                    preserveAspectRatio="xMidYMid slice"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full"
+                  >
+                    <circle cx="330" cy="20" r="6" fill="#ffd43b" />
+                    <circle cx="370" cy="70" r="5" fill="#7225e0" />
+                    <circle cx="300" cy="100" r="4" fill="#ff7ac6" />
+                    <rect
+                      x="350"
+                      y="35"
+                      width="9"
+                      height="9"
+                      rx="2"
+                      fill="#1fc7c1"
+                      transform="rotate(20 354 39)"
+                    />
+                    <rect
+                      x="260"
+                      y="15"
+                      width="8"
+                      height="8"
+                      rx="2"
+                      fill="#fb6f24"
+                      transform="rotate(-15 264 19)"
+                    />
+                  </svg>
+                )}
+                <span className="relative shrink-0 rounded-full bg-white p-1.5">
+                  <Mascot size={64} mood={ton.humeur} />
+                </span>
+                <div className="relative flex flex-col gap-1">
+                  <p className="font-display text-2xl font-semibold">
+                    <span data-testid="resultat">{t(`result.${statut}`)}</span>
+                  </p>
+                  <p className="text-lg">{e(`ex${statut}`)}</p>
+                </div>
+              </div>
+              {resultat.explication && (
+                <p className="mt-5 rounded-2xl border-2 border-border bg-surface-2 p-5 text-lg">
+                  <strong>{t('explanation')} </strong>
+                  {resultat.explication}
+                </p>
+              )}
+              {jeu.tentativesMax === null || resultat.tentative < jeu.tentativesMax ? (
+                <Button
+                  variant={statut === 'CORRECT' ? 'secondary' : 'primary'}
+                  className="mt-5 w-full text-lg sm:w-auto"
+                  onClick={() => void charger()}
+                >
+                  <Icon d={ICON_PATHS.history} size={20} />
+                  {t('retry')}
+                </Button>
+              ) : null}
+            </section>
           )}
         </div>
-      )}
-
-      {resultat && (
-        <section className="mt-6" aria-live="polite">
-          <Alert kind={resultat.resultat.statut === 'CORRECT' ? 'success' : 'error'}>
-            <span data-testid="resultat">{t(`result.${resultat.resultat.statut}`)}</span>
-          </Alert>
-          {resultat.explication && (
-            <p className="mb-4">
-              <strong>{t('explanation')} </strong>
-              {resultat.explication}
-            </p>
-          )}
-          {jeu.tentativesMax === null || resultat.tentative < jeu.tentativesMax ? (
-            <Button variant="secondary" onClick={() => void charger()}>
-              {t('retry')}
-            </Button>
-          ) : null}
-        </section>
-      )}
+      </div>
     </form>
+  );
+}
+
+/** Couleurs des pastilles A, B, C, D (texte blanc lisible sur chacune). */
+const COULEURS_LETTRE = ['#7225e0', '#0b7471', '#c2410c', '#be185d'];
+
+/** Lettre d'une option (A, B, C…) : reperage visuel seulement, ignoree par les lecteurs d'ecran. */
+function Lettre({ i }: { i: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-base font-bold text-white"
+      style={{ background: COULEURS_LETTRE[i % COULEURS_LETTRE.length] }}
+    >
+      {String.fromCharCode(65 + (i % 26))}
+    </span>
   );
 }

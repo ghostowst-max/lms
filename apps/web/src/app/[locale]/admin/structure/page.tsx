@@ -70,7 +70,7 @@ export default function StructurePage() {
   return (
     <div className="space-y-10">
       <section aria-labelledby="levels">
-        <h1 id="levels" className="mb-3 text-xl font-bold">
+        <h1 id="levels" className="mb-4 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">
           {t('levels')}
         </h1>
         <Table

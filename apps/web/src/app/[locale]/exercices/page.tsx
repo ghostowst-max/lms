@@ -3,7 +3,18 @@
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppShell, RequireAuth } from '@/components/app-shell';
-import { Button, Input, Select, Table, useToast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  buttonClass,
+  Icon,
+  ICON_PATHS,
+  Input,
+  PageHeader,
+  Select,
+  Table,
+  useToast,
+} from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -62,23 +73,23 @@ function Content() {
 
   return (
     <AppShell>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('title')}</h1>
-        {peutEcrire && (
-          <Link
-            href="/exercices/nouveau"
-            className="inline-flex min-h-11 items-center rounded bg-primary px-4 font-medium text-primary-fg"
-          >
-            {t('new')}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t('title')}
+        actions={
+          peutEcrire && (
+            <Link href="/exercices/nouveau" className={buttonClass()}>
+              <Icon d={ICON_PATHS.plus} size={18} />
+              {t('new')}
+            </Link>
+          )
+        }
+      />
 
       <form
         onSubmit={onSearch}
         role="search"
         aria-label={t('search')}
-        className="mt-4 grid gap-x-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="card grid gap-x-4 p-5 pb-1 sm:grid-cols-2 lg:grid-cols-5"
       >
         <Input name="q" label={t('fields.text')} />
         <Input name="tags" label={t('fields.tags')} hint={t('fields.tagsHint')} />
@@ -106,8 +117,9 @@ function Content() {
             </option>
           ))}
         </Select>
-        <div className="sm:col-span-2 lg:col-span-5">
+        <div className="mb-4 sm:col-span-2 lg:col-span-5">
           <Button type="submit" variant="secondary">
+            <Icon d={ICON_PATHS.search} size={18} />
             {t('searchButton')}
           </Button>
         </div>
@@ -126,8 +138,22 @@ function Content() {
             { header: t('fields.tags'), cell: (r) => r.tags.join(', ') },
             {
               header: t('fields.status'),
-              cell: (r) =>
-                t(`statuses.${r.statut}`) + (r.entrainement ? ` · ${t('practice')}` : ''),
+              cell: (r) => (
+                <span className="flex flex-wrap gap-1.5">
+                  <Badge
+                    tone={
+                      r.statut === 'PUBLIE'
+                        ? 'success'
+                        : r.statut === 'ARCHIVE'
+                          ? 'neutral'
+                          : 'warning'
+                    }
+                  >
+                    {t(`statuses.${r.statut}`)}
+                  </Badge>
+                  {r.entrainement && <Badge tone="accent">{t('practice')}</Badge>}
+                </span>
+              ),
             },
             {
               header: c('actions'),
@@ -136,16 +162,24 @@ function Content() {
                   <div className="flex flex-wrap gap-2">
                     {r.statut === 'BROUILLON' && (
                       <>
-                        <Button variant="secondary" onClick={() => void publier(r.id, false)}>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void publier(r.id, false)}
+                        >
                           {t('publish')}
                         </Button>
-                        <Button variant="secondary" onClick={() => void publier(r.id, true)}>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void publier(r.id, true)}
+                        >
                           {t('publishPractice')}
                         </Button>
                       </>
                     )}
                     {r.statut === 'PUBLIE' && (
-                      <Button variant="secondary" onClick={() => void archiver(r.id)}>
+                      <Button variant="ghost" size="sm" onClick={() => void archiver(r.id)}>
                         {t('archive')}
                       </Button>
                     )}

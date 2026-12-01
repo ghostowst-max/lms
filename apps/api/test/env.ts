@@ -8,3 +8,4 @@ if (base) {
 process.env['NODE_ENV'] = 'test';
 process.env['THROTTLE_OFF'] = '1';
 process.env['SMTP_PORT'] = '1'; // aucun e-mail reel en test
+process.env['REQUIRE_2FA'] = 'true'; // les tests verifient la double authentification meme si le .env local la coupe

@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppShell, RequireAuth } from '@/components/app-shell';
+import { BackLink } from '@/components/back-link';
 import { Alert, Button, Input, Select } from '@/components/ui';
 import { useRouter } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -40,19 +41,16 @@ function Content() {
 
   return (
     <AppShell>
-      <h1 className="text-2xl font-bold">{t('newTitle')}</h1>
-      <form onSubmit={onSubmit} className="mt-4 max-w-2xl" noValidate>
+      <BackLink href="/cours">{t('backToList')}</BackLink>
+      <h1 className="mb-6 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">{t('newTitle')}</h1>
+      <form onSubmit={onSubmit} className="card max-w-2xl p-6 sm:p-8" noValidate>
         {erreur && <Alert kind="error">{erreur}</Alert>}
         <Input name="titre" label={t('fields.title')} required maxLength={200} />
         <div className="mb-4">
-          <label htmlFor="description" className="mb-1 block font-medium">
+          <label htmlFor="description" className="mb-1.5 block text-sm font-semibold text-text">
             {t('fields.description')}
           </label>
-          <textarea
-            id="description"
-            name="description"
-            className="block min-h-20 w-full rounded border border-border bg-surface px-3 py-2"
-          />
+          <textarea id="description" name="description" className="field min-h-20" />
         </div>
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Select name="matiereId" label={t('fields.subject')} required>

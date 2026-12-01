@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coucou les Marmottes !</title>
+<style>
+/* =====================================================================
+   Coucou les Marmottes !
+   Jeu vidéo éducatif : lire l'heure (heures pile, et demie, et quart,
+   moins le quart). Un jeu de rapidité.
+   Un seul fichier (HTML + CSS + JavaScript), tout est dessiné par le code.
+   ===================================================================== */
+:root {
+  --encre: #3b2a1a;
+  --orange: #f47b20; --orange-fonce: #c25a0c;
+  --jaune: #ffd54a;
+  --vert: #1fa35c;
+  --police: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--police);
+  color: var(--encre);
+  background: #1d2b1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+button { font-family: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--jaune); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Le jeu garde un format 16/9 et remplit l'écran au maximum. */
+#jeu {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  background: #a8dcff;
+}
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+
+/* ---------- Bandeau du haut ---------- */
+#bandeau {
+  position: absolute; left: 0; right: 0; top: 0;
+  display: flex; align-items: flex-start; gap: 1cqw;
+  padding: 1cqw 1.2cqw;
+  font-size: 2cqw;
+  font-weight: bold;
+  pointer-events: none;
+}
+#bandeau > * { pointer-events: auto; }
+.pastille {
+  background: rgba(255, 255, 255, .95);
+  border-radius: 99px;
+  padding: .5cqw 1.1cqw;
+  white-space: nowrap;
+  box-shadow: 0 .4cqw 0 rgba(59, 42, 26, .28);
+}
+.pastille.niveau { background: #8a5a2b; color: #fff; }
+.vide { filter: grayscale(1); opacity: .3; }
+.espace { flex: 1; }
+.rond {
+  width: 5cqw; height: 5cqw; min-width: 34px; min-height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .95);
+  font-size: 2.3cqw;
+  box-shadow: 0 .4cqw 0 rgba(59, 42, 26, .28);
+}
+.rond:active { transform: translateY(2px); }
+
+/* ---------- La question ---------- */
+#question {
+  position: absolute; left: 50%; top: 6.4cqw; transform: translateX(-50%);
+  display: flex; align-items: baseline; gap: 1.2cqw;
+  background: rgba(255, 255, 255, .97);
+  border-radius: 2cqw;
+  padding: .6cqw 1.8cqw;
+  box-shadow: 0 .5cqw 0 rgba(59, 42, 26, .28);
+  white-space: nowrap;
+}
+#question.nouveau { animation: pop-question .5s ease 2; }
+@keyframes pop-question { 0%, 100% { transform: translateX(-50%) scale(1); } 45% { transform: translateX(-50%) scale(1.1); } }
+@keyframes pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.1); } }
+#heure-texte { font-size: 2.8cqw; }
+#heure-texte strong { color: var(--orange-fonce); }
+#heure-chiffres {
+  font-size: 2.2cqw;
+  background: #2f3e52; color: #9dffb0;
+  border-radius: .8cqw;
+  padding: .1cqw .9cqw;
+  font-family: "Consolas", "Courier New", monospace;
+}
+
+/* ---------- Panneaux ---------- */
+.voile {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(29, 43, 26, .42);
+}
+.panneau {
+  background: rgba(255, 255, 255, .97);
+  border-radius: 3cqw;
+  padding: 2.2cqw 3.4cqw;
+  text-align: center;
+  max-width: 88%;
+  box-shadow: 0 1cqw 0 rgba(59, 42, 26, .35);
+  animation: arrive .45s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+@keyframes arrive { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.panneau h1 { margin: 0; font-size: 4.8cqw; line-height: 1.1; }
+.panneau h1 span { color: #8a5a2b; }
+.panneau p { margin: 1cqw 0; font-size: 2.2cqw; }
+.panneau .aide { font-size: 1.9cqw; color: #6b5540; }
+.bouton {
+  margin-top: 1cqw;
+  padding: 1.1cqw 4cqw;
+  min-height: 48px;
+  border-radius: 99px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 3cqw;
+  font-weight: bold;
+  box-shadow: 0 .8cqw 0 var(--orange-fonce);
+}
+.bouton:active { transform: translateY(.5cqw); box-shadow: 0 .3cqw 0 var(--orange-fonce); }
+.niveaux { display: flex; gap: 1cqw; justify-content: center; margin: 1cqw 0; }
+.niveaux button {
+  padding: .7cqw 1.1cqw;
+  min-height: 44px;
+  border-radius: 1.6cqw;
+  background: #f1e3cf;
+  font-size: 1.55cqw;
+  font-weight: bold;
+  border: .4cqw solid transparent;
+}
+.niveaux button b { display: block; font-size: 2.6cqw; }
+.niveaux button[aria-pressed="true"] { background: var(--jaune); border-color: var(--encre); }
+.grand { font-size: 6cqw; line-height: 1; margin: .6cqw 0; }
+
+#tourne {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: var(--jaune);
+  padding: 10px;
+  text-align: center;
+  font-weight: bold;
+}
+@media (orientation: portrait) and (max-width: 700px) { #tourne { display: block; } }
+</style>
+</head>
+<body>
+
+<div id="jeu">
+  <canvas id="toile" aria-label="Zone de jeu : des marmottes sortent de leurs terriers en tenant des horloges"></canvas>
+
+  <div id="bandeau" hidden>
+    <span class="pastille niveau">Niveau <span id="aff-niveau">1</span></span>
+    <span class="pastille" id="aff-coeurs" aria-label="Cœurs restants"></span>
+    <span class="pastille" id="aff-etoiles" aria-label="Étoiles du niveau"></span>
+    <span class="espace"></span>
+    <button id="question" type="button" aria-live="polite" title="Clique pour écouter l'heure">
+      <span id="heure-texte"></span>
+      <span id="heure-chiffres"></span>
+    </button>
+    <span class="espace"></span>
+    <button class="rond" id="btn-son" type="button" aria-label="Couper le son">🔊</button>
+    <button class="rond" id="btn-plein" type="button" aria-label="Plein écran">⛶</button>
+    <button class="rond" id="btn-accueil" type="button" aria-label="Retour à l'accueil">🏠</button>
+  </div>
+
+  <!-- Accueil -->
+  <div id="ecran-accueil" class="voile">
+    <div class="panneau">
+      <h1>Coucou <span>les Marmottes !</span></h1>
+      <p>Touche vite la marmotte dont l'horloge montre <b>la bonne heure</b> !</p>
+      <div class="niveaux" id="choix-niveau" role="group" aria-label="Niveau de départ"></div>
+      <button class="bouton" id="btn-jouer" type="button">▶ Jouer</button>
+      <p class="aide">🖱️ Touche une marmotte avant qu'elle ne se recache.<br>⌨️ Clavier : les touches 1 à 7 (le numéro est écrit devant chaque terrier).</p>
+    </div>
+  </div>
+
+  <!-- Plus de cœurs -->
+  <div id="ecran-perdu" class="voile" hidden>
+    <div class="panneau">
+      <div class="grand">🤍🤍🤍🤍</div>
+      <h1>Oh ! Plus de cœurs…</h1>
+      <p>Les marmottes font une petite sieste, puis on recommence !</p>
+      <button class="bouton" id="btn-reessayer" type="button">🔁 Réessayer le niveau</button>
+    </div>
+  </div>
+
+  <!-- Victoire -->
+  <div id="ecran-gagne" class="voile" hidden>
+    <div class="panneau">
+      <div class="grand">🕰️🏆</div>
+      <h1>Bravo, <span>tu sais lire l'heure !</span></h1>
+      <p>⭐ <b id="fin-etoiles">0</b> étoiles · <b id="fin-erreurs">0</b> <span id="fin-erreurs-nom">erreurs</span></p>
+      <p id="fin-message"></p>
+      <button class="bouton" id="btn-rejouer" type="button">🔁 Rejouer</button>
+    </div>
+  </div>
+</div>
+
+<div id="tourne">📱 Tourne ton téléphone pour mieux jouer !</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   SOMMAIRE
+     1. Réglages et niveaux
+     2. État du jeu
+     3. Les heures : texte, questions et pièges
+     4. Déroulement : question, sortie des marmottes, bonne ou mauvaise touche
+     5. Mise à jour du monde (à chaque image)
+     6. Dessin (alpage, chalet, horloges, marmottes, effets)
+     7. Sons et voix
+     8. Commandes et écrans
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. RÉGLAGES ET NIVEAUX
+   --------------------------------------------------------------------- */
+const L = 960, H = 540;               // taille « logique » de la scène
+const RAYON_HORLOGE = 50;
+const HAUTEUR_MARMOTTE = 170;         // hauteur visible quand elle est complètement sortie
+const ETOILES_PAR_NIVEAU = 6;
+const COEURS_DEPART = 4;
+const POLICE = '"Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", sans-serif';
+
+/** Les sept terriers : trois derrière, quatre devant (en quinconce). */
+const TERRIERS = [
+  { x: 250, y: 322 }, { x: 480, y: 322 }, { x: 710, y: 322 },
+  { x: 135, y: 478 }, { x: 365, y: 478 }, { x: 595, y: 478 }, { x: 825, y: 478 },
+];
+
+/**
+ * Les niveaux.
+ *  minutes    : minutes possibles pour l'heure demandée (les premières sont les plus fréquentes)
+ *  pieges     : minutes possibles sur les horloges-pièges
+ *  intervalle : temps entre deux sorties de marmotte (s)
+ *  duree      : temps pendant lequel une marmotte reste dehors (s)
+ */
+const NIVEAUX = [
+  null,
+  { court: 'Heures pile',  titre: 'Les heures pile',        minutes: [0],            pieges: [0],             intervalle: 1.3,  duree: 4.8 },
+  { court: 'Et demie',     titre: 'Les heures et demie',    minutes: [30],           pieges: [30],            intervalle: 1.3,  duree: 4.8 },
+  { court: 'Pile ou demie', titre: 'Pile ou et demie ?',    minutes: [0, 30],        pieges: [0, 30],         intervalle: 1.2,  duree: 4.5 },
+  { court: 'Et quart',     titre: 'Les heures et quart',    minutes: [15, 15, 0, 30], pieges: [0, 15, 30],    intervalle: 1.15, duree: 4.5 },
+  { court: 'Moins le quart', titre: 'Moins le quart',       minutes: [45, 45, 15, 30, 0], pieges: [0, 15, 30, 45], intervalle: 1.1, duree: 4.3 },
+];
+const NB_NIVEAUX = NIVEAUX.length - 1;
+const COULEURS_BONNETS = ['#e5484d', '#3a86ff', '#2dc76d', '#ffb347', '#b06be0', '#ff7eb6'];
+
+const alea = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const hasard = (min, max) => min + Math.random() * (max - min);
+const borner = (v, min, max) => Math.max(min, Math.min(max, v));
+const choisir = (t) => t[alea(0, t.length - 1)];
+
+/* ---------------------------------------------------------------------
+   2. ÉTAT DU JEU
+   --------------------------------------------------------------------- */
+const jeu = {
+  etat: 'accueil',        // 'accueil' | 'niveau' (annonce) | 'jeu' | 'perdu' | 'gagne'
+  phase: 'lecture',       // dans une manche : 'lecture' | 'sorties' | 'resolu'
+  niveau: 1,
+  niveauDepart: 1,
+  etoilesNiveau: 0,
+  etoilesTotal: 0,
+  coeurs: COEURS_DEPART,
+  erreurs: 0,
+  question: null,         // { h, m, texte, court, chiffres, cle }
+  recents: [],
+  marmottes: TERRIERS.map(() => null),   // une marmotte (ou rien) par terrier
+  prochaine: 0,           // temps avant la prochaine sortie
+  sansBonne: 0,           // nombre de sorties depuis la dernière bonne horloge
+  dernierTerrier: -1,
+  attente: 0, apres: null,
+  temps: 0,
+};
+
+const particules = [];
+const textes = [];
+
+/* ---------------------------------------------------------------------
+   3. LES HEURES
+   Une heure = { h: 1 à 12, m: 0, 15, 30 ou 45 }.
+   --------------------------------------------------------------------- */
+function nomHeure(h) {
+  return h === 12 ? 'midi' : h === 1 ? '1 heure' : `${h} heures`;
+}
+
+/** « 3 heures et demie », « midi et quart », « 5 heures moins le quart »… */
+function direHeure(h, m) {
+  if (m === 0) return nomHeure(h);
+  if (m === 15) return `${nomHeure(h)} et quart`;
+  if (m === 30) return `${nomHeure(h)} ${h === 12 ? 'et demi' : 'et demie'}`;
+  return `${nomHeure(h % 12 + 1)} moins le quart`;        // 3 h 45 = 4 heures moins le quart
+}
+
+/** Écriture en chiffres : « 3 h 30 ». */
+function ecrireHeure(h, m) {
+  return m === 0 ? `${h} h` : `${h} h ${m}`;
+}
+
+/** Nouvelle heure à trouver, différente des dernières demandées. */
+function creerQuestion(niveau) {
+  let h, m, cle;
+  for (let essai = 0; essai < 60; essai++) {
+    h = alea(1, 12);
+    m = choisir(NIVEAUX[niveau].minutes);
+    cle = `${h}:${m}`;
+    if (!jeu.recents.includes(cle)) break;
+  }
+  jeu.recents.push(cle);
+  if (jeu.recents.length > 7) jeu.recents.shift();
+  const court = direHeure(h, m);
+  return { h, m, cle, court, texte: `Il est ${court}`, chiffres: ecrireHeure(h, m) };
+}
+
+/**
+ * Une heure-piège : jamais la bonne. Une fois sur deux, c'est une confusion
+ * fréquente (même heure avec d'autres minutes, ou heure voisine).
+ */
+function creerPiege(niveau, question) {
+  const minutes = NIVEAUX[niveau].pieges;
+  for (let essai = 0; essai < 200; essai++) {
+    let h, m;
+    if (Math.random() < 0.5) {
+      if (minutes.length > 1 && Math.random() < 0.5) { h = question.h; m = choisir(minutes); }
+      else { h = (question.h - 1 + choisir([-1, 1]) + 12) % 12 + 1; m = question.m; }
+    } else { h = alea(1, 12); m = choisir(minutes); }
+    if (!minutes.includes(m)) m = choisir(minutes);
+    if (h !== question.h || m !== question.m) return { h, m };
+  }
+  return { h: question.h % 12 + 1, m: question.m };
+}
+
+/* ---------------------------------------------------------------------
+   4. DÉROULEMENT DU JEU
+   --------------------------------------------------------------------- */
+const $ = (s) => document.querySelector(s);
+
+function demarrer(niveau) {
+  jeu.niveau = niveau;
+  jeu.etoilesNiveau = 0;
+  jeu.etoilesTotal = 0;
+  jeu.erreurs = 0;
+  jeu.coeurs = COEURS_DEPART;
+  jeu.recents = [];
+  montrerEcran(null);
+  annoncerNiveau();
+}
+
+function attendre(secondes, action) { jeu.attente = secondes; jeu.apres = action; }
+
+function viderTerriers() { jeu.marmottes = TERRIERS.map(() => null); }
+
+/** Affiche « Niveau 2 ! » deux secondes, puis lance la première question. */
+function annoncerNiveau() {
+  jeu.etat = 'niveau';
+  viderTerriers();
+  $('#question').hidden = true;
+  majBandeau();
+  sonNiveau();
+  attendre(2, () => { jeu.etat = 'jeu'; nouvelleQuestion(); });
+}
+
+/** Nouvelle heure à trouver : on laisse un instant pour la lire. */
+function nouvelleQuestion() {
+  jeu.question = creerQuestion(jeu.niveau);
+  jeu.phase = 'lecture';
+  jeu.sansBonne = alea(0, 2);
+  afficherQuestion();
+  majBandeau();
+  attendre(1.3, () => { jeu.phase = 'sorties'; jeu.prochaine = 0.1; });
+}
+
+/** Une marmotte sort d'un terrier libre, avec une horloge (bonne ou piège). */
+function sortirMarmotte() {
+  const libres = TERRIERS.map((_, i) => i).filter((i) => !jeu.marmottes[i] && i !== jeu.dernierTerrier);
+  if (!libres.length) return;
+  const terrier = choisir(libres);
+  jeu.dernierTerrier = terrier;
+  // une seule bonne horloge à la fois, et jamais plus de 3 pièges de suite
+  const bonneDejaDehors = jeu.marmottes.some((m) => m && m.bonne);
+  const bonne = !bonneDejaDehors && (jeu.sansBonne >= 3 || Math.random() < 0.4);
+  jeu.sansBonne = bonne ? 0 : jeu.sansBonne + 1;
+  const heure = bonne ? { h: jeu.question.h, m: jeu.question.m } : creerPiege(jeu.niveau, jeu.question);
+  jeu.marmottes[terrier] = {
+    ...heure, bonne,
+    etat: 'monte',              // 'monte' | 'dehors' | 'descend'
+    sortie: 0,                  // 0 = cachée, 1 = complètement sortie
+    reste: NIVEAUX[jeu.niveau].duree,
+    humeur: 'normal',           // 'normal' | 'content' | 'non'
+    bonnet: choisir(COULEURS_BONNETS),
+    phase: Math.random() * 6,
+  };
+  sonSortie();
+}
+
+/** Le joueur touche le terrier numéro i. */
+function toucher(i) {
+  const m = jeu.marmottes[i];
+  if (jeu.etat !== 'jeu' || jeu.phase !== 'sorties' || !m || m.etat === 'descend' || m.humeur !== 'normal') return false;
+  if (m.bonne) reussite(i, m);
+  else erreur(i, m);
+  return true;
+}
+
+function reussite(i, marmotte) {
+  jeu.phase = 'resolu';
+  marmotte.humeur = 'content';
+  marmotte.etat = 'dehors';
+  marmotte.sortie = 1;
+  marmotte.reste = 1.2;
+  // les autres retournent se cacher
+  jeu.marmottes.forEach((m) => { if (m && m !== marmotte) m.etat = 'descend'; });
+  jeu.etoilesNiveau++;
+  jeu.etoilesTotal++;
+  etincelles(TERRIERS[i].x, TERRIERS[i].y - 70, 26);
+  textes.push({ x: TERRIERS[i].x, y: TERRIERS[i].y - HAUTEUR_MARMOTTE - 14, texte: 'Coucou ! ⭐', vie: 1.3, couleur: '#3b2a1a' });
+  sonBonne();
+  majBandeau();
+  attendre(1.5, () => {
+    if (jeu.etoilesNiveau >= ETOILES_PAR_NIVEAU) {
+      if (jeu.niveau >= NB_NIVEAUX) return victoire();
+      jeu.niveau++;
+      jeu.etoilesNiveau = 0;
+      jeu.coeurs = COEURS_DEPART;                // les cœurs sont rendus à chaque niveau
+      return annoncerNiveau();
+    }
+    nouvelleQuestion();
+  });
+}
+
+/** Mauvaise horloge : un cœur en moins, et la marmotte dit quelle heure elle montrait. */
+function erreur(i, marmotte) {
+  jeu.coeurs--;
+  jeu.erreurs++;
+  marmotte.humeur = 'non';
+  marmotte.etat = 'dehors';
+  marmotte.reste = 1.5;
+  textes.push({ x: TERRIERS[i].x, y: TERRIERS[i].y - HAUTEUR_MARMOTTE - 14, texte: `Ça, c'est ${direHeure(marmotte.h, marmotte.m)} !`, vie: 1.8, couleur: '#b3261e' });
+  sonMauvaise();
+  majBandeau();
+  if (jeu.coeurs <= 0) {
+    jeu.phase = 'resolu';
+    attendre(1.6, () => {
+      jeu.etat = 'perdu';
+      viderTerriers();
+      $('#question').hidden = true;
+      montrerEcran('#ecran-perdu');
+    });
+  }
+}
+
+function victoire() {
+  jeu.etat = 'gagne';
+  viderTerriers();
+  $('#question').hidden = true;
+  $('#fin-etoiles').textContent = jeu.etoilesTotal;
+  $('#fin-erreurs').textContent = jeu.erreurs;
+  $('#fin-erreurs-nom').textContent = jeu.erreurs > 1 ? 'erreurs' : 'erreur';
+  $('#fin-message').textContent = jeu.erreurs === 0
+    ? 'Aucune erreur : les marmottes t\'applaudissent !'
+    : 'Les marmottes sont à l\'heure grâce à toi. Bien joué !';
+  sonNiveau();
+  montrerEcran('#ecran-gagne');
+}
+
+function etincelles(x, y, nombre) {
+  for (let i = 0; i < nombre; i++) {
+    const angle = Math.random() * Math.PI * 2, vitesse = hasard(70, 300);
+    particules.push({ x, y, vx: Math.cos(angle) * vitesse, vy: Math.sin(angle) * vitesse - 80, vie: hasard(0.5, 1), taille: hasard(4, 9),
+      couleur: choisir(['#ffd54a', '#ff7eb6', '#ffffff', '#7be495']), rotation: Math.random() * 6 });
+  }
+}
+
+/* ---------------------------------------------------------------------
+   5. MISE À JOUR DU MONDE (dt en secondes)
+   --------------------------------------------------------------------- */
+function avancer(dt) {
+  jeu.temps += dt;
+
+  if (jeu.apres && (jeu.attente -= dt) <= 0) {
+    const action = jeu.apres;
+    jeu.apres = null;
+    action();
+  }
+
+  // ----- Sorties des marmottes -----
+  if (jeu.etat === 'jeu' && jeu.phase === 'sorties') {
+    jeu.prochaine -= dt;
+    if (jeu.prochaine <= 0) { sortirMarmotte(); jeu.prochaine = NIVEAUX[jeu.niveau].intervalle * hasard(0.85, 1.15); }
+  }
+
+  // ----- Chaque marmotte monte, attend, puis redescend -----
+  jeu.marmottes.forEach((m, i) => {
+    if (!m) return;
+    if (m.etat === 'monte') {
+      m.sortie += dt / 0.24;
+      if (m.sortie >= 1) { m.sortie = 1; m.etat = 'dehors'; }
+    } else if (m.etat === 'dehors') {
+      m.reste -= dt;
+      if (m.reste <= 0) m.etat = 'descend';        // pas touchée à temps : elle se recache, sans pénalité
+    } else {
+      m.sortie -= dt / 0.24;
+      if (m.sortie <= 0) jeu.marmottes[i] = null;
+    }
+  });
+
+  // ----- Effets -----
+  for (let i = particules.length - 1; i >= 0; i--) {
+    const p = particules[i];
+    p.vie -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt; p.rotation += dt * 8;
+    if (p.vie <= 0) particules.splice(i, 1);
+  }
+  for (let i = textes.length - 1; i >= 0; i--) {
+    textes[i].vie -= dt; textes[i].y -= 22 * dt;
+    if (textes[i].vie <= 0) textes.splice(i, 1);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   6. DESSIN
+   --------------------------------------------------------------------- */
+const toile = $('#toile');
+const ctx = toile.getContext('2d');
+let echelle = 1;
+
+function ajusterToile() {
+  const cadre = toile.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  toile.width = Math.max(320, Math.round(cadre.width * ratio));
+  toile.height = Math.round(toile.width * H / L);
+  echelle = toile.width / L;
+}
+
+function ellipse(x, y, rx, ry, couleur, rotation = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+  ctx.fillStyle = couleur;
+  ctx.fill();
+}
+
+function rectangleArrondi(x, y, l, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + l, y, x + l, y + h, r);
+  ctx.arcTo(x + l, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + l, y, r);
+  ctx.closePath();
+}
+
+/**
+ * Une horloge à aiguilles.
+ * La petite aiguille (rouge) avance aussi avec les minutes : à « et demie »,
+ * elle est exactement entre deux nombres, comme sur une vraie horloge.
+ */
+function dessinerHorloge(x, y, r, h, m, contour = '#3b2a1a') {
+  ellipse(x, y, r + 5, r + 5, contour);
+  ellipse(x, y, r, r, '#fffdf5');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#3b2a1a';
+  ctx.font = `bold ${Math.round(r * 0.3)}px ${POLICE}`;
+  for (let n = 1; n <= 12; n++) {
+    const a = n * Math.PI / 6 - Math.PI / 2;
+    ctx.fillText(String(n), x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78 + 1);
+  }
+  ctx.lineCap = 'round';
+  // grande aiguille (bleue) : les minutes
+  const angleMinutes = m * Math.PI / 30 - Math.PI / 2;
+  ctx.strokeStyle = '#2f6fe0'; ctx.lineWidth = Math.max(2.5, r * 0.07);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(angleMinutes) * r * 0.66, y + Math.sin(angleMinutes) * r * 0.66); ctx.stroke();
+  // petite aiguille (rouge) : les heures
+  const angleHeures = (h % 12 + m / 60) * Math.PI / 6 - Math.PI / 2;
+  ctx.strokeStyle = '#e5484d'; ctx.lineWidth = Math.max(3.5, r * 0.11);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(angleHeures) * r * 0.42, y + Math.sin(angleHeures) * r * 0.42); ctx.stroke();
+  ellipse(x, y, r * 0.09, r * 0.09, '#3b2a1a');
+}
+
+const nuages = [{ x: 100, y: 120, t: 1.1, v: 6 }, { x: 520, y: 100, t: 0.85, v: 4 }, { x: 860, y: 134, t: 1.2, v: 8 }];
+const fleurs = Array.from({ length: 22 }, (_, i) => ({ x: 20 + i * 44 + (i * 31) % 26, y: 250 + (i * 97) % 270, couleur: ['#ff7eb6', '#ffe27a', '#ffffff', '#c78bff'][i % 4], phase: i * 0.9 }));
+
+function dessinerAlpage(t) {
+  // ciel
+  const ciel = ctx.createLinearGradient(0, 0, 0, 260);
+  ciel.addColorStop(0, '#86cdfb');
+  ciel.addColorStop(1, '#e4f6ff');
+  ctx.fillStyle = ciel;
+  ctx.fillRect(0, 0, L, H);
+
+  // soleil
+  ctx.save(); ctx.translate(120, 150); ctx.rotate(t * 0.2); ctx.fillStyle = '#ffe27a';
+  for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(-6, -40); ctx.lineTo(0, -58 - Math.sin(t * 3 + i) * 4); ctx.lineTo(6, -40); ctx.fill(); }
+  ctx.restore();
+  ellipse(120, 150, 36, 36, '#ffd23f');
+
+  // nuages
+  for (const n of nuages) {
+    const x = ((n.x + t * n.v) % (L + 240)) - 120;
+    ellipse(x, n.y, 46 * n.t, 20 * n.t, '#fff'); ellipse(x - 30 * n.t, n.y + 7 * n.t, 30 * n.t, 16 * n.t, '#fff'); ellipse(x + 32 * n.t, n.y + 6 * n.t, 34 * n.t, 17 * n.t, '#fff');
+  }
+
+  // sommets enneigés
+  const sommet = (x, y, largeur, couleur) => {
+    ctx.fillStyle = couleur; ctx.beginPath(); ctx.moveTo(x - largeur, 270); ctx.lineTo(x, y); ctx.lineTo(x + largeur, 270); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - largeur * 0.28, y + (270 - y) * 0.28); ctx.lineTo(x - largeur * 0.1, y + (270 - y) * 0.2);
+    ctx.lineTo(x, y + (270 - y) * 0.32); ctx.lineTo(x + largeur * 0.12, y + (270 - y) * 0.2); ctx.lineTo(x + largeur * 0.28, y + (270 - y) * 0.28); ctx.fill();
+  };
+  sommet(330, 96, 210, '#93aecd'); sommet(640, 118, 190, '#a3bbd6'); sommet(900, 104, 200, '#93aecd'); sommet(40, 150, 150, '#a3bbd6');
+
+  // prairie (deux plans)
+  ctx.fillStyle = '#8ed47a';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= L; x += 20) ctx.lineTo(x, 236 + Math.sin(x * 0.009 + 1) * 16);
+  ctx.lineTo(L, H); ctx.fill();
+  const pre = ctx.createLinearGradient(0, 270, 0, H);
+  pre.addColorStop(0, '#6cc45f'); pre.addColorStop(1, '#3f9e45');
+  ctx.fillStyle = pre;
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= L; x += 20) ctx.lineTo(x, 268 + Math.sin(x * 0.013 + 3) * 9);
+  ctx.lineTo(L, H); ctx.fill();
+
+  // chalet avec son coucou (le balancier bouge ; l'horloge est un simple décor, elle ne donne pas la réponse)
+  const cx = 868, cy = 246;
+  ctx.fillStyle = '#b77a44'; ctx.fillRect(cx - 52, cy - 48, 104, 60);
+  ctx.strokeStyle = '#8a5524'; ctx.lineWidth = 2;
+  for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(cx - 52, cy - 48 + k * 15); ctx.lineTo(cx + 52, cy - 48 + k * 15); ctx.stroke(); }
+  ctx.fillStyle = '#7a3b2a'; ctx.beginPath(); ctx.moveTo(cx - 68, cy - 44); ctx.lineTo(cx, cy - 96); ctx.lineTo(cx + 68, cy - 44); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx - 30, cy - 73); ctx.lineTo(cx, cy - 96); ctx.lineTo(cx + 30, cy - 73); ctx.quadraticCurveTo(cx, cy - 66, cx - 30, cy - 73); ctx.fill();
+  ctx.fillStyle = '#5d3814'; ctx.fillRect(cx + 16, cy - 16, 20, 28);
+  const q = { h: 10, m: 10 };
+  const balancier = Math.sin(t * 3) * 0.5;
+  ctx.strokeStyle = '#5d3814'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(cx - 20, cy - 6); ctx.lineTo(cx - 20 + Math.sin(balancier) * 22, cy - 6 + Math.cos(balancier) * 22); ctx.stroke();
+  ellipse(cx - 20 + Math.sin(balancier) * 22, cy - 6 + Math.cos(balancier) * 22, 5, 5, '#ffd23f');
+  dessinerHorlogeSimple(cx - 20, cy - 22, 15, q.h, q.m);
+
+  // sapins
+  for (const [sx, sy, taille] of [[40, 300, 1], [935, 318, 0.8], [770, 262, 0.6]]) {
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(sx - 5 * taille, sy - 20 * taille, 10 * taille, 20 * taille);
+    for (let k = 0; k < 3; k++) {
+      const y = sy - 18 * taille - k * 28 * taille, largeur = (40 - k * 9) * taille + Math.sin(t * 1.3 + sx + k) * 1.5;
+      ctx.fillStyle = k % 2 ? '#2f8f5a' : '#27804f'; ctx.beginPath(); ctx.moveTo(sx - largeur, y); ctx.lineTo(sx, y - 44 * taille); ctx.lineTo(sx + largeur, y); ctx.fill();
+    }
+  }
+
+  // fleurs qui se balancent
+  for (const f of fleurs) {
+    const penche = Math.sin(t * 2 + f.phase) * 3;
+    ctx.strokeStyle = '#2c7a34'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(f.x, f.y + 12); ctx.quadraticCurveTo(f.x, f.y + 5, f.x + penche, f.y); ctx.stroke();
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; ellipse(f.x + penche + Math.cos(a) * 5, f.y + Math.sin(a) * 5, 3.8, 3.8, f.couleur); }
+    ellipse(f.x + penche, f.y, 3, 3, '#f4a000');
+  }
+}
+
+/** Petite horloge sans nombres (celle du chalet, juste pour le décor). */
+function dessinerHorlogeSimple(x, y, r, h, m) {
+  ellipse(x, y, r + 3, r + 3, '#5d3814'); ellipse(x, y, r, r, '#fffdf5');
+  ctx.lineCap = 'round';
+  const am = m * Math.PI / 30 - Math.PI / 2, ah = (h % 12 + m / 60) * Math.PI / 6 - Math.PI / 2;
+  ctx.strokeStyle = '#2f6fe0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(am) * r * 0.75, y + Math.sin(am) * r * 0.75); ctx.stroke();
+  ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ah) * r * 0.5, y + Math.sin(ah) * r * 0.5); ctx.stroke();
+}
+
+/* ----- Un terrier, avec ou sans marmotte ----- */
+function dessinerTerrier(i, t) {
+  const { x, y } = TERRIERS[i];
+  const m = jeu.marmottes[i];
+
+  // butte de terre et trou
+  ellipse(x, y + 6, 92, 26, '#8a6238');
+  ellipse(x, y, 70, 18, '#3a2413');
+
+  if (m) {
+    // la marmotte sort du trou : on ne dessine que ce qui dépasse du sol
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x - 110, y - 260, 220, 260 + 8); ctx.clip();
+    const saut = m.humeur === 'content' ? Math.abs(Math.sin(t * 11)) * 14 : 0;
+    ctx.translate(x, y + (1 - m.sortie) * (HAUTEUR_MARMOTTE + 12) - saut);
+    dessinerMarmotte(m, t);
+    ctx.restore();
+  }
+
+  // bord avant du trou (devant la marmotte) et touffes d'herbe
+  ctx.fillStyle = '#8a6238';
+  ctx.beginPath(); ctx.ellipse(x, y + 4, 78, 22, 0, 0, Math.PI); ctx.ellipse(x, y - 1, 70, 12, 0, Math.PI, 0, true); ctx.fill();
+  ctx.strokeStyle = '#2c7a34'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (const dx of [-84, -74, 76, 86]) { ctx.beginPath(); ctx.moveTo(x + dx, y + 14); ctx.lineTo(x + dx + (dx < 0 ? -3 : 3), y + 2); ctx.stroke(); }
+  // numéro du terrier (pour jouer au clavier)
+  ellipse(x, y + 22, 13, 13, '#fff7e0');
+  ctx.fillStyle = '#3b2a1a'; ctx.font = `bold 17px ${POLICE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(i + 1), x, y + 23);
+}
+
+/** La marmotte, dessinée les pieds à l'origine (0, 0), tête vers le haut. */
+function dessinerMarmotte(m, t) {
+  const non = m.humeur === 'non' ? Math.sin(t * 24) * 0.2 : 0;
+  // corps
+  ellipse(0, -62, 50, 72, '#b07a48');
+  ellipse(0, -52, 34, 54, '#e8cfa6');
+
+  // tête
+  ctx.save();
+  ctx.translate(0, -136);
+  ctx.rotate(non + Math.sin(t * 2 + m.phase) * 0.03);
+  ellipse(-27, -20, 9, 9, '#8f5f33'); ellipse(27, -20, 9, 9, '#8f5f33');
+  ellipse(0, 0, 38, 31, '#b07a48');
+  ellipse(0, 10, 23, 17, '#f0dcb8');
+  // bonnet
+  ctx.fillStyle = m.bonnet; ctx.beginPath(); ctx.moveTo(-26, -19); ctx.quadraticCurveTo(0, -52, 26, -19); ctx.fill();
+  ellipse(0, -39, 6, 6, '#fff');
+  // yeux
+  ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (const ox of [-13, 13]) {
+    if (m.humeur === 'content') { ctx.beginPath(); ctx.arc(ox, -4, 5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    else if (m.humeur === 'non') { ctx.beginPath(); ctx.moveTo(ox - 5, -5); ctx.lineTo(ox + 5, -5); ctx.stroke(); }
+    else { ellipse(ox, -5, 4.6, 5.4, '#3b2a1a'); ellipse(ox + 1.5, -7, 1.6, 1.6, '#fff'); }
+  }
+  // museau et dents
+  ellipse(0, 5, 6, 4.5, '#3b2a1a');
+  ctx.fillStyle = '#fff'; rectangleArrondi(-6, 12, 12, 10, 2); ctx.fill();
+  ctx.strokeStyle = '#c9b48a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(0, 22); ctx.stroke();
+  ctx.globalAlpha = 0.5; ellipse(-24, 6, 6, 4, '#ff8fa3'); ellipse(24, 6, 6, 4, '#ff8fa3'); ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // l'horloge, tenue par les deux pattes
+  const y = -58;
+  dessinerHorloge(0, y, RAYON_HORLOGE, m.h, m.m, m.humeur === 'content' ? '#1fa35c' : m.humeur === 'non' ? '#b3261e' : '#3b2a1a');
+  ellipse(-RAYON_HORLOGE - 3, y + 8, 11, 14, '#8f5f33', 0.3);
+  ellipse(RAYON_HORLOGE + 3, y + 8, 11, 14, '#8f5f33', -0.3);
+}
+
+/* ----- Papillons (décor) ----- */
+function dessinerPapillons(t) {
+  [[300, 250, 0, '#ff7eb6'], [680, 400, 2.6, '#ffd54a']].forEach(([cx, cy, k, couleur]) => {
+    const x = cx + Math.sin(t * 0.5 + k) * 230, y = cy + Math.sin(t * 1.3 + k) * 40;
+    const battement = Math.abs(Math.sin(t * 11 + k));
+    ellipse(x - 6 * battement, y, 7 * battement + 1, 8, couleur); ellipse(x + 6 * battement, y, 7 * battement + 1, 8, couleur);
+    ellipse(x, y, 1.8, 6, '#3b2a1a');
+  });
+}
+
+function dessinerEffets() {
+  for (const p of particules) {
+    ctx.save(); ctx.globalAlpha = borner(p.vie * 2, 0, 1);
+    ctx.translate(p.x, p.y); ctx.rotate(p.rotation); ctx.fillStyle = p.couleur;
+    ctx.fillRect(-p.taille / 2, -p.taille / 2, p.taille, p.taille * 0.6);
+    ctx.restore();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const m of textes) {
+    ctx.globalAlpha = borner(m.vie * 2, 0, 1);
+    ctx.font = `bold 28px ${POLICE}`;
+    const demi = ctx.measureText(m.texte).width / 2 + 10;
+    const x = borner(m.x, demi, L - demi);
+    ctx.lineWidth = 7; ctx.strokeStyle = '#fff';
+    ctx.strokeText(m.texte, x, m.y);
+    ctx.fillStyle = m.couleur;
+    ctx.fillText(m.texte, x, m.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function dessinerAnnonce() {
+  if (jeu.etat !== 'niveau') return;
+  const apparition = borner((2 - jeu.attente) * 4, 0, 1);
+  const taille = 0.6 + 0.4 * apparition + Math.sin(jeu.temps * 6) * 0.02;
+  ctx.save();
+  ctx.translate(L / 2, 190);
+  ctx.scale(taille, taille);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = `bold 92px ${POLICE}`;
+  ctx.lineWidth = 16; ctx.strokeStyle = '#fff'; ctx.strokeText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.fillStyle = '#8a5a2b'; ctx.fillText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.font = `bold 38px ${POLICE}`;
+  ctx.lineWidth = 10; ctx.strokeText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.fillStyle = '#3b2a1a'; ctx.fillText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.restore();
+}
+
+function dessiner() {
+  const t = jeu.temps;
+  ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+  dessinerAlpage(t);
+  for (let i = 0; i < TERRIERS.length; i++) dessinerTerrier(i, t);     // rangée du fond d'abord, puis celle de devant
+  dessinerPapillons(t);
+  dessinerEffets();
+  dessinerAnnonce();
+}
+
+let dernierInstant = 0;
+function boucle(instant) {
+  const dt = Math.min(0.05, (instant - dernierInstant) / 1000 || 0);
+  dernierInstant = instant;
+  avancer(dt);
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+
+/* ---------------------------------------------------------------------
+   7. SONS ET VOIX (fabriqués par le navigateur, aucun fichier)
+   --------------------------------------------------------------------- */
+let sonActif = true;
+let contexteAudio = null;
+
+function jouerNotes(notes, forme = 'sine') {
+  if (!sonActif) return;
+  try {
+    const Contexte = window.AudioContext || window.webkitAudioContext;
+    if (!Contexte) return;
+    if (!contexteAudio) contexteAudio = new Contexte();
+    if (contexteAudio.state === 'suspended') contexteAudio.resume();
+    const t0 = contexteAudio.currentTime;
+    for (const [frequence, debut, duree, fin] of notes) {
+      const oscillateur = contexteAudio.createOscillator();
+      const volume = contexteAudio.createGain();
+      oscillateur.type = forme;
+      oscillateur.frequency.setValueAtTime(frequence, t0 + debut);
+      if (fin) oscillateur.frequency.exponentialRampToValueAtTime(fin, t0 + debut + duree);
+      volume.gain.setValueAtTime(0.0001, t0 + debut);
+      volume.gain.exponentialRampToValueAtTime(0.15, t0 + debut + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+      oscillateur.connect(volume).connect(contexteAudio.destination);
+      oscillateur.start(t0 + debut);
+      oscillateur.stop(t0 + debut + duree + 0.05);
+    }
+  } catch (erreurAudio) { /* le son est facultatif */ }
+}
+const sonSortie = () => jouerNotes([[330, 0, 0.09, 520]], 'triangle');
+const sonBonne = () => jouerNotes([[784, 0, 0.14], [659, 0.16, 0.22], [784, 0.42, 0.14], [659, 0.58, 0.3]]);   // « cou-cou, cou-cou »
+const sonMauvaise = () => jouerNotes([[260, 0, 0.18], [200, 0.16, 0.28]], 'triangle');
+const sonNiveau = () => jouerNotes([[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.4]]);
+
+/** Dit l'heure demandée à voix haute. */
+function lireQuestion() {
+  if (!('speechSynthesis' in window) || !jeu.question) return;
+  try {
+    window.speechSynthesis.cancel();
+    const parole = new SpeechSynthesisUtterance(jeu.question.texte);
+    parole.lang = 'fr-FR';
+    parole.rate = 0.85;
+    window.speechSynthesis.speak(parole);
+  } catch (erreurVoix) { /* la voix est facultative */ }
+}
+
+/* ---------------------------------------------------------------------
+   8. COMMANDES ET ÉCRANS
+   --------------------------------------------------------------------- */
+function afficherQuestion() {
+  const bouton = $('#question');
+  bouton.hidden = false;
+  const zone = $('#heure-texte');
+  zone.innerHTML = '';
+  const fort = document.createElement('strong');
+  fort.textContent = jeu.question.court;
+  zone.append('Il est ', fort);
+  $('#heure-chiffres').textContent = jeu.question.chiffres;
+  bouton.classList.remove('nouveau');
+  void bouton.offsetWidth;
+  bouton.classList.add('nouveau');
+}
+
+function majBandeau() {
+  $('#bandeau').hidden = jeu.etat === 'accueil';
+  $('#aff-niveau').textContent = jeu.niveau;
+  const serie = (plein, total, symbole) => Array.from({ length: total },
+    (_, i) => `<span class="${i < plein ? '' : 'vide'}">${symbole}</span>`).join('');
+  $('#aff-coeurs').innerHTML = serie(jeu.coeurs, COEURS_DEPART, '❤️');
+  $('#aff-etoiles').innerHTML = serie(jeu.etoilesNiveau, ETOILES_PAR_NIVEAU, '⭐');
+}
+
+function montrerEcran(selecteur) {
+  for (const id of ['#ecran-accueil', '#ecran-perdu', '#ecran-gagne']) $(id).hidden = id !== selecteur;
+}
+
+function retourAccueil() {
+  jeu.etat = 'accueil';
+  jeu.apres = null;
+  viderTerriers();
+  majBandeau();
+  montrerEcran('#ecran-accueil');
+}
+
+function choisirNiveauDepart(niveau) {
+  jeu.niveauDepart = niveau;
+  document.querySelectorAll('#choix-niveau button').forEach((b) =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.niveau) === niveau)));
+}
+
+/** Clic ou doigt : on cherche la marmotte touchée (celles de devant d'abord). */
+function pointer(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  evenement.preventDefault();
+  const cadre = toile.getBoundingClientRect();
+  viser((evenement.clientX - cadre.left) * L / cadre.width, (evenement.clientY - cadre.top) * H / cadre.height);
+}
+
+function viser(x, y) {
+  for (let i = TERRIERS.length - 1; i >= 0; i--) {
+    const m = jeu.marmottes[i];
+    if (!m) continue;
+    const pieds = TERRIERS[i].y + (1 - m.sortie) * (HAUTEUR_MARMOTTE + 12);
+    if (y > TERRIERS[i].y + 6) continue;                       // la partie encore sous terre ne compte pas
+    const surHorloge = Math.hypot(x - TERRIERS[i].x, y - (pieds - 58)) < RAYON_HORLOGE + 12;
+    const surTete = Math.hypot(x - TERRIERS[i].x, y - (pieds - 136)) < 42;
+    if (surHorloge || surTete) return toucher(i);
+  }
+  return false;
+}
+
+function clavier(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  const numero = Number(evenement.key);
+  if (numero >= 1 && numero <= TERRIERS.length) { toucher(numero - 1); evenement.preventDefault(); }
+}
+
+function basculerPleinEcran() {
+  const cible = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else {
+    const demande = cible.requestFullscreen || cible.webkitRequestFullscreen;
+    const resultat = demande.call(cible);
+    if (resultat && resultat.catch) resultat.catch(() => {});
+  }
+}
+
+function initialiser() {
+  for (let n = 1; n <= NB_NIVEAUX; n++) {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.dataset.niveau = n;
+    bouton.innerHTML = `<b>${n}</b>${NIVEAUX[n].court}`;
+    bouton.setAttribute('aria-label', `Niveau ${n} : ${NIVEAUX[n].titre}`);
+    bouton.addEventListener('click', () => choisirNiveauDepart(n));
+    $('#choix-niveau').appendChild(bouton);
+  }
+  choisirNiveauDepart(1);
+
+  $('#btn-jouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-rejouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-reessayer').addEventListener('click', () => {       // on reprend le même niveau
+    jeu.coeurs = COEURS_DEPART;
+    jeu.etoilesNiveau = 0;
+    montrerEcran(null);
+    annoncerNiveau();
+  });
+  $('#btn-accueil').addEventListener('click', retourAccueil);
+  $('#question').addEventListener('click', lireQuestion);
+  $('#btn-son').addEventListener('click', () => {
+    sonActif = !sonActif;
+    $('#btn-son').textContent = sonActif ? '🔊' : '🔇';
+    $('#btn-son').setAttribute('aria-label', sonActif ? 'Couper le son' : 'Remettre le son');
+  });
+  const racine = document.documentElement;
+  if (racine.requestFullscreen || racine.webkitRequestFullscreen) $('#btn-plein').addEventListener('click', basculerPleinEcran);
+  else $('#btn-plein').hidden = true;
+  document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.blur()));
+
+  toile.addEventListener('pointerdown', pointer);
+  window.addEventListener('keydown', clavier);
+  window.addEventListener('resize', ajusterToile);
+
+  ajusterToile();
+  majBandeau();
+  requestAnimationFrame(boucle);
+}
+
+initialiser();
+</script>
+</body>
+</html>

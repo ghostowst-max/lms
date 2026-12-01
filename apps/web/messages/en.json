@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Smart LMS",
+    "appName": "Education Time",
     "skipToContent": "Skip to main content",
     "loading": "Loading…",
     "save": "Save",
@@ -22,14 +22,19 @@
     "subject": "Subject",
     "class": "Class",
     "year": "School year",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "themeToDark": "Switch to dark mode",
+    "themeToLight": "Switch to light mode",
+    "mascotAlt": "Ikko, the Education Time robot mascot",
+    "menu": "Menu"
   },
   "roles": {
     "ELEVE": "Student",
     "ENSEIGNANT": "Teacher",
     "ADMINISTRATEUR": "Administrator",
     "PARENT": "Parent",
-    "RESPONSABLE_PEDAGOGIQUE": "Head of studies"
+    "RESPONSABLE_PEDAGOGIQUE": "Head of studies",
+    "SUPER_ADMIN": "Super administrator"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -61,10 +66,10 @@
     "title": "Dashboard",
     "welcome": "Hello {name}",
     "emptyELEVE": "Your courses and exercises will appear here as soon as they are available.",
-    "emptyENSEIGNANT": "Class monitoring tools will appear here as soon as they are available.",
+    "emptyENSEIGNANT": "Your classes at a glance are below; full details are in “Statistics”.",
     "emptyADMINISTRATEUR": "Manage your school from the administration console.",
     "emptyPARENT": "Your child's progress will appear here.",
-    "emptyRESPONSABLE_PEDAGOGIQUE": "Curriculum oversight by level will appear here.",
+    "emptyRESPONSABLE_PEDAGOGIQUE": "Classes at a glance are below; full details are in “Statistics”.",
     "myClasses": "My classes",
     "noClasses": "No class is assigned to you.",
     "openAdmin": "Open the administration console",
@@ -75,7 +80,22 @@
     "linkMyHomework": "My assignments",
     "linkExercises": "Exercise bank",
     "linkHomework": "Assignments",
-    "linkCourses": "My courses"
+    "linkCourses": "My courses",
+    "emptySUPER_ADMIN": "Manage schools and their administrators from the platform console.",
+    "openSuperAdmin": "Open the platform console",
+    "subtitleELEVE": "Ready to learn? Find your courses and assignments.",
+    "subtitleENSEIGNANT": "Prepare your courses and exercises, and follow your classes.",
+    "subtitleADMINISTRATEUR": "Run your school and support your teams.",
+    "subtitleRESPONSABLE_PEDAGOGIQUE": "Oversee content and the competency framework.",
+    "subtitlePARENT": "Follow your child's schooling.",
+    "subtitleSUPER_ADMIN": "Manage the platform.",
+    "descCourses": "Lessons, formulas and embedded exercises",
+    "descMyCourses": "Pick up where you left off",
+    "descExercises": "Create and publish your exercises",
+    "descHomework": "Assign and grade homework",
+    "descMyHomework": "Assignments due and your grades",
+    "descAdmin": "Students, classes, users and structure",
+    "myDataHint": "Download a copy of all your data (GDPR)."
   },
   "admin": {
     "title": "Administration console",
@@ -84,7 +104,8 @@
       "users": "Users",
       "competences": "Competencies",
       "year": "Year rollover",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "classes": "Classes"
     },
     "structure": {
       "levels": "Levels",
@@ -151,6 +172,84 @@
       "target": "Target",
       "next": "Next page",
       "previous": "Previous page"
+    },
+    "school": {
+      "nav": "Classes",
+      "title": "Classes",
+      "intro": "Build each class: students, teachers and courses.",
+      "open": "Open",
+      "students": "Students",
+      "teachers": "Teachers",
+      "courses": "Courses",
+      "studentsCount": "{n} students",
+      "back": "All classes",
+      "level": "Level",
+      "year": "Year",
+      "addUser": "Add a user",
+      "addStudent": "Create a student",
+      "addTeacher": "Create a teacher",
+      "createUser": "Create account",
+      "created": "Account created. An invitation email was sent.",
+      "conflict": "This email is already in use.",
+      "role": "Role",
+      "classOptional": "Class (optional)",
+      "noClass": "No class",
+      "firstName": "First name",
+      "email": "Email address",
+      "inviteHint": "The person receives a link to choose a password.",
+      "minor": "Minor student",
+      "enroll": "Enrol an existing student",
+      "enrollPick": "Choose a student…",
+      "enrollSubmit": "Enrol",
+      "enrolled": "Student enrolled.",
+      "remove": "Remove",
+      "removed": "Removed from the class.",
+      "noStudents": "No students in this class.",
+      "assign": "Assign a teacher",
+      "teacherPick": "Choose a teacher…",
+      "subjectPick": "Choose a subject…",
+      "assignSubmit": "Assign",
+      "assigned": "Teacher assigned.",
+      "noTeachers": "No teacher assigned to this class.",
+      "teacher": "Teacher",
+      "subject": "Subject",
+      "coursesIntro": "Tick the published courses this class can follow.",
+      "noCourses": "No published course yet. A teacher must publish a course first.",
+      "saveCourses": "Save courses",
+      "coursesSaved": "Class courses saved.",
+      "actions": "Actions"
+    },
+    "side": {
+      "more": "Management",
+      "dashboard": "Dashboard",
+      "students": "Students",
+      "courses": "Courses",
+      "teachers": "Teachers",
+      "classes": "Classes",
+      "publishedCourses": "Published courses",
+      "kpis": "Key figures",
+      "hello": "Hello",
+      "intro": "Manage your students, classes and the courses of your school.",
+      "manageStudents": "Manage students",
+      "manageClasses": "Manage classes",
+      "studentsIntro": "Every student of your school.",
+      "search": "Search (name or email)",
+      "allClasses": "All classes",
+      "noClass": "No class",
+      "deactivated": "Account deactivated.",
+      "activated": "Account reactivated.",
+      "coursesIntro": "The school courses and the classes that receive them.",
+      "courseTitle": "Title",
+      "author": "Author",
+      "status": "Status",
+      "givenTo": "Given to",
+      "chooseClasses": "Choose classes",
+      "publishFirst": "Publish first",
+      "draft": "Draft",
+      "published": "Published",
+      "archived": "Archived",
+      "save": "Save",
+      "classesSaved": "Course classes saved."
     }
   },
   "exercices": {
@@ -323,6 +422,11 @@
       "closes": "Closes",
       "exercises": "Exercises",
       "points": "Points"
+    },
+    "state": {
+      "open": "Open",
+      "upcoming": "Upcoming",
+      "closed": "Closed"
     }
   },
   "cours": {
@@ -428,7 +532,10 @@
       "resume": "Resume: {title}",
       "outline": "Course outline",
       "lessonDone": "completed",
-      "inProgress": "in progress"
+      "inProgress": "in progress",
+      "previous": "Previous lesson",
+      "next": "Next lesson",
+      "lessonNav": "Lesson navigation"
     },
     "editor": {
       "label": "Lesson content",
@@ -474,8 +581,539 @@
         "addColumn": "Add column",
         "deleteRow": "Delete row",
         "deleteColumn": "Delete column",
-        "deleteTable": "Delete table"
-      }
+        "deleteTable": "Delete table",
+        "video": "Video"
+      },
+      "videoUrl": "YouTube video link",
+      "videoHint": "Paste the link (youtube.com/watch?v=… or youtu.be/…). Students will not see this link.",
+      "videoTitle": "Title shown under the video (optional)",
+      "badVideo": "YouTube link not recognised."
+    }
+  },
+  "superAdmin": {
+    "title": "Platform console",
+    "intro": "Create schools and their administrators, then follow every account.",
+    "addAdmin": "Add an administrator",
+    "etablissement": "School",
+    "choose": "Choose…",
+    "firstName": "First name",
+    "email": "Email address",
+    "inviteHint": "The administrator receives a link to choose a password, then sets up two-factor authentication.",
+    "addAdminSubmit": "Create administrator",
+    "addEtab": "Add a school",
+    "etabName": "School name",
+    "etabCode": "Code (short identifier)",
+    "etabCodeHint": "Lowercase letters, digits and hyphens. Example: lilac-college",
+    "addEtabSubmit": "Create school",
+    "allAccounts": "All accounts",
+    "noPassword": "Passwords can never be read: they are stored as an irreversible hash. Use “Reset” to send the person a link.",
+    "all": "All",
+    "role": "Role",
+    "search": "Search (name or email)",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Deactivated",
+    "protected": "Protected account",
+    "resetPassword": "Reset password",
+    "deactivate": "Deactivate",
+    "activate": "Reactivate",
+    "adminCreated": "Administrator created. An invitation email was sent.",
+    "etabCreated": "School created.",
+    "resetSent": "Reset link sent.",
+    "deactivated": "Account deactivated.",
+    "activated": "Account reactivated.",
+    "conflict": "This email or code already exists.",
+    "nav": {
+      "dashboard": "Dashboard",
+      "schools": "Schools",
+      "users": "Users"
+    },
+    "kpis": "Key figures",
+    "kpiSchools": "Schools",
+    "kpiUsers": "Accounts",
+    "kpiActive": "Active accounts",
+    "kpiAdmins": "Administrators",
+    "byRole": "Accounts by role",
+    "recent": "Recent activity",
+    "recentEmpty": "No action yet.",
+    "manage": "Manage schools",
+    "accounts": "Accounts",
+    "seeUsers": "View users",
+    "actions": {
+      "SUPERADMIN_ETABLISSEMENT_CREATE": "School created",
+      "SUPERADMIN_ADMIN_CREATE": "Administrator added",
+      "SUPERADMIN_USER_ACTIVATE": "Account reactivated",
+      "SUPERADMIN_USER_DEACTIVATE": "Account deactivated",
+      "SUPERADMIN_PASSWORD_RESET_SENT": "Reset sent"
+    },
+    "hello": "Hello",
+    "schoolsIntro": "The platform schools and their account counts.",
+    "usersIntro": "Every platform account and its actions."
+  },
+  "login": {
+    "titleStart": "Welcome",
+    "titleAccent": "back",
+    "subtitle": "Sign in to pick up your courses right where you left off.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submitting": "Signing in…",
+    "help": "Need help?",
+    "support": "Contact support",
+    "privacy": "Privacy",
+    "terms": "Terms of use",
+    "brandPanel": "Platform presentation",
+    "heroAlt": "A smiling student learning on a laptop, surrounded by video lessons, books and a tablet",
+    "sloganStart": "Learn, grow,",
+    "sloganAccent": "excel.",
+    "sloganText": "Your partner for digital innovation and professional training."
+  },
+  "nav": {
+    "main": "Main navigation",
+    "dashboard": "Dashboard",
+    "courses": "Courses",
+    "myCourses": "My courses",
+    "exercises": "Exercises",
+    "homework": "Assignments",
+    "myHomework": "My assignments",
+    "admin": "Administration",
+    "stats": "Statistics"
+  },
+  "jeux": {
+    "title": "Let's play",
+    "intro": "Games to learn while having fun.",
+    "play": "Play",
+    "playTitle": "Play “{title}”",
+    "empty": "No game for this course.",
+    "add": "Add a game",
+    "file": "Game file (HTML)",
+    "fileHint": "A self-contained HTML page (CSS and JavaScript included), 900 KB max.",
+    "name": "Game name",
+    "description": "Description (optional)",
+    "added": "Game added.",
+    "deleted": "Game deleted.",
+    "errFile": "Choose a complete HTML page of 900 KB at most.",
+    "fullscreen": "Full screen",
+    "frame": "Game: {title}",
+    "sandbox": "The game runs in an isolated area: it has no access to your account.",
+    "notFound": "Game not found.",
+    "backToCourse": "Back to the course"
+  },
+  "activite": {
+    "frame": "Interactive activity: {title}",
+    "fullscreen": "Full screen",
+    "open": "Open large",
+    "unavailable": "This activity is not available.",
+    "sandbox": "The activity runs in an isolated area: it has no access to your account.",
+    "status": {
+      "saving": "Saving answers…",
+      "saved": "Answers saved",
+      "error": "Answers not saved: will retry on the next answer"
+    },
+    "reponses": {
+      "title": "Students’ answers — {title}",
+      "caption": "Students’ answers to the activity {title}",
+      "detailCaption": "Details of the student’s answers",
+      "refresh": "Refresh",
+      "noStudents": "No student is enrolled in the classes of this course.",
+      "student": "Student",
+      "class": "Class",
+      "answered": "Answers",
+      "correct": "Correct",
+      "last": "Last answer",
+      "details": "Show details",
+      "hide": "Hide",
+      "nothing": "No answer yet.",
+      "page": "Page",
+      "answer": "Answer",
+      "expected": "Expected",
+      "result": "Result",
+      "when": "Date",
+      "question": "Question",
+      "free": "Open answer",
+      "choice": "Choice {n}",
+      "ok": "Correct",
+      "ko": "Wrong",
+      "notGraded": "To review"
+    }
+  },
+  "enfant": {
+    "hello": "Hello",
+    "subtitle": "Ready for a new adventure? Let’s learn and have fun!",
+    "mySubjects": "My courses",
+    "mySubjectsHint": "Pick a course to start or keep going.",
+    "noCourse": "Your courses will appear here soon!",
+    "go": "Let’s go!",
+    "continue": "Continue",
+    "review": "Review",
+    "lessons": "{done} / {total} lessons",
+    "homework": "My homework",
+    "homeworkHint": "See what your teacher asked you to do.",
+    "seeHomework": "See my homework",
+    "level": "Level {level}",
+    "stepsDone": "Well done! You finished {done} of {total} lesson(s).",
+    "stepsStart": "You haven’t started this course yet. Go for it!",
+    "lesson": "Lesson {n}",
+    "todo": "To do",
+    "hwNow": "To do now",
+    "hwSoon": "Coming soon",
+    "hwDone": "Finished",
+    "hwNone": "No homework for now. Why not review your courses?",
+    "hwDue": "Due before {date}",
+    "hwOpens": "Available on {date}",
+    "hwClosed": "Finished on {date}",
+    "hwCount": "{n, plural, one {# exercise} other {# exercises}} · {points} points",
+    "hwOpen": "Open",
+    "hwTeacher": "A word from your teacher",
+    "hwScore": "My score",
+    "hwPending": "Your teacher still has to mark an answer.",
+    "hwExercises": "The exercises",
+    "hwExercise": "Exercise {n}",
+    "hwPoints": "{n} pt",
+    "hwClosedHint": "This homework is finished: you can see your results.",
+    "lsReady": "Finished reading?",
+    "lsReadyHint": "Click the button to earn your green tick.",
+    "lsBravo": "Well done!",
+    "lsBravoHint": "You can move on.",
+    "exRead": "Read the question carefully, then answer.",
+    "exHelp": "A little help",
+    "exCORRECT": "Great work, keep it up!",
+    "exPARTIEL": "Almost there! Look at what is missing.",
+    "exEN_ATTENTE": "Well done! Your teacher will read your answer.",
+    "exINCORRECT": "Never mind: we learn from mistakes. Try again!"
+  },
+  "video": {
+    "player": "Video player: {title}",
+    "untitled": "Video",
+    "play": "Play",
+    "pause": "Pause",
+    "seek": "Position in the video",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "fullscreen": "Full screen",
+    "replay": "Watch again"
+  },
+  "accueil": {
+    "home": "Education Time home",
+    "login": "Log in",
+    "mySpace": "My space",
+    "nav": {
+      "label": "Page sections",
+      "subjects": "Subjects",
+      "features": "Features",
+      "how": "How it works",
+      "faq": "Questions"
+    },
+    "hero": {
+      "badge": "Your school’s learning platform",
+      "title1": "Learning becomes",
+      "titleAccent": "child’s",
+      "title2": "play!",
+      "text": "Interactive books, videos, instantly corrected exercises and helpful hints: every pupil learns at their own pace, and their teacher follows their progress.",
+      "discover": "Discover",
+      "levels": "From Year 1 to Year 7"
+    },
+    "heroAlt": "A smiling pupil learning on a laptop, surrounded by videos, books and a tablet",
+    "floats": {
+      "exercise": "Exercise done!",
+      "book": "Interactive book",
+      "progress": "Lesson finished"
+    },
+    "levels": {
+      "kicker": "For every level",
+      "title": "A path for every class",
+      "text": "Content suited to each pupil’s age, from the very first reading book up to secondary school.",
+      "age": "{age} years"
+    },
+    "subjects": {
+      "kicker": "Subjects",
+      "title": "Everything you need to learn well",
+      "text": "Clear, illustrated and lively lessons, prepared by your school’s teachers.",
+      "items": [
+        {
+          "name": "French",
+          "tag": "Read and write",
+          "text": "Interactive books to flip through, with sounds, pictures and answer boxes right on the page."
+        },
+        {
+          "name": "Mathematics",
+          "tag": "Count and reason",
+          "text": "Step-by-step lessons and practice exercises on numbers, calculation, geometry and problems."
+        },
+        {
+          "name": "Learning games",
+          "tag": "Learn by playing",
+          "text": "Small games to revise differently: have fun, try again and remember better."
+        }
+      ]
+    },
+    "features": {
+      "kicker": "Features",
+      "title": "A platform designed for children",
+      "text": "Big tiles, bright colours, readable text: everything helps pupils find their way on their own.",
+      "items": [
+        {
+          "t": "Interactive books",
+          "d": "Turn the pages, listen, write your answers in the book. Answers are saved."
+        },
+        {
+          "t": "Distraction-free videos",
+          "d": "A simple player with no outside links: watch, pause, go back."
+        },
+        {
+          "t": "Corrected exercises",
+          "d": "Multiple choice, gap fills, matching, calculations… Instant feedback with encouragement."
+        },
+        {
+          "t": "Helpful hints",
+          "d": "A hint when you are stuck, so you find the answer yourself instead of copying it."
+        },
+        {
+          "t": "Progress tracking",
+          "d": "Teachers see each pupil’s finished lessons, answers and marks."
+        },
+        {
+          "t": "Three languages",
+          "d": "The platform is available in French, English and Arabic."
+        }
+      ]
+    },
+    "audiences": {
+      "kicker": "Who is it for?",
+      "title": "The whole school moves forward together",
+      "items": [
+        {
+          "name": "Pupils",
+          "points": [
+            "A colourful, easy-to-use space",
+            "Lessons, videos and games",
+            "Homework with their score"
+          ]
+        },
+        {
+          "name": "Teachers",
+          "points": [
+            "Create and publish courses",
+            "A bank of reusable exercises",
+            "The class’s answers and marks"
+          ]
+        },
+        {
+          "name": "Parents",
+          "points": [
+            "An account linked to their child’s",
+            "Protected data (GDPR)",
+            "Consent managed by the school"
+          ]
+        }
+      ]
+    },
+    "steps": {
+      "kicker": "How it works",
+      "title": "Three steps, that’s all",
+      "items": [
+        {
+          "t": "The school creates accounts",
+          "d": "The school adds its classes, pupils and teachers."
+        },
+        {
+          "t": "The teacher publishes",
+          "d": "They prepare lessons, exercises and homework for their class."
+        },
+        {
+          "t": "The pupil learns",
+          "d": "They log in, follow their lessons and see their progress day after day."
+        }
+      ],
+      "note": "No sign-up: your school gives you your username and password."
+    },
+    "faq": {
+      "kicker": "Frequently asked questions",
+      "title": "We answer your questions",
+      "items": [
+        {
+          "q": "How do I get an account?",
+          "a": "Accounts are created by the school. Ask your teacher or your school’s office for your username."
+        },
+        {
+          "q": "I forgot my password, what should I do?",
+          "a": "On the login page, click “Forgot password?”: you will receive a link to choose a new one."
+        },
+        {
+          "q": "Which devices does the platform work on?",
+          "a": "Computers, tablets, phones and interactive whiteboards, in a recent browser."
+        },
+        {
+          "q": "Is pupils’ data protected?",
+          "a": "Yes: each school only sees its own data, passwords are encrypted and the platform complies with the GDPR."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Ready to learn?",
+      "text": "Log in with the username your school gave you and find your courses."
+    },
+    "footer": {
+      "tagline": "The learning platform that makes school more lively.",
+      "privacy": "Privacy",
+      "terms": "Terms of use"
+    },
+    "marquee": ["Read", "Write", "Count", "Play", "Understand", "Progress", "Succeed"]
+  },
+  "stats": {
+    "title": "Statistics",
+    "subtitle": "Follow your pupils’ activity and progress: time spent, videos, lessons, exercises and homework.",
+    "overview": "My classes at a glance",
+    "overviewHint": "The key figures for the last 7 days.",
+    "seeAll": "See all statistics",
+    "seeDetail": "See details",
+    "seeStudents": "See all pupils",
+    "class": "Class",
+    "chooseClass": "Choose the class",
+    "studentsCount": "{n, plural, =0 {no pupils} one {# pupil} other {# pupils}}",
+    "period": "Period",
+    "days": "{n} days",
+    "last": "last {n} days",
+    "noClass": "No class to show yet.",
+    "noStudent": "No pupil enrolled in this class.",
+    "loading": "Loading statistics…",
+    "loadError": "Could not load the statistics.",
+    "detailTabs": "Statistics details",
+    "search": "Search for a pupil",
+    "never": "Never",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "daysAgo": "{n} days ago",
+    "topVideos": "Most watched videos",
+    "videoLine": "{n}/{total} pupils · {d} in total",
+    "videosDone": "{n, plural, =0 {no video finished} one {# video finished} other {# videos finished}}",
+    "submitted": "{n}/{total} handed in",
+    "courseLine": "{n, plural, one {# lesson} other {# lessons}} · {d} spent in total",
+    "watchLine": "Watched: {vu} of {total}",
+    "done": "Finished",
+    "notStarted": "Not started",
+    "inProgressPct": "In progress · {n}%",
+    "watchedAll": "Watched to the end",
+    "partial": "Started",
+    "notSeen": "Not watched",
+    "notSubmitted": "Not handed in",
+    "pending": "To mark",
+    "submittedOne": "Handed in",
+    "kpi": {
+      "active": "Active pupils",
+      "activeHint": "at least one activity",
+      "time": "Learning time",
+      "perStudent": "{d} per active pupil",
+      "video": "Video time",
+      "videoHint": "actually watched",
+      "lessons": "Lessons finished",
+      "lessonsHint": "{done} of {total} pupil-lessons",
+      "lessonsDone": "Lessons finished",
+      "lessonTime": "{d} on lessons",
+      "success": "Exercise success",
+      "exercisesCount": "{n, plural, =0 {no answers} one {# answer} other {# answers}}",
+      "grade": "Homework average",
+      "toGradeHint": "{n, plural, one {# answer to mark} other {# answers to mark}}",
+      "nothingToGrade": "nothing to mark",
+      "new": "new",
+      "activities": "Interactive activities",
+      "activitiesHint": "books and pages started"
+    },
+    "chart": {
+      "title": "Activity over the last 7 days",
+      "titlePeriod": "Day-by-day activity ({n} days)",
+      "reading": "Reading lessons",
+      "video": "Videos",
+      "minutes": "{n} min",
+      "active": "{n, plural, =0 {no active pupils} one {# active pupil} other {# active pupils}}",
+      "activeCol": "Active pupils",
+      "table": "Activity time per day",
+      "day": "Day",
+      "empty": "No activity over this period."
+    },
+    "watch": {
+      "title": "Keep an eye on",
+      "empty": "No pupil to flag: well done, class!",
+      "shortINACTIF": "Inactive for 7 days",
+      "shortDIFFICULTE": "Struggling",
+      "shortDEVOIRS": "Homework missing"
+    },
+    "tabs": {
+      "students": "Pupils",
+      "courses": "Courses and lessons",
+      "videos": "Videos",
+      "homework": "Homework",
+      "exercises": "Exercises"
+    },
+    "col": {
+      "student": "Pupil",
+      "time": "Time (period)",
+      "video": "Video watched",
+      "lessons": "Lessons finished",
+      "success": "Success",
+      "grade": "Average /20",
+      "last": "Last activity",
+      "actions": "Actions",
+      "lesson": "Lesson",
+      "finished": "Finished by",
+      "started": "Opened by",
+      "lessonTime": "Time spent",
+      "completionCourse": "Course completion",
+      "videoTitle": "Video",
+      "duration": "Length",
+      "viewers": "Pupils who watched it",
+      "completed": "Watched to the end",
+      "completion": "Average watched",
+      "totalWatch": "Total time watched",
+      "homework": "Homework",
+      "dueDate": "Due date",
+      "submitted": "Handed in",
+      "average": "Average",
+      "exercise": "Exercise",
+      "attempts": "Attempts",
+      "students": "Pupils",
+      "status": "Status",
+      "grade20": "Mark",
+      "lastScore": "Last score",
+      "bestScore": "Best score",
+      "when": "Last time",
+      "position": "Progress in the video",
+      "activity": "Activity",
+      "answers": "Answers given",
+      "checks": "Checks",
+      "updated": "Updated"
+    },
+    "caption": {
+      "students": "Pupils in class {classe}",
+      "lessons": "Lessons of the course {cours}",
+      "videos": "Lesson videos",
+      "homework": "Class homework",
+      "exercises": "Exercises of the last {n} days (hardest first)"
+    },
+    "empty": {
+      "courses": "No published course for this class.",
+      "videos": "No video in the published courses for this class.",
+      "homework": "No open homework for this class.",
+      "exercises": "No exercise done over this period."
+    },
+    "student": {
+      "back": "Back to the class statistics",
+      "notFound": "Pupil not found in this class.",
+      "classLine": "Class {classe} ({niveau})",
+      "lastActivity": "last activity: {when}",
+      "courses": "Progress in courses",
+      "videos": "Videos",
+      "noVideos": "No video in this class’s courses.",
+      "homework": "Homework",
+      "exercises": "Exercises (last {n} days)",
+      "activities": "Books and interactive activities",
+      "noActivities": "No interactive activity started."
+    },
+    "duration": {
+      "zero": "0 min",
+      "s": "{s} s",
+      "m": "{m} min",
+      "h": "{h} h {m}"
     }
   }
 }

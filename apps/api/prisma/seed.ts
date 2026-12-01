@@ -3,7 +3,9 @@
  * Refuse de s executer en production. Les comptes de demo partagent un mot de passe et, pour
  * le personnel (2FA obligatoire), un secret TOTP connus, documentes dans CLAUDE.md.
  */
-import { PrismaClient } from '@prisma/client';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Prisma, PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { authenticator } from 'otplib';
 import { encryptSecret } from '../src/auth/crypto';
@@ -15,8 +17,68 @@ const ANNEE = '2025-2026';
 
 const prisma = new PrismaClient();
 
-const PRENOMS = ['Lina', 'Yanis', 'Sara', 'Adam', 'Ines', 'Noah', 'Maya', 'Hugo', 'Nour', 'Leo'];
-const NOMS = ['Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Petit', 'Durand'];
+// Noms marocains (plateforme destinee aux ecoles du Maroc). Eleve i : PRENOMS[i % 20] + NOMS[i % 17]
+// (40 combinaisons distinctes). Les comptes sont reperes par e-mail : voir ensureNomsDemo.
+const PRENOMS = [
+  'Lina',
+  'Yassine',
+  'Salma',
+  'Adam',
+  'Imane',
+  'Rayan',
+  'Aya',
+  'Hamza',
+  'Nour',
+  'Ilyas',
+  'Malak',
+  'Anas',
+  'Hiba',
+  'Omar',
+  'Douae',
+  'Zakaria',
+  'Meryem',
+  'Ayoub',
+  'Kenza',
+  'Mehdi',
+];
+const NOMS = [
+  'El Amrani',
+  'Benali',
+  'Alaoui',
+  'Bennani',
+  'Tazi',
+  'El Idrissi',
+  'Chraibi',
+  'Berrada',
+  'El Fassi',
+  'Lahlou',
+  'Ouazzani',
+  'Kettani',
+  'Sqalli',
+  'Benjelloun',
+  'Zniber',
+  'Naciri',
+  'Bouzidi',
+];
+const ENSEIGNANTS: [string, string][] = [
+  ['Khadija', 'Mansouri'],
+  ['Mustapha', 'Haddad'],
+  ['Samira', 'Saidi'],
+  ['Abdelkader', 'Rami'],
+  ['Latifa', 'Jabri'],
+  ['Hassan', 'Cherkaoui'],
+];
+const nomEleve = (i: number): [string, string] => [
+  PRENOMS[i % PRENOMS.length] ?? 'Eleve',
+  NOMS[i % NOMS.length] ?? 'Eleve',
+];
+/** Comptes de demonstration nommes (hors eleves et enseignants). */
+const AUTRES_COMPTES: Record<string, [string, string]> = {
+  admin: ['Nadia', 'Bensouda'],
+  pedagogie: ['Youssef', 'Belkadi'],
+  parent1: ['Rachid', 'El Amrani'], // parent de eleve01 (meme nom de famille)
+  superadmin: ['Karim', 'Lamrani'],
+};
 
 const COMPETENCES: Record<string, { domaine: string; items: string[] }[]> = {
   MATH: [
@@ -37,10 +99,752 @@ const COMPETENCES: Record<string, { domaine: string; items: string[] }[]> = {
   ],
 };
 
+/**
+ * Modeles « Let's play » : jeux HTML autonomes (prisma/jeux/*.html) ranges dans un cours par
+ * matiere, niveau 6eme, publie pour les classes de 6eme ou la matiere est enseignee.
+ */
+const LETS_PLAY: {
+  matiere: string;
+  titre: string;
+  description: string;
+  jeux: { fichier: string; titre: string; description: string }[];
+}[] = [
+  {
+    matiere: 'FR',
+    titre: "Let's play — Français",
+    description: 'Des jeux pour apprendre en s’amusant : alphabet, lettres, syllabes et mots.',
+    jeux: [
+      {
+        fichier: 'chenille-gourmande',
+        titre: 'La Chenille Gourmande',
+        description: "L'alphabet, l'ordre des lettres et l'épellation.",
+      },
+      {
+        fichier: 'moustache-le-pecheur',
+        titre: 'Moustache, le chat pêcheur de mots',
+        description: 'Pêcher les bonnes lettres, syllabes et mots.',
+      },
+    ],
+  },
+  {
+    matiere: 'MATH',
+    titre: "Let's play — Mathématiques",
+    description: 'Des jeux pour s’entraîner : nombres, calcul mental, heure et mémoire.',
+    jeux: [
+      {
+        fichier: 'rainette-la-grenouille',
+        titre: 'Rainette et la Mare aux Nombres',
+        description:
+          'Ranger les nombres, compter de 1 en 1, de 2 en 2, de 5 en 5, de 10 en 10 et à l’envers.',
+      },
+      {
+        fichier: 'zap-la-fusee',
+        titre: 'Zap et la Fusée des Calculs',
+        description: 'Calcul mental : additions, soustractions, compléments à 10 et doubles.',
+      },
+      {
+        fichier: 'marmottes-et-horloges',
+        titre: 'Coucou les Marmottes !',
+        description: "Lire l'heure : heures pile, et demie, et quart, moins le quart.",
+      },
+      {
+        fichier: 'hibou-magicien',
+        titre: 'Les Cartes du Hibou Magicien',
+        description:
+          'Mémoire : associer nombres et quantités, majuscules et minuscules, images et mots, calculs et résultats.',
+      },
+    ],
+  },
+];
+
+/** Idempotent : cree les cours « Let's play » et leurs jeux s'ils manquent. */
+async function ensureLetsPlay(): Promise<void> {
+  const etab = await prisma.etablissement.findUnique({ where: { slug: 'college-demo' } });
+  if (!etab) return;
+  const eid = etab.id;
+  const niveau = await prisma.niveau.findFirst({
+    where: { etablissementId: eid, nom: '6eme', deletedAt: null },
+  });
+  if (!niveau) return;
+  let ajoutes = 0;
+  for (const bloc of LETS_PLAY) {
+    const matiere = await prisma.matiere.findFirst({
+      where: { etablissementId: eid, code: bloc.matiere, deletedAt: null },
+    });
+    if (!matiere) continue;
+    // Auteur et classes cibles : les affectations de 6eme dans cette matiere (regle de publication).
+    const affectations = await prisma.affectation.findMany({
+      where: {
+        etablissementId: eid,
+        matiereId: matiere.id,
+        deletedAt: null,
+        classe: { niveauId: niveau.id, deletedAt: null },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    const auteur = affectations[0];
+    if (!auteur) continue;
+    const cours =
+      (await prisma.cours.findFirst({
+        where: { etablissementId: eid, titre: bloc.titre, deletedAt: null },
+      })) ??
+      (await prisma.cours.create({
+        data: {
+          etablissementId: eid,
+          auteurId: auteur.enseignantId,
+          matiereId: matiere.id,
+          niveauId: niveau.id,
+          titre: bloc.titre,
+          description: bloc.description,
+          statut: 'PUBLIE',
+          publieLe: new Date(),
+          classes: {
+            create: [...new Set(affectations.map((a) => a.classeId))].map((classeId) => ({
+              classeId,
+            })),
+          },
+        },
+      }));
+    for (const [ordre, j] of bloc.jeux.entries()) {
+      const existe = await prisma.jeu.findFirst({
+        where: { coursId: cours.id, titre: j.titre, deletedAt: null },
+      });
+      if (existe) continue;
+      await prisma.jeu.create({
+        data: {
+          etablissementId: eid,
+          coursId: cours.id,
+          auteurId: cours.auteurId,
+          titre: j.titre,
+          description: j.description,
+          html: readFileSync(join(__dirname, 'jeux', `${j.fichier}.html`), 'utf8'),
+          ordre,
+        },
+      });
+      ajoutes++;
+    }
+  }
+  if (ajoutes > 0) process.stdout.write(`Let's play : ${ajoutes} jeu(x) ajoute(s).\n`);
+}
+
+/**
+ * « La magie des mots », unite 3 : livres interactifs HTML (prisma/livres/la-magie-des-mots-u3/
+ * <code>-section<n>.html) dont les pages et audios sont servis par le web
+ * (apps/web/public/ressources/la-magie-des-mots/u3/<code>/). Un cours de francais par niveau,
+ * module « Unite 3 », un chapitre par section, une lecon publiee qui integre le livre (bloc
+ * `activite` -> `Jeu` integre).
+ */
+const MAGIE_DES_MOTS: {
+  code: string;
+  niveau: string;
+  ordre: number;
+  sections: [string, string];
+}[] = [
+  {
+    code: 'cp',
+    niveau: 'CP',
+    ordre: -5,
+    sections: ['Je prends soin de mon corps', 'Conseils et bonne santé'],
+  },
+  {
+    code: 'ce1',
+    niveau: 'CE1',
+    ordre: -4,
+    sections: ['Des conseils pour bien manger', 'Recettes, fruits et légumes'],
+  },
+  {
+    code: 'ce2',
+    niveau: 'CE2',
+    ordre: -3,
+    sections: ['Les dangers qui nous menacent', 'Faisons attention à notre alimentation !'],
+  },
+  {
+    code: 'cm1',
+    niveau: 'CM1',
+    ordre: -2,
+    sections: ['Loisirs actifs et conséquences', 'Nos loisirs et leurs bienfaits'],
+  },
+  {
+    code: 'cm2',
+    niveau: 'CM2',
+    ordre: -1,
+    sections: ['Les TIC : comprendre et expliquer', 'Les TIC : règles et avenir'],
+  },
+  {
+    code: '6e',
+    niveau: '6eme',
+    ordre: 0,
+    sections: ['Renseigner sur les inventions', 'Expliquer un phénomène'],
+  },
+];
+const MAGIE_TITRE = 'Français — La magie des mots';
+const livreHtml = (code: string, section: number): string =>
+  readFileSync(
+    join(__dirname, 'livres', 'la-magie-des-mots-u3', `${code}-section${section + 1}.html`),
+    'utf8',
+  );
+
+/** Une lecon qui integre une activite HTML (`Jeu` integre, bloc `activite`). */
+interface LeconActivite {
+  titre: string;
+  intro: string;
+  jeuTitre: string;
+  jeuDescription: string;
+  html: string;
+}
+interface CoursActivites {
+  matiere: string;
+  niveau: string;
+  ordreNiveau: number;
+  titre: string;
+  description: string;
+  module: string;
+  chapitres: { titre: string; lecons: LeconActivite[] }[];
+}
+
+/**
+ * Idempotent : niveau (cree si absent, avec une classe `<niveau>A`), affectation de l'auteur
+ * (premier enseignant de la matiere) aux classes du niveau, puis cours publie pour ces classes :
+ * module > un chapitre par entree > une lecon publiee par activite. Si le cours existe deja, le
+ * HTML des activites (reperees par leur ordre dans le cours) est resynchronise avec les fichiers.
+ */
+async function ensureCoursActivites(
+  eid: string,
+  def: CoursActivites,
+): Promise<{ cree: boolean; majs: number }> {
+  const matiere = await prisma.matiere.findFirst({
+    where: { etablissementId: eid, code: def.matiere, deletedAt: null },
+  });
+  if (!matiere) return { cree: false, majs: 0 };
+  const prof = await prisma.affectation.findFirst({
+    where: { etablissementId: eid, matiereId: matiere.id, deletedAt: null },
+    orderBy: { createdAt: 'asc' },
+  });
+  if (!prof) return { cree: false, majs: 0 };
+  const niveau =
+    (await prisma.niveau.findFirst({
+      where: { etablissementId: eid, nom: def.niveau, deletedAt: null },
+    })) ??
+    (await prisma.niveau.create({
+      data: { etablissementId: eid, nom: def.niveau, ordre: def.ordreNiveau },
+    }));
+  let classes = await prisma.classe.findMany({
+    where: { etablissementId: eid, niveauId: niveau.id, deletedAt: null, archivee: false },
+    orderBy: { nom: 'asc' },
+  });
+  if (classes.length === 0) {
+    classes = [
+      await prisma.classe.create({
+        data: {
+          etablissementId: eid,
+          niveauId: niveau.id,
+          nom: `${def.niveau}A`,
+          anneeScolaire: ANNEE,
+        },
+      }),
+    ];
+  }
+  // Regle de publication : l'auteur doit enseigner la matiere dans les classes ciblees.
+  for (const classe of classes) {
+    await prisma.affectation.upsert({
+      where: {
+        enseignantId_classeId_matiereId: {
+          enseignantId: prof.enseignantId,
+          classeId: classe.id,
+          matiereId: matiere.id,
+        },
+      },
+      update: {},
+      create: {
+        etablissementId: eid,
+        enseignantId: prof.enseignantId,
+        classeId: classe.id,
+        matiereId: matiere.id,
+      },
+    });
+  }
+
+  const lecons = def.chapitres.flatMap((c) => c.lecons);
+  const existe = await prisma.cours.findFirst({
+    where: { etablissementId: eid, niveauId: niveau.id, titre: def.titre, deletedAt: null },
+  });
+  if (existe) {
+    let majs = 0;
+    for (const [ordre, l] of lecons.entries()) {
+      const maj = await prisma.jeu.updateMany({
+        where: { coursId: existe.id, integre: true, ordre, deletedAt: null, NOT: { html: l.html } },
+        data: { html: l.html, version: { increment: 1 } },
+      });
+      majs += maj.count;
+    }
+    return { cree: false, majs };
+  }
+
+  await prisma.$transaction(
+    async (tx) => {
+      const cours = await tx.cours.create({
+        data: {
+          etablissementId: eid,
+          auteurId: prof.enseignantId,
+          matiereId: matiere.id,
+          niveauId: niveau.id,
+          titre: def.titre,
+          description: def.description,
+          statut: 'PUBLIE',
+          publieLe: new Date(),
+          classes: { create: classes.map((c) => ({ classeId: c.id })) },
+        },
+      });
+      const module = await tx.module.create({
+        data: { etablissementId: eid, coursId: cours.id, titre: def.module, ordre: 0 },
+      });
+      let ordreJeu = 0;
+      for (const [i, ch] of def.chapitres.entries()) {
+        const chapitre = await tx.chapitre.create({
+          data: {
+            etablissementId: eid,
+            coursId: cours.id,
+            moduleId: module.id,
+            titre: ch.titre,
+            ordre: i,
+          },
+        });
+        for (const [j, l] of ch.lecons.entries()) {
+          const jeu = await tx.jeu.create({
+            data: {
+              etablissementId: eid,
+              coursId: cours.id,
+              auteurId: prof.enseignantId,
+              titre: l.jeuTitre,
+              description: l.jeuDescription,
+              html: l.html,
+              ordre: ordreJeu++,
+              integre: true,
+            },
+          });
+          const contenu = {
+            type: 'doc',
+            content: [
+              { type: 'paragraph', content: [{ type: 'text', text: l.intro }] },
+              { type: 'activite', attrs: { jeuId: jeu.id, titre: jeu.titre } },
+            ],
+          };
+          const lecon = await tx.lecon.create({
+            data: {
+              etablissementId: eid,
+              coursId: cours.id,
+              chapitreId: chapitre.id,
+              titre: l.titre,
+              ordre: j,
+              brouillon: contenu,
+              dernierSnapshotLe: new Date(),
+            },
+          });
+          const version = await tx.leconVersion.create({
+            data: {
+              etablissementId: eid,
+              leconId: lecon.id,
+              numero: 1,
+              contenu,
+              libelle: 'Publication',
+              auteurId: prof.enseignantId,
+            },
+          });
+          await tx.lecon.update({
+            where: { id: lecon.id },
+            data: { versionPublieeId: version.id },
+          });
+        }
+      }
+    },
+    { timeout: 60_000 },
+  );
+  return { cree: true, majs: 0 };
+}
+
+async function etablissementDemo(): Promise<string | null> {
+  const etab = await prisma.etablissement.findUnique({ where: { slug: 'college-demo' } });
+  return etab?.id ?? null;
+}
+
+/** « La magie des mots », unite 3 : un livre interactif par section. */
+async function ensureMagieDesMots(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (!eid) return;
+  let crees = 0;
+  let majs = 0;
+  for (const n of MAGIE_DES_MOTS) {
+    const r = await ensureCoursActivites(eid, {
+      matiere: 'FR',
+      niveau: n.niveau,
+      ordreNiveau: n.ordre,
+      titre: MAGIE_TITRE,
+      description: `Manuel de français ${n.niveau} — livres interactifs avec pages, audios et activités.`,
+      module: 'Unité 3',
+      chapitres: n.sections.map((theme, i) => {
+        const titre = `Section ${i + 1} – ${theme}`;
+        return {
+          titre,
+          lecons: [
+            {
+              titre: `Livre interactif — Section ${i + 1}`,
+              intro:
+                'Feuillette le livre, écoute les audios et réalise les activités interactives.',
+              jeuTitre: `Unité 3 — ${titre}`,
+              jeuDescription: `La magie des mots ${n.niveau} : livre interactif.`,
+              html: livreHtml(n.code, i),
+            },
+          ],
+        };
+      }),
+    });
+    if (r.cree) crees++;
+    majs += r.majs;
+  }
+  if (crees > 0) process.stdout.write(`La magie des mots : ${crees} cours ajoute(s).\n`);
+  if (majs > 0) process.stdout.write(`La magie des mots : ${majs} livre(s) mis a jour.\n`);
+}
+
+/**
+ * Mathematiques, unite 3 (prisma/activites/maths-u3/<code>/) : pour chaque notion, une page de
+ * cours `<notion>.html` et une page d'exercices `<notion>_exercices.html` -> un chapitre avec
+ * deux lecons. Titre de la notion = <title> de la page de cours (avant « — »).
+ */
+const MATHS_U3: { code: string; niveau: string; ordre: number }[] = [
+  { code: 'ce1', niveau: 'CE1', ordre: -4 },
+  { code: 'ce2', niveau: 'CE2', ordre: -3 },
+  { code: 'cm1', niveau: 'CM1', ordre: -2 },
+  { code: 'cm2', niveau: 'CM2', ordre: -1 },
+  { code: '6ap', niveau: '6eme', ordre: 0 },
+];
+
+async function ensureMathsU3(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (!eid) return;
+  let crees = 0;
+  let majs = 0;
+  for (const n of MATHS_U3) {
+    const dossier = join(__dirname, 'activites', 'maths-u3', n.code);
+    const notions = readdirSync(dossier)
+      .filter((f) => f.endsWith('.html') && !f.endsWith('_exercices.html'))
+      .sort();
+    const chapitres = notions.map((f) => {
+      const cours = readFileSync(join(dossier, f), 'utf8');
+      const exos = readFileSync(join(dossier, f.replace(/\.html$/, '_exercices.html')), 'utf8');
+      const titre = (/<title>([^<]*?)\s+—/.exec(cours)?.[1] ?? f).trim();
+      return {
+        titre,
+        lecons: [
+          {
+            titre: `Cours : ${titre}`,
+            intro: 'Découvre la notion pas à pas, puis entraîne-toi avec les petites activités.',
+            jeuTitre: `Cours — ${titre}`,
+            jeuDescription: `Mathématiques ${n.niveau}, unité 3 : cours interactif.`,
+            html: cours,
+          },
+          {
+            titre: `Exercices : ${titre}`,
+            intro:
+              'Réponds aux questions : tes réponses sont enregistrées et ton enseignant peut les consulter.',
+            jeuTitre: `Exercices — ${titre}`,
+            jeuDescription: `Mathématiques ${n.niveau}, unité 3 : exercices interactifs.`,
+            html: exos,
+          },
+        ],
+      };
+    });
+    const r = await ensureCoursActivites(eid, {
+      matiere: 'MATH',
+      niveau: n.niveau,
+      ordreNiveau: n.ordre,
+      titre: 'Mathématiques — Unité 3',
+      description: `Mathématiques ${n.niveau} — unité 3 : cours et exercices interactifs.`,
+      module: 'Unité 3',
+      chapitres,
+    });
+    if (r.cree) crees++;
+    majs += r.majs;
+  }
+  if (crees > 0) process.stdout.write(`Mathematiques unite 3 : ${crees} cours ajoute(s).\n`);
+  if (majs > 0)
+    process.stdout.write(`Mathematiques unite 3 : ${majs} activite(s) mise(s) a jour.\n`);
+}
+
+/**
+ * Exemple de lecon video (bloc `video`, identifiant YouTube) dans « Mathematiques — Unite 3 » de
+ * 6eme : film libre « Big Buck Bunny » (Blender Foundation). Idempotent (chapitre repere par titre).
+ */
+async function ensureLeconVideo(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (!eid) return;
+  const cours = await prisma.cours.findFirst({
+    where: {
+      etablissementId: eid,
+      titre: 'Mathématiques — Unité 3',
+      niveau: { nom: '6eme' },
+      deletedAt: null,
+    },
+    include: { modules: { where: { deletedAt: null }, orderBy: { ordre: 'asc' }, take: 1 } },
+  });
+  const module = cours?.modules[0];
+  if (!cours || !module) return;
+  const titreChapitre = 'Vidéo — exemple';
+  if (
+    await prisma.chapitre.findFirst({
+      where: { coursId: cours.id, titre: titreChapitre, deletedAt: null },
+    })
+  )
+    return;
+  const dernier = await prisma.chapitre.findFirst({
+    where: { moduleId: module.id, deletedAt: null },
+    orderBy: { ordre: 'desc' },
+    select: { ordre: true },
+  });
+  const contenu = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: [
+          {
+            type: 'text',
+            text: 'Regarde la vidéo : tu peux la mettre en pause, régler le son et avancer ou reculer avec la barre.',
+          },
+        ],
+      },
+      { type: 'video', attrs: { youtubeId: 'aqz-KE-bpKQ', titre: 'Big Buck Bunny (film libre)' } },
+    ],
+  };
+  await prisma.$transaction(async (tx) => {
+    const chapitre = await tx.chapitre.create({
+      data: {
+        etablissementId: eid,
+        coursId: cours.id,
+        moduleId: module.id,
+        titre: titreChapitre,
+        ordre: (dernier?.ordre ?? -1) + 1,
+      },
+    });
+    const lecon = await tx.lecon.create({
+      data: {
+        etablissementId: eid,
+        coursId: cours.id,
+        chapitreId: chapitre.id,
+        titre: 'Ma première vidéo',
+        ordre: 0,
+        brouillon: contenu,
+        dernierSnapshotLe: new Date(),
+      },
+    });
+    const version = await tx.leconVersion.create({
+      data: {
+        etablissementId: eid,
+        leconId: lecon.id,
+        numero: 1,
+        contenu,
+        libelle: 'Publication',
+        auteurId: cours.auteurId,
+      },
+    });
+    await tx.lecon.update({ where: { id: lecon.id }, data: { versionPublieeId: version.id } });
+  });
+  process.stdout.write('Lecon video d’exemple ajoutee.\n');
+}
+
+/**
+ * Historique d'activite de demonstration (4 semaines) pour les statistiques enseignant : temps par
+ * jour, progression dans les lecons et visionnage des videos, tire d'un generateur deterministe.
+ * Seulement pour les eleves sans aucune activite reelle (un compte utilise pour tester, comme
+ * eleve01, n'est jamais modifie). Idempotent : rien n'est fait si un historique existe deja.
+ */
+async function ensureActiviteDemo(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (!eid) return;
+  if (await prisma.activiteJour.findFirst({ where: { etablissementId: eid } })) return;
+  const inscriptions = await prisma.inscription.findMany({
+    where: { etablissementId: eid, active: true, deletedAt: null },
+    select: { eleveId: true, classeId: true },
+  });
+  const actifs = new Set(
+    (
+      await prisma.progressionLecture.findMany({
+        where: { etablissementId: eid },
+        select: { eleveId: true },
+        distinct: ['eleveId'],
+      })
+    ).map((p) => p.eleveId),
+  );
+  const cours = await prisma.cours.findMany({
+    where: { etablissementId: eid, statut: 'PUBLIE', deletedAt: null },
+    select: {
+      id: true,
+      classes: { select: { classeId: true } },
+      lecons: {
+        where: { deletedAt: null, versionPublieeId: { not: null } },
+        orderBy: [{ chapitre: { ordre: 'asc' } }, { ordre: 'asc' }],
+        select: { id: true, versionPubliee: { select: { contenu: true } } },
+      },
+    },
+  });
+  // Generateur pseudo-aleatoire reproductible (mulberry32) a partir de l'identifiant.
+  const alea = (graine: string) => {
+    let a = [...graine].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261);
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  const nbVideos = (contenu: unknown): number => {
+    let n = 0;
+    const rec = (x: unknown) => {
+      if (!x || typeof x !== 'object') return;
+      const o = x as { type?: string; content?: unknown[] };
+      if (o.type === 'video') n++;
+      o.content?.forEach(rec);
+    };
+    rec(contenu);
+    return n;
+  };
+  const DUREE_VIDEO = 634; // « Big Buck Bunny » : 10 min 34 s
+  const aujourdHui = new Date(new Date().toISOString().slice(0, 10));
+  let eleves = 0;
+  for (const ins of inscriptions) {
+    if (actifs.has(ins.eleveId)) continue;
+    const r = alea(ins.eleveId);
+    // Assiduite de l'eleve ; environ un sur six a decroche depuis une dizaine de jours.
+    const assiduite = 0.25 + r() * 0.7;
+    const decroche = r() < 0.17;
+    const jours: Prisma.ActiviteJourCreateManyInput[] = [];
+    let videoTotal = 0;
+    for (let d = 27; d >= 0; d--) {
+      if (decroche && d < 10) continue;
+      const jour = new Date(aujourdHui.getTime() - d * 86_400_000);
+      const weekend = [0, 6].includes(jour.getUTCDay());
+      if (r() > assiduite * (weekend ? 0.45 : 1)) continue;
+      const lectureSec = Math.round(300 + r() * 2100);
+      const videoSec = r() < 0.45 ? Math.round(Math.min(lectureSec, 60 + r() * 640)) : 0;
+      videoTotal += videoSec;
+      jours.push({
+        etablissementId: eid,
+        eleveId: ins.eleveId,
+        jour,
+        lectureSec,
+        videoSec,
+        updatedAt: new Date(jour.getTime() + 17 * 3_600_000),
+      });
+    }
+    if (jours.length === 0) continue;
+    await prisma.activiteJour.createMany({ data: jours });
+    // Dates des lecons et videos : un jour actif de l'eleve (la derniere activite reste coherente).
+    const unJourActif = () =>
+      jours[Math.min(jours.length - 1, Math.floor(r() * jours.length))]!.updatedAt as Date;
+    for (const c of cours.filter((x) => x.classes.some((k) => k.classeId === ins.classeId))) {
+      for (const l of c.lecons) {
+        if (r() > assiduite) break; // l'eleve avance dans l'ordre et s'arrete a un moment
+        const termine = r() < 0.8;
+        await prisma.progressionLecture.create({
+          data: {
+            etablissementId: eid,
+            eleveId: ins.eleveId,
+            coursId: c.id,
+            leconId: l.id,
+            position: termine ? 1 : Math.round(r() * 80) / 100,
+            termine,
+            tempsSec: Math.round(120 + r() * 1300),
+            createdAt: unJourActif(),
+            updatedAt: unJourActif(),
+          },
+        });
+        for (let index = 0; index < nbVideos(l.versionPubliee?.contenu); index++) {
+          const vues = Math.round(
+            Math.min(DUREE_VIDEO, Math.max(90, videoTotal * (0.3 + r() * 0.5))),
+          );
+          const positionMax = Math.min(DUREE_VIDEO, vues + Math.round(r() * 60));
+          await prisma.visionnageVideo.create({
+            data: {
+              etablissementId: eid,
+              eleveId: ins.eleveId,
+              coursId: c.id,
+              leconId: l.id,
+              index,
+              secondesVues: vues,
+              positionMax,
+              dureeSec: DUREE_VIDEO,
+              termine: positionMax >= DUREE_VIDEO * 0.9,
+              createdAt: unJourActif(),
+              updatedAt: unJourActif(),
+            },
+          });
+        }
+      }
+    }
+    eleves++;
+  }
+  if (eleves > 0) process.stdout.write(`Activite de demonstration : ${eleves} eleve(s).\n`);
+}
+
+/**
+ * Noms des comptes de demonstration (base deja semee avec d'anciens noms) : chaque compte est
+ * repere par son e-mail et renomme si besoin. Idempotent ; les comptes reels ne sont pas touches.
+ */
+async function ensureNomsDemo(): Promise<void> {
+  const voulus = new Map<string, [string, string]>();
+  for (let i = 0; i < 40; i++)
+    voulus.set(`eleve${String(i + 1).padStart(2, '0')}@${DOMAIN}`, nomEleve(i));
+  ENSEIGNANTS.forEach((n, i) => voulus.set(`prof${i + 1}@${DOMAIN}`, n));
+  for (const [cle, n] of Object.entries(AUTRES_COMPTES)) voulus.set(`${cle}@${DOMAIN}`, n);
+  const comptes = await prisma.utilisateur.findMany({
+    where: { email: { in: [...voulus.keys()] } },
+    select: { id: true, email: true, prenom: true, nom: true },
+  });
+  let n = 0;
+  for (const u of comptes) {
+    const [prenom, nom] = voulus.get(u.email)!;
+    if (u.prenom === prenom && u.nom === nom) continue;
+    await prisma.utilisateur.update({ where: { id: u.id }, data: { prenom, nom } });
+    n++;
+  }
+  if (n > 0) process.stdout.write(`Noms de demonstration mis a jour : ${n} compte(s).\n`);
+}
+
+/** Compte plateforme (hors etablissement scolaire) : idempotent, cree meme si la demo existe deja. */
+async function ensureSuperAdmin(): Promise<void> {
+  const email = `superadmin@${DOMAIN}`;
+  if (await prisma.utilisateur.findUnique({ where: { email } })) return;
+  const plateforme =
+    (await prisma.etablissement.findUnique({ where: { slug: 'plateforme-ikenas' } })) ??
+    (await prisma.etablissement.create({
+      data: { nom: 'Plateforme Ikenas', slug: 'plateforme-ikenas' },
+    }));
+  await prisma.utilisateur.create({
+    data: {
+      etablissementId: plateforme.id,
+      email,
+      prenom: AUTRES_COMPTES['superadmin']![0],
+      nom: AUTRES_COMPTES['superadmin']![1],
+      role: 'SUPER_ADMIN',
+      passwordHash: await argon2.hash(DEMO_PASSWORD, { type: argon2.argon2id }),
+      totpSecretEnc: encryptSecret(DEMO_TOTP_SECRET),
+      totpActive: true,
+    },
+  });
+  process.stdout.write(`Super admin cree : ${email}
+`);
+}
+
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('Seed interdit en production');
+  await ensureSuperAdmin();
+  await ensureNomsDemo();
   if (await prisma.etablissement.findUnique({ where: { slug: 'college-demo' } })) {
     process.stdout.write('Seed deja applique (college-demo existe).\n');
+    await ensureLetsPlay();
+    await ensureMagieDesMots();
+    await ensureMathsU3();
+    await ensureLeconVideo();
+    await ensureActiviteDemo();
     return;
   }
   const passwordHash = await argon2.hash(DEMO_PASSWORD, { type: argon2.argon2id });
@@ -70,8 +874,8 @@ async function main(): Promise<void> {
       },
     });
 
-  await staff('admin', 'Alice', 'Admin', 'ADMINISTRATEUR');
-  await staff('pedagogie', 'Paul', 'Pedagogue', 'RESPONSABLE_PEDAGOGIQUE');
+  await staff('admin', ...AUTRES_COMPTES['admin']!, 'ADMINISTRATEUR');
+  await staff('pedagogie', ...AUTRES_COMPTES['pedagogie']!, 'RESPONSABLE_PEDAGOGIQUE');
 
   const niveaux = await Promise.all(
     ['6eme', '5eme', '4eme'].map((nom, ordre) =>
@@ -101,7 +905,8 @@ async function main(): Promise<void> {
 
   // 6 enseignants : un par classe, mathematiques ou francais en alternance.
   for (const [i, classe] of classes.entries()) {
-    const prof = await staff(`prof${i + 1}`, PRENOMS[i] ?? 'Prof', NOMS[i] ?? 'Prof', 'ENSEIGNANT');
+    const [prenomProf, nomProf] = ENSEIGNANTS[i] ?? ['Prof', 'Prof'];
+    const prof = await staff(`prof${i + 1}`, prenomProf, nomProf, 'ENSEIGNANT');
     const matiere = matieres[i % 2];
     if (!matiere) continue;
     await prisma.affectation.create({
@@ -121,8 +926,8 @@ async function main(): Promise<void> {
       data: {
         etablissementId: eid,
         email: `eleve${String(i + 1).padStart(2, '0')}@${DOMAIN}`,
-        prenom: PRENOMS[i % PRENOMS.length] ?? 'Eleve',
-        nom: NOMS[i % NOMS.length] ?? 'Eleve',
+        prenom: nomEleve(i)[0],
+        nom: nomEleve(i)[1],
         role: 'ELEVE',
         passwordHash,
         mineur: true,
@@ -141,8 +946,8 @@ async function main(): Promise<void> {
     data: {
       etablissementId: eid,
       email: `parent1@${DOMAIN}`,
-      prenom: 'Pierre',
-      nom: 'Parent',
+      prenom: AUTRES_COMPTES['parent1']![0],
+      nom: AUTRES_COMPTES['parent1']![1],
       role: 'PARENT',
       passwordHash,
     },
@@ -189,6 +994,12 @@ async function main(): Promise<void> {
       }
     }
   }
+
+  await ensureLetsPlay();
+  await ensureMagieDesMots();
+  await ensureMathsU3();
+  await ensureLeconVideo();
+  await ensureActiviteDemo();
 
   process.stdout.write(
     `Seed termine. Mot de passe : ${DEMO_PASSWORD} ; secret TOTP du personnel : ${DEMO_TOTP_SECRET} ` +

@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppShell, RequireAuth } from '@/components/app-shell';
+import { BackLink } from '@/components/back-link';
 import { EditorValue, ExerciceEditor } from '@/components/exercice-editor';
 import { Alert, Button, Input, Select, useToast } from '@/components/ui';
 import { useRouter } from '@/i18n/navigation';
@@ -10,7 +11,7 @@ import { api, ApiError } from '@/lib/api';
 import { lignes, Ref, TYPES_EXERCICE } from '@/lib/exercices';
 import { useLoad } from '@/lib/use-load';
 
-const AREA = 'block w-full rounded border border-border bg-surface px-3 py-2';
+const AREA = 'field';
 
 /** Lignes « nom:min:max[:decimal] » -> paramètres de variante (null si une ligne est invalide). */
 function lireParametres(texte: string) {
@@ -83,8 +84,9 @@ function Content() {
 
   return (
     <AppShell>
-      <h1 className="text-2xl font-bold">{t('newTitle')}</h1>
-      <form onSubmit={onSubmit} className="mt-4 max-w-3xl" noValidate>
+      <BackLink href="/exercices">{t('title')}</BackLink>
+      <h1 className="mb-6 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">{t('newTitle')}</h1>
+      <form onSubmit={onSubmit} className="card max-w-3xl p-6 sm:p-8" noValidate>
         {erreur && <Alert kind="error">{erreur}</Alert>}
         <Input name="titre" label={t('fields.title')} required maxLength={200} />
         <div className="grid gap-x-4 sm:grid-cols-3">
@@ -126,7 +128,7 @@ function Content() {
           ))}
         </Select>
         <div className="mb-4">
-          <label htmlFor="enonce" className="mb-1 block font-medium">
+          <label htmlFor="enonce" className="mb-1.5 block text-sm font-semibold text-text">
             {t('fields.statement')}
           </label>
           <textarea id="enonce" name="enonce" required className={`${AREA} min-h-24`} />
@@ -135,7 +137,7 @@ function Content() {
         <ExerciceEditor key={type} type={type} onChange={setEditeur} />
 
         <div className="mb-4">
-          <label htmlFor="indices" className="mb-1 block font-medium">
+          <label htmlFor="indices" className="mb-1.5 block text-sm font-semibold text-text">
             {t('fields.hints')}
           </label>
           <textarea
@@ -149,7 +151,7 @@ function Content() {
           </p>
         </div>
         <div className="mb-4">
-          <label htmlFor="explication" className="mb-1 block font-medium">
+          <label htmlFor="explication" className="mb-1.5 block text-sm font-semibold text-text">
             {t('fields.explanation')}
           </label>
           <textarea id="explication" name="explication" className={`${AREA} min-h-20`} />
@@ -171,7 +173,7 @@ function Content() {
           />
         </div>
         <div className="mb-4">
-          <label htmlFor="parametres" className="mb-1 block font-medium">
+          <label htmlFor="parametres" className="mb-1.5 block text-sm font-semibold text-text">
             {t('fields.params')}
           </label>
           <textarea

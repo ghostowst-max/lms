@@ -2,7 +2,7 @@
 
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from './ui';
+import { Button, Icon, ICON_PATHS } from './ui';
 
 /** Titre modifiable en place : texte + bouton « Renommer », ou champ + Enregistrer/Annuler. */
 export function EditableTitle({
@@ -40,31 +40,35 @@ export function EditableTitle({
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
         {children ?? value}
-        <Button
-          variant="secondary"
+        <button
+          type="button"
+          className="btn btn-icon h-9 min-h-9 w-9 font-sans"
           aria-label={`${t('rename')} — ${label}`}
+          title={t('rename')}
           onClick={() => {
             setTexte(value);
             setEdition(true);
           }}
         >
-          {t('rename')}
-        </Button>
+          <Icon d={ICON_PATHS.pencil} size={16} />
+        </button>
       </span>
     );
   }
   return (
-    <form onSubmit={submit} className="inline-flex flex-wrap items-center gap-2">
+    <form onSubmit={submit} className="inline-flex flex-wrap items-center gap-2 font-sans">
       <input
         aria-label={label}
-        className="min-h-11 rounded border border-border bg-surface px-3"
+        className="field w-auto min-w-64 text-base font-normal"
         value={texte}
         maxLength={200}
         onChange={(e) => setTexte(e.target.value)}
         ref={champ}
       />
-      <Button type="submit">{c('save')}</Button>
-      <Button variant="secondary" onClick={() => setEdition(false)}>
+      <Button type="submit" size="sm">
+        {c('save')}
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => setEdition(false)}>
         {c('cancel')}
       </Button>
     </form>

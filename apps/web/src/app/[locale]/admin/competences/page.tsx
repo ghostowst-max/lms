@@ -86,7 +86,7 @@ export default function CompetencesPage() {
   return (
     <div className="space-y-10">
       <section aria-labelledby="comp-title">
-        <h1 id="comp-title" className="mb-3 text-xl font-bold">
+        <h1 id="comp-title" className="mb-4 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">
           {t('title')}
         </h1>
         <div className="grid gap-x-4 sm:grid-cols-2">
@@ -175,7 +175,7 @@ export default function CompetencesPage() {
         </h2>
         <form onSubmit={onImport} className="max-w-lg">
           <div className="mb-4">
-            <label htmlFor="comp-file" className="mb-1 block font-medium">
+            <label htmlFor="comp-file" className="mb-1.5 block text-sm font-semibold text-text">
               {u('importFile')}
             </label>
             <input

@@ -3,8 +3,8 @@
 import { useParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AppShell, RequireAuth } from '@/components/app-shell';
+import { BackArrow, BackLink } from '@/components/back-link';
 import { ExercicePlayer } from '@/components/exercice-player';
-import { Link } from '@/i18n/navigation';
 
 function Content() {
   const t = useTranslations('exercices.player');
@@ -14,18 +14,17 @@ function Content() {
   const leconId = params.get('leconId') ?? undefined;
   return (
     <AppShell>
-      <p className="mb-4">
+      <div className="mx-auto max-w-3xl">
         {devoirId || !leconId ? (
-          <Link href={devoirId ? `/devoirs/${devoirId}` : '/dashboard'} className="underline">
-            {t('back')}
-          </Link>
+          <BackLink href={devoirId ? `/devoirs/${devoirId}` : '/dashboard'}>{t('back')}</BackLink>
         ) : (
-          <button type="button" className="underline" onClick={() => window.history.back()}>
-            {t('back')}
-          </button>
+          <p className="mb-4">
+            <button type="button" className="back-link" onClick={() => window.history.back()}>
+              <BackArrow />
+              {t('back')}
+            </button>
+          </p>
         )}
-      </p>
-      <div className="max-w-3xl">
         <ExercicePlayer exerciceId={id} devoirId={devoirId} leconId={leconId} />
       </div>
     </AppShell>

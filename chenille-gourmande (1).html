@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Chenille Gourmande</title>
+<style>
+/* =====================================================================
+   La Chenille Gourmande
+   Jeu vidéo éducatif : l'alphabet, l'ordre des lettres et l'épellation.
+   Un seul fichier (HTML + CSS + JavaScript), tout est dessiné par le code.
+   ===================================================================== */
+:root {
+  --encre: #1b3a1f;
+  --orange: #f47b20; --orange-fonce: #c25a0c;
+  --jaune: #ffd54a;
+  --vert: #1fa35c;
+  --police: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--police);
+  color: var(--encre);
+  background: #12361a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+button { font-family: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--jaune); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Le jeu garde un format 16/9 et remplit l'écran au maximum. */
+#jeu {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  background: #4f9f3f;
+}
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+
+/* ---------- Bandeau du haut ---------- */
+#bandeau {
+  position: absolute; left: 0; right: 0; top: 0;
+  display: flex; align-items: flex-start; gap: .9cqw;
+  padding: 1cqw 1.2cqw;
+  font-size: 2cqw;
+  font-weight: bold;
+  pointer-events: none;
+}
+#bandeau > * { pointer-events: auto; flex: none; }
+.pastille {
+  background: rgba(255, 255, 255, .93);
+  border-radius: 99px;
+  padding: .5cqw 1.2cqw;
+  white-space: nowrap;
+  box-shadow: 0 .4cqw 0 rgba(0, 0, 0, .3);
+}
+.pastille.niveau { background: #2f8f4e; color: #fff; }
+.vide { filter: grayscale(1); opacity: .3; }
+#bandeau > .espace { flex: 1 1 0; min-width: 0; }
+.rond {
+  width: 5cqw; height: 5cqw; min-width: 34px; min-height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .93);
+  font-size: 2.3cqw;
+  padding: 0;
+  box-shadow: 0 .4cqw 0 rgba(0, 0, 0, .3);
+}
+.rond:active { transform: translateY(2px); }
+
+/* ---------- La consigne : la suite de lettres à manger ---------- */
+#bandeau > #consigne {
+  display: flex; align-items: center; gap: .4cqw;
+  flex: 0 1 auto; min-width: 0; overflow: hidden;
+  background: rgba(255, 255, 255, .96);
+  border-radius: 1.8cqw;
+  padding: .5cqw 1.1cqw;
+  box-shadow: 0 .5cqw 0 rgba(0, 0, 0, .3);
+  white-space: nowrap;
+}
+#consigne.nouveau { animation: pop .45s ease; }
+@keyframes pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.1); } }
+.image { font-size: 3.6cqw; line-height: 1.2; margin-right: .4cqw; }
+.tuile {
+  flex: none;
+  width: 3.9cqw;
+  border-radius: .9cqw;
+  font-size: 3.5cqw;
+  line-height: 1.22;
+  text-align: center;
+  background: #e6ecdf;
+  color: #55705a;
+}
+.tuile.suivante { background: var(--orange); color: #fff; animation: battre 1.2s ease-in-out infinite; }
+.tuile.mangee { background: var(--vert); color: #fff; }
+@keyframes battre { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+/* ---------- Pavé de flèches (écrans tactiles) ---------- */
+#pave {
+  position: absolute; right: 1.2cqw; bottom: 1.2cqw;
+  display: grid;
+  grid-template-columns: repeat(3, max(6cqw, 48px));
+  grid-template-rows: repeat(2, max(6cqw, 48px));
+  gap: .4cqw;
+  opacity: .62;
+}
+#pave button {
+  border-radius: 1.4cqw;
+  background: #fff;
+  font-size: max(3cqw, 22px);
+  font-weight: bold;
+  padding: 0;
+  box-shadow: 0 .3cqw 0 rgba(0, 0, 0, .35);
+}
+#pave button:active { background: var(--jaune); }
+#pave-haut { grid-column: 2; grid-row: 1; }
+#pave-gauche { grid-column: 1; grid-row: 2; }
+#pave-bas { grid-column: 2; grid-row: 2; }
+#pave-droite { grid-column: 3; grid-row: 2; }
+
+/* ---------- Panneaux ---------- */
+.voile {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 40, 16, .45);
+}
+.panneau {
+  background: rgba(255, 255, 255, .96);
+  border-radius: 3cqw;
+  padding: 2.2cqw 3.4cqw;
+  text-align: center;
+  max-width: 90%;
+  box-shadow: 0 1cqw 0 rgba(0, 0, 0, .4);
+  animation: arrive .45s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+@keyframes arrive { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.panneau h1 { margin: 0; font-size: 4.8cqw; line-height: 1.1; }
+.panneau h1 span { color: #2f8f4e; }
+.panneau p { margin: 1cqw 0; font-size: 2.2cqw; }
+.panneau .aide { font-size: 1.8cqw; color: #4a6b50; }
+.bouton {
+  margin-top: 1cqw;
+  padding: 1.1cqw 4cqw;
+  min-height: 48px;
+  border-radius: 99px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 3cqw;
+  font-weight: bold;
+  box-shadow: 0 .8cqw 0 var(--orange-fonce);
+}
+.bouton:active { transform: translateY(.5cqw); box-shadow: 0 .3cqw 0 var(--orange-fonce); }
+.niveaux { display: flex; gap: 1cqw; justify-content: center; margin: 1cqw 0; }
+.niveaux button {
+  padding: .7cqw 1.1cqw;
+  min-height: 44px;
+  border-radius: 1.6cqw;
+  background: #dcf3d0;
+  font-size: 1.6cqw;
+  font-weight: bold;
+  border: .4cqw solid transparent;
+}
+.niveaux button b { display: block; font-size: 2.6cqw; }
+.niveaux button[aria-pressed="true"] { background: var(--jaune); border-color: var(--encre); }
+.grand { font-size: 6cqw; line-height: 1.1; margin: .6cqw 0; }
+
+#tourne {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: var(--jaune);
+  padding: 10px;
+  text-align: center;
+  font-weight: bold;
+}
+@media (orientation: portrait) and (max-width: 700px) { #tourne { display: block; } }
+</style>
+</head>
+<body>
+
+<div id="jeu">
+  <canvas id="toile" aria-label="Zone de jeu : une chenille dans un jardin et des fruits qui portent des lettres"></canvas>
+
+  <div id="bandeau" hidden>
+    <span class="pastille niveau">Niveau <span id="aff-niveau">1</span></span>
+    <span class="pastille" id="aff-manche" aria-label="Progression dans le niveau"></span>
+    <span class="espace"></span>
+    <button id="consigne" type="button" aria-live="polite" title="Clique pour écouter la consigne"></button>
+    <span class="espace"></span>
+    <button class="rond" id="btn-pause" type="button" aria-label="Pause">⏸</button>
+    <button class="rond" id="btn-son" type="button" aria-label="Couper le son">🔊</button>
+    <button class="rond" id="btn-plein" type="button" aria-label="Plein écran">⛶</button>
+    <button class="rond" id="btn-accueil" type="button" aria-label="Retour à l'accueil">🏠</button>
+  </div>
+
+  <!-- Pavé de flèches pour les écrans tactiles -->
+  <div id="pave" hidden>
+    <button id="pave-haut" type="button" aria-label="Aller en haut">▲</button>
+    <button id="pave-gauche" type="button" aria-label="Aller à gauche">◀</button>
+    <button id="pave-bas" type="button" aria-label="Aller en bas">▼</button>
+    <button id="pave-droite" type="button" aria-label="Aller à droite">▶</button>
+  </div>
+
+  <!-- Accueil -->
+  <div id="ecran-accueil" class="voile">
+    <div class="panneau">
+      <h1>La Chenille <span>Gourmande</span></h1>
+      <p>Aide Lili à manger les lettres <b>dans le bon ordre</b> !</p>
+      <div class="niveaux" id="choix-niveau" role="group" aria-label="Niveau de départ"></div>
+      <button class="bouton" id="btn-jouer" type="button">▶ Jouer</button>
+      <p class="aide">🖱️ Touche le jardin : Lili tourne vers le côté touché. Tu peux aussi glisser le doigt.<br>⌨️ Clavier : flèches ← ↑ ↓ → pour diriger Lili, Espace pour faire une pause.</p>
+    </div>
+  </div>
+
+  <!-- Victoire -->
+  <div id="ecran-gagne" class="voile" hidden>
+    <div class="panneau">
+      <div class="grand" id="fin-etoiles" aria-label="Étoiles gagnées"></div>
+      <h1>Bravo, <span>champion des lettres !</span></h1>
+      <p>🍎 <b id="fin-lettres">0</b> lettres mangées · <b id="fin-erreurs">0</b> <span id="fin-erreurs-nom">erreurs</span></p>
+      <p id="fin-message"></p>
+      <button class="bouton" id="btn-rejouer" type="button">🔁 Rejouer</button>
+    </div>
+  </div>
+</div>
+
+<div id="tourne">📱 Tourne ton téléphone pour mieux jouer !</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   SOMMAIRE
+     1. Réglages et niveaux
+     2. État du jeu
+     3. Création des manches (suites de lettres, mots) et des pièges
+     4. Déroulement : manche, lettres du jardin, « Miam ! », « Beurk ! »
+     5. Mise à jour du monde (à chaque image)
+     6. Dessin (jardin, fruits-lettres, Lili, effets)
+     7. Sons et voix
+     8. Commandes et écrans
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. RÉGLAGES ET NIVEAUX
+   --------------------------------------------------------------------- */
+const L = 960, H = 540;              // taille « logique » de la scène
+const COLONNES = 12, LIGNES = 6;     // le quadrillage du jardin
+const CASE = 72;                     // côté d'une case
+const GX = 48, GY = 98;              // coin haut-gauche du quadrillage (sous le bandeau)
+const LARGEUR_JARDIN = COLONNES * CASE, HAUTEUR_JARDIN = LIGNES * CASE;
+const NB_PIEGES = 3;
+const ARRET_BEURK = 1;               // secondes d'arrêt après une lettre-piège
+const POLICE = '"Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", sans-serif';
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** Les mots à épeler : sans accent, sans lettre doublée qui se suit, 4 à 6 lettres. */
+const MOTS = [
+  { mot: 'CHAT', image: '🐱' }, { mot: 'LUNE', image: '🌙' }, { mot: 'MOTO', image: '🏍️' },
+  { mot: 'LION', image: '🦁' }, { mot: 'KIWI', image: '🥝' }, { mot: 'LAPIN', image: '🐰' },
+  { mot: 'ROBOT', image: '🤖' }, { mot: 'FLEUR', image: '🌸' }, { mot: 'LIVRE', image: '📖' },
+  { mot: 'VACHE', image: '🐮' }, { mot: 'TIGRE', image: '🐯' }, { mot: 'SOURIS', image: '🐭' },
+  { mot: 'CANARD', image: '🦆' }, { mot: 'BANANE', image: '🍌' }, { mot: 'TOMATE', image: '🍅' },
+];
+
+/** Les niveaux. « pas » = durée d'une case (s) ; « modele » = ce que montre le bandeau :
+    'tout' (toutes les lettres), 'premiere' (la première, puis des « ? »), 'rien' (cases vides). */
+const NIVEAUX = [
+  null,
+  { type: 'alphabet', court: 'A, B, C…',   titre: 'L\'alphabet depuis A',    manches: 1, longueur: 8, depuisA: true, modele: 'tout', pas: 0.42 },
+  { type: 'alphabet', court: 'La suite',   titre: 'La suite de l\'alphabet', manches: 2, longueur: 6, modele: 'premiere', pas: 0.39 },
+  { type: 'alphabet', court: 'Minuscules', titre: 'En minuscules',           manches: 2, longueur: 6, modele: 'premiere', minuscules: true, pas: 0.36 },
+  { type: 'mot',      court: 'Mots',       titre: 'Épelle le mot',           manches: 3, mini: 4, maxi: 6, modele: 'tout', pas: 0.33 },
+  { type: 'mot',      court: 'De mémoire', titre: 'Épelle de mémoire',       manches: 3, mini: 4, maxi: 5, modele: 'rien', pas: 0.30 },
+];
+const NB_NIVEAUX = NIVEAUX.length - 1;
+const COULEURS_FRUITS = ['#e5484d', '#ef8a17', '#8a5cd6', '#3f7fd9', '#d6408f'];
+
+const alea = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const hasard = (min, max) => min + Math.random() * (max - min);
+const borner = (v, min, max) => Math.max(min, Math.min(max, v));
+const choisir = (t) => t[alea(0, t.length - 1)];
+function melanger(tableau) {
+  const copie = tableau.slice();
+  for (let i = copie.length - 1; i > 0; i--) { const j = alea(0, i); [copie[i], copie[j]] = [copie[j], copie[i]]; }
+  return copie;
+}
+
+/* ---------------------------------------------------------------------
+   2. ÉTAT DU JEU
+   --------------------------------------------------------------------- */
+const jeu = {
+  etat: 'accueil',        // 'accueil' | 'niveau' (annonce) | 'jeu' | 'gagne'
+  phase: 'chasse',        // dans une manche : 'chasse' (il reste des lettres) | 'bravo'
+  pause: false,
+  niveau: 1,
+  niveauDepart: 1,
+  numeroManche: 0,        // 1, 2, 3… dans le niveau
+  manche: null,           // { lettres, modele, image, mot, parole, cle }
+  fait: 0,                // nombre de lettres de la manche déjà mangées
+  lettres: [],            // les 4 fruits-lettres du jardin : { c, l, lettre, bonne, couleur, age, phase }
+  recents: [],            // dernières manches (pour ne pas les répéter)
+  mangees: 0,             // total des bonnes lettres mangées
+  erreurs: 0,
+  pave: false,            // le pavé de flèches tactile est-il affiché ?
+  casesPave: [],          // cases du jardin cachées par le pavé (on n'y pose pas de lettre)
+  attente: 0, apres: null,
+  temps: 0,
+};
+
+/** Lili la chenille. segments[0] est la tête ; chaque segment va de (pc, pl) vers (c, l). */
+const lili = {
+  segments: [],
+  dir: { dc: 1, dl: 0 },          // direction du déplacement en cours
+  prochaine: { dc: 1, dl: 0 },    // direction demandée par le joueur (prise à la prochaine case)
+  t: 0,                           // avancement entre deux cases (0 à 1)
+  arret: 0,                       // secondes d'arrêt restantes (« Beurk ! »)
+  humeur: 'normal', humeurT: 0,   // 'normal' | 'content' | 'grimace'
+};
+
+const particules = [];
+const textes = [];
+
+/* ---------------------------------------------------------------------
+   3. CRÉATION DES MANCHES ET DES PIÈGES
+   --------------------------------------------------------------------- */
+/** Fabrique une manche pour le niveau : la liste des lettres à manger dans l'ordre. */
+function creerManche(niveau) {
+  const regle = NIVEAUX[niveau];
+  let manche;
+  for (let essai = 0; essai < 60; essai++) {
+    if (regle.type === 'alphabet') {
+      const debut = regle.depuisA ? 0 : alea(1, ALPHABET.length - regle.longueur);
+      let suite = ALPHABET.slice(debut, debut + regle.longueur);
+      if (regle.minuscules) suite = suite.toLowerCase();
+      manche = {
+        lettres: suite.split(''), image: null, mot: null, cle: suite,
+        parole: regle.depuisA
+          ? 'Mange les lettres dans l\'ordre de l\'alphabet : ' + suite.split('').join(', ') + '.'
+          : 'Continue l\'alphabet à partir de la lettre ' + suite[0] + '.',
+      };
+    } else {
+      const choix = choisir(MOTS.filter((m) => m.mot.length >= regle.mini && m.mot.length <= regle.maxi));
+      manche = {
+        lettres: choix.mot.split(''), image: choix.image, mot: choix.mot, cle: choix.mot,
+        parole: 'Épelle le mot : ' + choix.mot.toLowerCase() + '.',
+      };
+    }
+    if (!jeu.recents.includes(manche.cle)) break;
+  }
+  manche.modele = regle.modele;
+  manche.type = regle.type;
+  jeu.recents.push(manche.cle);
+  if (jeu.recents.length > 4) jeu.recents.shift();
+  return manche;
+}
+
+/** Trois lettres-pièges, toutes différentes, jamais la lettre attendue. */
+function choisirPieges(manche, rang) {
+  const bonne = manche.lettres[rang];
+  const minuscule = bonne !== bonne.toUpperCase();
+  const pieges = [];
+  if (manche.type === 'alphabet') {
+    // des lettres proches dans l'alphabet (à 1, 2 ou 3 rangs)
+    const position = ALPHABET.indexOf(bonne.toUpperCase());
+    const proches = [];
+    for (let ecart = -3; ecart <= 3; ecart++) {
+      const lettre = ALPHABET[position + ecart];
+      if (ecart !== 0 && lettre) proches.push(lettre);
+    }
+    pieges.push(...melanger(proches).slice(0, NB_PIEGES));
+  } else {
+    // jusqu'à deux autres lettres du mot (l'ordre compte !), puis des lettres au hasard
+    const autres = melanger([...new Set(manche.lettres)].filter((x) => x !== bonne));
+    pieges.push(...autres.slice(0, 2));
+    while (pieges.length < NB_PIEGES) {
+      const lettre = choisir(ALPHABET.split(''));
+      if (lettre !== bonne && !pieges.includes(lettre)) pieges.push(lettre);
+    }
+  }
+  return pieges.map((x) => (minuscule ? x.toLowerCase() : x));
+}
+
+/** Ce qu'affiche la case n° i du bandeau. */
+function texteCase(i) {
+  const m = jeu.manche;
+  if (i < jeu.fait || m.modele === 'tout') return m.lettres[i];
+  if (m.modele === 'premiere') return i === 0 ? m.lettres[0] : '?';
+  return '';
+}
+
+/* ---------------------------------------------------------------------
+   4. DÉROULEMENT DU JEU
+   --------------------------------------------------------------------- */
+const $ = (s) => document.querySelector(s);
+
+function demarrer(niveau) {
+  jeu.niveau = niveau;
+  jeu.mangees = 0;
+  jeu.erreurs = 0;
+  jeu.recents = [];
+  jeu.pause = false;
+  montrerEcran(null);
+  annoncerNiveau();
+}
+
+function attendre(secondes, action) { jeu.attente = secondes; jeu.apres = action; }
+
+/** Affiche « Niveau 2 ! » deux secondes, puis lance la première manche. */
+function annoncerNiveau() {
+  jeu.etat = 'niveau';
+  jeu.manche = null;
+  jeu.numeroManche = 0;
+  jeu.lettres = [];
+  jeu.fait = 0;
+  placerLili();
+  majConsigne();
+  majBandeau();
+  sonNiveau();
+  attendre(2, () => { jeu.etat = 'jeu'; nouvelleManche(); });
+}
+
+/** Lili repart du milieu du jardin, toute petite (une tête et un anneau). */
+function placerLili() {
+  lili.segments = [
+    { c: 3, l: 3, pc: 3, pl: 3, lettre: '' },
+    { c: 2, l: 3, pc: 2, pl: 3, lettre: '' },
+  ];
+  lili.dir = { dc: 1, dl: 0 };
+  lili.prochaine = { dc: 1, dl: 0 };
+  lili.t = 0; lili.arret = 0;
+  lili.humeur = 'normal'; lili.humeurT = 0;
+}
+
+/** Nouvelle manche : une suite ou un mot ; Lili redevient petite et garde sa place. */
+function nouvelleManche() {
+  jeu.numeroManche++;
+  jeu.manche = creerManche(jeu.niveau);
+  jeu.fait = 0;
+  jeu.phase = 'chasse';
+  lili.segments.length = 2;                     // les anneaux-lettres de la manche d'avant s'en vont
+  renouvelerLettres();
+  majConsigne(true);
+  majBandeau();
+  if (jeu.manche.type === 'mot') lireConsigne();
+}
+
+/** Durée d'une case pour le niveau en cours. */
+function dureeCase() { return NIVEAUX[jeu.niveau].pas; }
+
+const cle = (c, l) => c + ',' + l;
+const tourC = (c) => (c % COLONNES + COLONNES) % COLONNES;      // les bords se rejoignent
+const tourL = (l) => (l % LIGNES + LIGNES) % LIGNES;
+
+/** Cases où l'on ne pose pas de lettre : Lili, les deux cases devant sa tête,
+    les autres lettres et les cases cachées par le pavé de flèches. */
+function casesInterdites() {
+  const interdites = new Set();
+  for (const s of lili.segments) { interdites.add(cle(s.c, s.l)); interdites.add(cle(s.pc, s.pl)); }
+  const tete = lili.segments[0];
+  for (const d of [lili.dir, lili.prochaine]) {
+    for (let pas = 1; pas <= 2; pas++) interdites.add(cle(tourC(tete.c + d.dc * pas), tourL(tete.l + d.dl * pas)));
+  }
+  for (const o of jeu.lettres) interdites.add(cle(o.c, o.l));
+  if (jeu.pave) for (const k of jeu.casesPave) interdites.add(k);
+  return interdites;
+}
+
+/** Pose un fruit-lettre sur une case libre tirée au hasard. */
+function poserLettre(lettre, bonne) {
+  const interdites = casesInterdites();
+  const libres = [];
+  for (let c = 0; c < COLONNES; c++) for (let l = 0; l < LIGNES; l++) if (!interdites.has(cle(c, l))) libres.push({ c, l });
+  const place = choisir(libres);
+  const objet = { c: place.c, l: place.l, lettre, bonne, couleur: choisir(COULEURS_FRUITS), age: 0, phase: Math.random() * 6 };
+  jeu.lettres.push(objet);
+  return objet;
+}
+
+/** Remplace les 4 lettres du jardin : la bonne lettre suivante et 3 pièges. */
+function renouvelerLettres() {
+  jeu.lettres = [];
+  poserLettre(jeu.manche.lettres[jeu.fait], true);
+  for (const piege of choisirPieges(jeu.manche, jeu.fait)) poserLettre(piege, false);
+}
+
+/** Le joueur demande une direction (prise en compte à la prochaine case). */
+function diriger(dc, dl) {
+  if (jeu.etat !== 'jeu' || jeu.pause) return;
+  if (lili.prochaine.dc !== dc || lili.prochaine.dl !== dl) sonTourne();
+  lili.prochaine = { dc, dl };
+}
+
+/** Lili quitte sa case : chaque anneau prend la place de celui de devant. */
+function partir() {
+  lili.dir = lili.prochaine;
+  const s = lili.segments;
+  for (let i = s.length - 1; i >= 1; i--) {
+    s[i].pc = s[i].c; s[i].pl = s[i].l;
+    s[i].c = s[i - 1].c; s[i].l = s[i - 1].l;
+  }
+  s[0].pc = s[0].c; s[0].pl = s[0].l;
+  s[0].c = tourC(s[0].c + lili.dir.dc);
+  s[0].l = tourL(s[0].l + lili.dir.dl);
+}
+
+/** Lili arrive sur sa nouvelle case : y a-t-il une lettre à manger ? */
+function arriver() {
+  for (const s of lili.segments) { s.pc = s.c; s.pl = s.l; }
+  if (jeu.phase !== 'chasse') return;
+  const tete = lili.segments[0];
+  const objet = jeu.lettres.find((o) => o.c === tete.c && o.l === tete.l);
+  if (!objet) return;
+  if (objet.bonne) mangerBonne(objet);
+  else mangerPiege(objet);
+}
+
+/** « Miam ! » : Lili grandit d'un anneau qui porte la lettre. */
+function mangerBonne(objet) {
+  const queue = lili.segments[lili.segments.length - 1];
+  lili.segments.push({ c: queue.c, l: queue.l, pc: queue.c, pl: queue.l, lettre: objet.lettre });
+  jeu.fait++;
+  jeu.mangees++;
+  lili.humeur = 'content'; lili.humeurT = 0.9;
+  const x = centreX(objet.c), y = centreY(objet.l);
+  eclater(x, y, objet.couleur, true);
+  textes.push({ x, y: Math.max(y - 44, GY + 26), texte: 'Miam !', vie: 1, couleur: '#fff4a8', taille: 34 });
+  sonMiam();
+  majConsigne();
+  if (jeu.fait >= jeu.manche.lettres.length) return finManche();
+  renouvelerLettres();
+}
+
+/** « Beurk ! » : Lili fait la grimace et s'arrête une seconde ; le piège va ailleurs. */
+function mangerPiege(objet) {
+  jeu.erreurs++;
+  lili.arret = ARRET_BEURK;
+  lili.humeur = 'grimace'; lili.humeurT = ARRET_BEURK + 0.3;
+  const x = centreX(objet.c), y = centreY(objet.l);
+  eclater(x, y, '#9bb08f', false);
+  textes.push({ x: borner(x, GX + 90, GX + LARGEUR_JARDIN - 90), y: Math.max(y - 50, GY + 30), texte: 'Beurk !', vie: 1.2, couleur: '#d8ff8a', taille: 40 });
+  sonBeurk();
+  jeu.lettres.splice(jeu.lettres.indexOf(objet), 1);
+  poserLettre(objet.lettre, false);              // la même lettre-piège, sur une autre case
+}
+
+/** Toutes les lettres de la manche sont mangées. */
+function finManche() {
+  jeu.phase = 'bravo';
+  jeu.lettres = [];
+  lili.humeur = 'content'; lili.humeurT = 1.8;
+  for (let i = 0; i < 3; i++) eclater(hasard(GX + 150, GX + LARGEUR_JARDIN - 150), hasard(GY + 110, GY + 300), choisir(COULEURS_FRUITS), true);
+  textes.push({ x: L / 2, y: GY + 150, texte: jeu.manche.mot ? `Bravo ! ${jeu.manche.mot}` : 'Bravo !', vie: 1.7, couleur: '#ffe27a', taille: 64 });
+  sonBravo();
+  attendre(1.8, () => {
+    if (jeu.numeroManche >= NIVEAUX[jeu.niveau].manches) {
+      if (jeu.niveau >= NB_NIVEAUX) return victoire();
+      jeu.niveau++;
+      return annoncerNiveau();
+    }
+    nouvelleManche();
+  });
+}
+
+/** Nombre d'étoiles de fin (1 à 3) selon les erreurs. */
+function nombreEtoiles(erreurs) { return erreurs <= 2 ? 3 : erreurs <= 7 ? 2 : 1; }
+
+function victoire() {
+  jeu.etat = 'gagne';
+  jeu.lettres = [];
+  jeu.manche = null;
+  majConsigne();
+  majBandeau();
+  const etoiles = nombreEtoiles(jeu.erreurs);
+  $('#fin-etoiles').innerHTML = [1, 2, 3].map((n) => `<span class="${n <= etoiles ? '' : 'vide'}">⭐</span>`).join('');
+  $('#fin-lettres').textContent = jeu.mangees;
+  $('#fin-erreurs').textContent = jeu.erreurs;
+  $('#fin-erreurs-nom').textContent = jeu.erreurs > 1 ? 'erreurs' : 'erreur';
+  $('#fin-message').textContent = jeu.erreurs === 0
+    ? 'Aucune erreur : Lili n\'a jamais aussi bien mangé !'
+    : 'Lili s\'est régalée : tu connais de mieux en mieux tes lettres !';
+  sonNiveau();
+  montrerEcran('#ecran-gagne');
+}
+
+function eclater(x, y, couleur, joyeux) {
+  for (let i = 0; i < (joyeux ? 26 : 12); i++) {
+    const angle = Math.random() * Math.PI * 2, vitesse = hasard(50, joyeux ? 300 : 140);
+    particules.push({
+      x, y, vx: Math.cos(angle) * vitesse, vy: Math.sin(angle) * vitesse,
+      vie: hasard(0.4, 0.9), taille: hasard(3, joyeux ? 8 : 6),
+      couleur: joyeux ? choisir([couleur, '#ffe27a', '#ffffff']) : couleur, etoile: joyeux && i % 3 === 0,
+    });
+  }
+}
+
+/* ---------------------------------------------------------------------
+   5. MISE À JOUR DU MONDE (dt en secondes)
+   --------------------------------------------------------------------- */
+function avancer(dt) {
+  if (jeu.pause) return;                         // en pause, tout est figé
+  jeu.temps += dt;
+
+  if (jeu.apres && (jeu.attente -= dt) <= 0) {
+    const action = jeu.apres;
+    jeu.apres = null;
+    action();
+  }
+
+  if (jeu.etat === 'jeu') avancerLili(dt);
+  if (lili.humeurT > 0 && (lili.humeurT -= dt) <= 0) lili.humeur = 'normal';
+  for (const o of jeu.lettres) o.age += dt;
+
+  // ----- Coccinelles : elles font des allers-retours sur les bords -----
+  for (const b of coccinelles) {
+    b.pos += b.sens * b.vitesse * dt;
+    if (b.pos > b.max) { b.pos = b.max; b.sens = -1; }
+    if (b.pos < b.min) { b.pos = b.min; b.sens = 1; }
+  }
+
+  // ----- Effets -----
+  for (let i = particules.length - 1; i >= 0; i--) {
+    const p = particules[i];
+    p.vie -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.vie <= 0) particules.splice(i, 1);
+  }
+  for (let i = textes.length - 1; i >= 0; i--) {
+    textes[i].vie -= dt; textes[i].y -= 22 * dt;
+    if (textes[i].vie <= 0) textes.splice(i, 1);
+  }
+}
+
+/** Lili avance toute seule, case par case. */
+function avancerLili(dt) {
+  if (lili.arret > 0) {                          // arrêt « Beurk ! »
+    lili.arret -= dt;
+    if (lili.arret > 0) return;
+    lili.arret = 0;
+    lili.t = 0;
+    partir();
+    return;
+  }
+  lili.t += dt / dureeCase();
+  if (lili.t >= 1) {
+    arriver();
+    if (lili.arret > 0 || jeu.etat !== 'jeu') { lili.t = 0; return; }
+    lili.t -= 1;
+    partir();
+  }
+}
+
+/* ---------------------------------------------------------------------
+   6. DESSIN
+   --------------------------------------------------------------------- */
+const toile = $('#toile');
+const ctx = toile.getContext('2d');
+let echelle = 1;
+
+function ajusterToile() {
+  const cadre = toile.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  toile.width = Math.max(320, Math.round(cadre.width * ratio));
+  toile.height = Math.round(toile.width * H / L);
+  echelle = toile.width / L;
+  calculerCasesPave();
+}
+
+const centreX = (c) => GX + (c + 0.5) * CASE;
+const centreY = (l) => GY + (l + 0.5) * CASE;
+
+/** Position (en pixels) de l'anneau n° i, en plein déplacement entre deux cases. */
+function positionSegment(i) {
+  const s = lili.segments[i], t = borner(lili.t, 0, 1);
+  let dc = s.c - s.pc, dl = s.l - s.pl;
+  if (dc > 1) dc = -1; else if (dc < -1) dc = 1;      // passage d'un bord à l'autre
+  if (dl > 1) dl = -1; else if (dl < -1) dl = 1;
+  return { x: centreX(s.pc + dc * t), y: centreY(s.pl + dl * t) };
+}
+
+function ellipse(x, y, rx, ry, couleur, rotation = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+  ctx.fillStyle = couleur;
+  ctx.fill();
+}
+
+function rectangleArrondi(x, y, l, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + l, y, x + l, y + h, r);
+  ctx.arcTo(x + l, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + l, y, r);
+  ctx.closePath();
+}
+
+function etoile(x, y, rayon, couleur, rotation = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rotation); ctx.fillStyle = couleur; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? rayon * 0.45 : rayon; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  ctx.fill(); ctx.restore();
+}
+
+/* ----- Le décor : fleurs fixes, coccinelles, papillons ----- */
+const COULEURS_FLEURS = ['#ff7eb6', '#ffffff', '#ffd54a', '#b69cff', '#ff8a5c'];
+const fleurs = [];
+for (let i = 0; i < 9; i++) {                    // bordures gauche et droite
+  fleurs.push({ x: 13 + (i % 2) * 20, y: 128 + i * 47, taille: 7 + (i % 3), couleur: COULEURS_FLEURS[i % 5], phase: i });
+  fleurs.push({ x: 927 + ((i + 1) % 2) * 20, y: 112 + i * 47, taille: 7 + ((i + 1) % 3), couleur: COULEURS_FLEURS[(i + 2) % 5], phase: i * 2 });
+}
+for (let i = 0; i < 14; i++) {                   // bande du haut, derrière le bandeau
+  fleurs.push({ x: 95 + i * 62, y: 22 + (i * 37) % 58, taille: 6 + (i % 3), couleur: COULEURS_FLEURS[(i + 1) % 5], phase: i * 3 });
+}
+const coccinelles = [
+  { vertical: true,  fixe: 24,  pos: 300, min: 112, max: 520, sens: 1,  vitesse: 16 },
+  { vertical: true,  fixe: 936, pos: 240, min: 112, max: 520, sens: -1, vitesse: 13 },
+  { vertical: false, fixe: 84,  pos: 520, min: 70,  max: 890, sens: 1,  vitesse: 19 },
+];
+const papillons = [
+  { couleur: '#ff9ad1', a: 0.13, b: 0.21, p: 0, q: 1 },
+  { couleur: '#9ad8ff', a: 0.17, b: 0.11, p: 2, q: 4 },
+  { couleur: '#ffe27a', a: 0.09, b: 0.16, p: 4, q: 2 },
+];
+
+function dessinerJardin(t) {
+  // l'herbe autour du jardin
+  ctx.fillStyle = '#4f9f3f';
+  ctx.fillRect(0, 0, L, H);
+  ctx.fillStyle = '#458f38';
+  for (let i = 0; i < 60; i++) {                 // petites touffes plus sombres
+    const x = (i * 163.7) % L, y = (i * 97.3) % H;
+    ctx.fillRect(x, y, 3, 8); ctx.fillRect(x + 5, y + 2, 3, 7);
+  }
+
+  // le soleil, dans le coin, et sa lumière
+  const lumiere = ctx.createRadialGradient(0, 60, 10, 0, 60, 420);
+  lumiere.addColorStop(0, 'rgba(255,240,150,.45)'); lumiere.addColorStop(1, 'rgba(255,240,150,0)');
+  ctx.fillStyle = lumiere; ctx.fillRect(0, 0, 440, 480);
+  ctx.save(); ctx.translate(26, 78); ctx.rotate(t * 0.3);
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(21 + Math.sin(t * 3 + i) * 1.5, 0); ctx.stroke(); }
+  ctx.restore();
+  ellipse(26, 78, 12, 12, '#ffe066');
+  ellipse(22, 76, 1.6, 2, '#b8860b'); ellipse(30, 76, 1.6, 2, '#b8860b');
+  ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(26, 79, 5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+  // le quadrillage : un damier léger à deux tons
+  rectangleArrondi(GX - 6, GY - 6, LARGEUR_JARDIN + 12, HAUTEUR_JARDIN + 12, 14);
+  ctx.fillStyle = '#3c7f31'; ctx.fill();
+  for (let c = 0; c < COLONNES; c++) {
+    for (let l = 0; l < LIGNES; l++) {
+      ctx.fillStyle = (c + l) % 2 ? '#a5dc7c' : '#98d26e';
+      ctx.fillRect(GX + c * CASE, GY + l * CASE, CASE, CASE);
+    }
+  }
+  // petites pâquerettes aux coins de quelques cases
+  for (let i = 0; i < 9; i++) {
+    const x = GX + ((i * 5 + 2) % 11 + 1) * CASE, y = GY + ((i * 3 + 1) % 5 + 1) * CASE;
+    ctx.globalAlpha = 0.75;
+    for (let k = 0; k < 5; k++) ellipse(x + Math.cos(k * 1.257) * 3.4, y + Math.sin(k * 1.257) * 3.4, 2.4, 2.4, '#ffffff');
+    ellipse(x, y, 2, 2, '#ffd54a');
+    ctx.globalAlpha = 1;
+  }
+
+  // les fleurs des bordures
+  for (const f of fleurs) {
+    const penche = Math.sin(t * 1.5 + f.phase) * 0.15;
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(penche);
+    for (let k = 0; k < 6; k++) ellipse(Math.cos(k * 1.047) * f.taille * 0.75, Math.sin(k * 1.047) * f.taille * 0.75, f.taille * 0.55, f.taille * 0.55, f.couleur);
+    ellipse(0, 0, f.taille * 0.45, f.taille * 0.45, f.couleur === '#ffd54a' ? '#ff8a5c' : '#ffd54a');
+    ctx.restore();
+  }
+
+  // les coccinelles
+  for (const b of coccinelles) {
+    const x = b.vertical ? b.fixe : b.pos, y = b.vertical ? b.pos : b.fixe;
+    const angle = b.vertical ? (b.sens > 0 ? Math.PI / 2 : -Math.PI / 2) : (b.sens > 0 ? 0 : Math.PI);
+    ctx.save(); ctx.translate(x, y + Math.sin(t * 9 + b.fixe) * 0.6); ctx.rotate(angle);
+    ellipse(8, 0, 4.5, 4.5, '#2a2a2a');                                   // tête
+    ellipse(0, 0, 9, 7.5, '#e53935');                                     // dos rouge
+    ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(7, 0); ctx.stroke();
+    for (const [px, py] of [[-3, -3.5], [3, -3.5], [-3, 3.5], [3, 3.5]]) ellipse(px, py, 1.6, 1.6, '#2a2a2a');
+    ctx.restore();
+  }
+}
+
+/* ----- Les fruits qui portent les lettres ----- */
+function dessinerLettres(t) {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const o of jeu.lettres) {
+    const x = centreX(o.c), y = centreY(o.l) + Math.sin(t * 2.4 + o.phase) * 1.5;
+    const taille = o.age < 0.25 ? 0.4 + 0.6 * o.age / 0.25 : 1;          // le fruit grossit en apparaissant
+    ctx.save(); ctx.translate(x, y); ctx.scale(taille, taille);
+    ellipse(0, 27, 22, 5, 'rgba(0,0,0,.16)');                             // ombre
+    const corps = ctx.createRadialGradient(-10, -12, 3, 0, 0, 31);
+    corps.addColorStop(0, '#ffffff'); corps.addColorStop(0.28, o.couleur); corps.addColorStop(1, o.couleur);
+    ellipse(0, 1, 29, 27, corps);
+    ctx.beginPath(); ctx.ellipse(0, 1, 29, 27, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';      // la queue et la feuille
+    ctx.beginPath(); ctx.moveTo(0, -24); ctx.quadraticCurveTo(1, -30, 5, -33); ctx.stroke();
+    ellipse(13, -29, 9, 4.5, '#2f8f4e', -0.5);
+    // la lettre, bien grosse
+    ctx.font = `bold 42px ${POLICE}`;
+    ctx.lineWidth = 7; ctx.strokeStyle = '#1b3a1f';
+    ctx.strokeText(o.lettre, 0, 3);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(o.lettre, 0, 3);
+    ctx.restore();
+  }
+}
+
+/* ----- Lili la chenille ----- */
+function dessinerLili(t) {
+  const s = lili.segments;
+  if (!s.length || jeu.etat === 'accueil') return;
+  const pos = s.map((_, i) => positionSegment(i));
+  ctx.save();
+  ctx.beginPath(); ctx.rect(GX, GY, LARGEUR_JARDIN, HAUTEUR_JARDIN); ctx.clip();
+  // on la dessine aussi décalée d'un jardin entier : ainsi elle sort d'un bord et rentre par l'autre
+  for (const ox of [-LARGEUR_JARDIN, 0, LARGEUR_JARDIN]) {
+    for (const oy of [-HAUTEUR_JARDIN, 0, HAUTEUR_JARDIN]) {
+      const visible = pos.some((p) => p.x + ox > GX - CASE && p.x + ox < GX + LARGEUR_JARDIN + CASE && p.y + oy > GY - CASE && p.y + oy < GY + HAUTEUR_JARDIN + CASE);
+      if (!visible) continue;
+      ctx.save(); ctx.translate(ox, oy); dessinerCorpsLili(pos, t); ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+function dessinerCorpsLili(pos, t) {
+  const s = lili.segments;
+  const malade = lili.humeur === 'grimace';
+  // les liens entre les anneaux
+  ctx.strokeStyle = malade ? '#7d9a3a' : '#3f9a2c'; ctx.lineWidth = 26; ctx.lineCap = 'round';
+  for (let i = 0; i < pos.length - 1; i++) {
+    let dx = pos[i + 1].x - pos[i].x, dy = pos[i + 1].y - pos[i].y;
+    if (dx > LARGEUR_JARDIN / 2) dx -= LARGEUR_JARDIN; else if (dx < -LARGEUR_JARDIN / 2) dx += LARGEUR_JARDIN;
+    if (dy > HAUTEUR_JARDIN / 2) dy -= HAUTEUR_JARDIN; else if (dy < -HAUTEUR_JARDIN / 2) dy += HAUTEUR_JARDIN;
+    ctx.beginPath(); ctx.moveTo(pos[i].x, pos[i].y); ctx.lineTo(pos[i].x + dx, pos[i].y + dy); ctx.stroke();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // les anneaux, de la queue vers la tête
+  for (let i = pos.length - 1; i >= 1; i--) {
+    const p = pos[i], rayon = 27 + Math.sin(t * 8 - i * 0.9) * 1.2;
+    ellipse(p.x, p.y + 3, rayon, rayon, 'rgba(0,0,0,.13)');
+    ellipse(p.x, p.y, rayon, rayon, malade ? '#7d9a3a' : '#3f9a2c');
+    ellipse(p.x, p.y, rayon - 4, rayon - 4, s[i].lettre ? (malade ? '#dfe8a6' : '#d9f7a3') : (malade ? '#a9c25a' : '#6fce45'));
+    if (s[i].lettre) {
+      ctx.font = `bold 34px ${POLICE}`;
+      ctx.fillStyle = '#1b3a1f';
+      ctx.fillText(s[i].lettre, p.x, p.y + 2);
+    }
+  }
+  // la tête
+  const p = pos[0], d = lili.dir;
+  const saut = lili.humeur === 'content' ? Math.abs(Math.sin(t * 14)) * 3 : 0;
+  const secousse = malade ? Math.sin(t * 50) * 2.5 : 0;
+  ctx.save(); ctx.translate(p.x + secousse, p.y - saut);
+  ellipse(0, 4, 31, 31, 'rgba(0,0,0,.14)');
+  // antennes
+  ctx.strokeStyle = '#2c7a1f'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+  for (const cote of [-1, 1]) {
+    const bout = Math.sin(t * 5 + cote) * 2;
+    ctx.beginPath(); ctx.moveTo(cote * 11, -25); ctx.quadraticCurveTo(cote * 15, -36, cote * 19 + bout, -39); ctx.stroke();
+    ellipse(cote * 19 + bout, -40, 4.5, 4.5, '#ff7eb6');
+  }
+  ellipse(0, 0, 31, 31, malade ? '#6f8f2f' : '#2f8f24');
+  ellipse(0, 0, 28, 28, malade ? '#b5cc4f' : '#62cf3e');
+  ellipse(-17, 9, 5.5, 3.5, 'rgba(255,120,150,.55)'); ellipse(17, 9, 5.5, 3.5, 'rgba(255,120,150,.55)');   // joues
+  // yeux (ils regardent dans la direction du déplacement)
+  ctx.strokeStyle = '#1b3a1f'; ctx.lineWidth = 3;
+  for (const cote of [-1, 1]) {
+    const ox = cote * 10.5;
+    if (malade) {                                // yeux plissés
+      ctx.beginPath(); ctx.moveTo(ox - 5, -9); ctx.lineTo(ox + 4, -4); ctx.moveTo(ox + 4, -4); ctx.lineTo(ox - 5, 0); ctx.stroke();
+    } else if (lili.humeur === 'content') {
+      ctx.beginPath(); ctx.arc(ox, -3, 6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    } else {
+      const ferme = (t % 3.7) < 0.12;
+      ellipse(ox, -5, 8, ferme ? 1 : 9, '#ffffff');
+      if (!ferme) { ellipse(ox + d.dc * 3, -5 + d.dl * 3.5, 4, 4.5, '#1b3a1f'); ellipse(ox + d.dc * 3 + 1.4, -6.5 + d.dl * 3.5, 1.3, 1.3, '#ffffff'); }
+    }
+  }
+  // bouche
+  ctx.strokeStyle = '#1b3a1f'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  if (malade) {
+    ctx.beginPath(); ctx.moveTo(-10, 14); ctx.quadraticCurveTo(-5, 9, 0, 14); ctx.quadraticCurveTo(5, 19, 10, 13); ctx.stroke();
+    ctx.fillStyle = '#ff6f91'; rectangleArrondi(-1, 14, 9, 11, 4); ctx.fill();          // la langue tirée
+  } else if (lili.humeur === 'content') {
+    ctx.fillStyle = '#8c2f39'; ctx.beginPath(); ctx.moveTo(-10, 10); ctx.quadraticCurveTo(0, 26, 10, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-9, 11); ctx.quadraticCurveTo(0, 20, 9, 11); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ----- Les papillons volent au-dessus du jardin ----- */
+function dessinerPapillons(t) {
+  for (const b of papillons) {
+    const x = 480 + 410 * Math.sin(t * b.a + b.p), y = 320 + 185 * Math.sin(t * b.b + b.q) + Math.sin(t * 4 + b.p) * 6;
+    const aile = 0.35 + 0.65 * Math.abs(Math.sin(t * 11 + b.p));
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * b.a * 3 + b.q) * 0.4);
+    ctx.globalAlpha = 0.9;
+    ellipse(-6 * aile, -3, 6.5 * aile, 6, b.couleur); ellipse(6 * aile, -3, 6.5 * aile, 6, b.couleur);
+    ellipse(-4.5 * aile, 4, 4.5 * aile, 4, b.couleur); ellipse(4.5 * aile, 4, 4.5 * aile, 4, b.couleur);
+    ellipse(0, 0, 1.5, 6.5, '#4a3324');
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function dessinerEffets() {
+  for (const p of particules) {
+    ctx.globalAlpha = borner(p.vie * 2, 0, 1);
+    if (p.etoile) etoile(p.x, p.y, p.taille, p.couleur, p.vie * 6);
+    else ellipse(p.x, p.y, p.taille, p.taille, p.couleur);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const m of textes) {
+    ctx.globalAlpha = borner(m.vie * 2, 0, 1);
+    ctx.font = `bold ${m.taille}px ${POLICE}`;
+    ctx.lineWidth = m.taille / 4.5; ctx.strokeStyle = '#1b3a1f';
+    ctx.strokeText(m.texte, m.x, m.y);
+    ctx.fillStyle = m.couleur;
+    ctx.fillText(m.texte, m.x, m.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function grandTexte(texte, y, taille, couleur) {
+  ctx.font = `bold ${taille}px ${POLICE}`;
+  ctx.lineWidth = taille / 6; ctx.strokeStyle = '#1b3a1f'; ctx.strokeText(texte, 0, y);
+  ctx.fillStyle = couleur; ctx.fillText(texte, 0, y);
+}
+
+function dessinerAnnonce() {
+  if (jeu.etat !== 'niveau') return;
+  const apparition = borner((2 - jeu.attente) * 4, 0, 1);
+  const taille = 0.6 + 0.4 * apparition + Math.sin(jeu.temps * 6) * 0.02;
+  ctx.save();
+  ctx.translate(L / 2, 190);
+  ctx.scale(taille, taille);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  grandTexte(`Niveau ${jeu.niveau} !`, 0, 92, '#ffe27a');
+  grandTexte(NIVEAUX[jeu.niveau].titre, 78, 38, '#fff');
+  ctx.restore();
+}
+
+function dessinerPause() {
+  if (!jeu.pause) return;
+  ctx.fillStyle = 'rgba(10,40,16,.45)';
+  ctx.fillRect(0, 0, L, H);
+  ctx.save();
+  ctx.translate(L / 2, 270);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  grandTexte('Pause', 0, 92, '#ffe27a');
+  grandTexte('Appuie sur Espace ou touche le jardin pour continuer', 76, 28, '#fff');
+  ctx.restore();
+}
+
+function dessiner() {
+  const t = jeu.temps;
+  ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+  dessinerJardin(t);
+  dessinerLettres(t);
+  dessinerLili(t);
+  dessinerPapillons(t);
+  dessinerEffets();
+  dessinerAnnonce();
+  dessinerPause();
+}
+
+let dernierInstant = 0;
+function boucle(instant) {
+  const dt = Math.min(0.05, (instant - dernierInstant) / 1000 || 0);
+  dernierInstant = instant;
+  avancer(dt);
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+
+/* ---------------------------------------------------------------------
+   7. SONS ET VOIX (fabriqués par le navigateur, aucun fichier)
+   --------------------------------------------------------------------- */
+let sonActif = true;
+let contexteAudio = null;
+
+function jouerNotes(notes, forme = 'sine') {
+  if (!sonActif) return;
+  try {
+    const Contexte = window.AudioContext || window.webkitAudioContext;
+    if (!Contexte) return;
+    if (!contexteAudio) contexteAudio = new Contexte();
+    if (contexteAudio.state === 'suspended') contexteAudio.resume();
+    const t0 = contexteAudio.currentTime;
+    for (const [frequence, debut, duree, fin] of notes) {
+      const oscillateur = contexteAudio.createOscillator();
+      const volume = contexteAudio.createGain();
+      oscillateur.type = forme;
+      oscillateur.frequency.setValueAtTime(frequence, t0 + debut);
+      if (fin) oscillateur.frequency.exponentialRampToValueAtTime(fin, t0 + debut + duree);
+      volume.gain.setValueAtTime(0.0001, t0 + debut);
+      volume.gain.exponentialRampToValueAtTime(0.15, t0 + debut + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+      oscillateur.connect(volume).connect(contexteAudio.destination);
+      oscillateur.start(t0 + debut);
+      oscillateur.stop(t0 + debut + duree + 0.05);
+    }
+  } catch (erreurAudio) { /* le son est facultatif */ }
+}
+const sonTourne = () => jouerNotes([[520, 0, 0.05, 640]], 'triangle');
+const sonMiam = () => jouerNotes([[660, 0, 0.1], [880, 0.09, 0.1], [1175, 0.18, 0.2]]);
+const sonBeurk = () => jouerNotes([[260, 0, 0.2, 180], [170, 0.2, 0.3, 120]], 'triangle');
+const sonBravo = () => jouerNotes([[784, 0, 0.1], [988, 0.1, 0.1], [1175, 0.2, 0.1], [1568, 0.3, 0.35]]);
+const sonNiveau = () => jouerNotes([[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.4]]);
+
+/** Lit la consigne à voix haute (au niveau 5, c'est elle qui dit le mot). */
+function lireConsigne() {
+  if (!sonActif || !('speechSynthesis' in window) || !jeu.manche) return;
+  try {
+    window.speechSynthesis.cancel();
+    const parole = new SpeechSynthesisUtterance(jeu.manche.parole);
+    parole.lang = 'fr-FR';
+    parole.rate = 0.85;
+    window.speechSynthesis.speak(parole);
+  } catch (erreurVoix) { /* la voix est facultative */ }
+}
+
+/* ---------------------------------------------------------------------
+   8. COMMANDES ET ÉCRANS
+   --------------------------------------------------------------------- */
+/** Dessine dans le bandeau la suite à réaliser : mangées en vert, suivante en orange. */
+function majConsigne(nouvelle) {
+  const bouton = $('#consigne');
+  bouton.hidden = !jeu.manche;
+  bouton.innerHTML = '';
+  if (!jeu.manche) return;
+  bouton.setAttribute('aria-label', jeu.manche.parole);
+  if (jeu.manche.image) {
+    const image = document.createElement('span');
+    image.className = 'image';
+    image.textContent = jeu.manche.image;
+    bouton.appendChild(image);
+  }
+  jeu.manche.lettres.forEach((_, i) => {
+    const tuile = document.createElement('span');
+    tuile.className = 'tuile' + (i < jeu.fait ? ' mangee' : i === jeu.fait ? ' suivante' : '');
+    tuile.textContent = texteCase(i) || ' ';
+    bouton.appendChild(tuile);
+  });
+  if (nouvelle) {
+    bouton.classList.remove('nouveau');
+    void bouton.offsetWidth;
+    bouton.classList.add('nouveau');
+  }
+}
+
+function majBandeau() {
+  const visible = jeu.etat === 'niveau' || jeu.etat === 'jeu';
+  $('#bandeau').hidden = !visible;
+  $('#pave').hidden = !(visible && jeu.pave);
+  $('#aff-niveau').textContent = jeu.niveau;
+  const regle = NIVEAUX[jeu.niveau];
+  $('#aff-manche').textContent = `${regle.type === 'mot' ? 'Mot' : 'Suite'} ${Math.max(1, jeu.numeroManche)}/${regle.manches}`;
+  $('#btn-pause').textContent = jeu.pause ? '▶' : '⏸';
+  $('#btn-pause').setAttribute('aria-label', jeu.pause ? 'Reprendre' : 'Pause');
+  calculerCasesPave();
+}
+
+function montrerEcran(selecteur) {
+  for (const id of ['#ecran-accueil', '#ecran-gagne']) $(id).hidden = id !== selecteur;
+}
+
+function retourAccueil() {
+  jeu.etat = 'accueil';
+  jeu.apres = null;
+  jeu.pause = false;
+  jeu.manche = null;
+  jeu.lettres = [];
+  majConsigne();
+  majBandeau();
+  montrerEcran('#ecran-accueil');
+}
+
+function choisirNiveauDepart(niveau) {
+  jeu.niveauDepart = niveau;
+  document.querySelectorAll('#choix-niveau button').forEach((b) =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.niveau) === niveau)));
+}
+
+/** Pause ou reprise (seulement pendant le jeu). */
+function basculerPause() {
+  if (jeu.etat !== 'jeu') return;
+  jeu.pause = !jeu.pause;
+  majBandeau();
+}
+
+/** Affiche (ou cache) le pavé de flèches des écrans tactiles. */
+function montrerPave(visible) {
+  jeu.pave = visible;
+  majBandeau();
+}
+
+/** Repère les cases du jardin cachées par le pavé de flèches. */
+function calculerCasesPave() {
+  jeu.casesPave = [];
+  const pave = $('#pave');
+  if (pave.hidden) return;
+  const cadre = toile.getBoundingClientRect(), zone = pave.getBoundingClientRect();
+  if (!cadre.width || !zone.width) return;
+  const gauche = (zone.left - cadre.left) * L / cadre.width - 6, haut = (zone.top - cadre.top) * H / cadre.height - 6;
+  for (let c = 0; c < COLONNES; c++) {
+    for (let l = 0; l < LIGNES; l++) {
+      if (GX + (c + 1) * CASE > gauche && GY + (l + 1) * CASE > haut) jeu.casesPave.push(cle(c, l));
+    }
+  }
+}
+
+/** Convertit la position d'un évènement en coordonnées de la scène. */
+function positionScene(evenement) {
+  const cadre = toile.getBoundingClientRect();
+  return { x: (evenement.clientX - cadre.left) * L / cadre.width, y: (evenement.clientY - cadre.top) * H / cadre.height };
+}
+
+/** Lili tourne vers le côté du point (x, y) par rapport à sa tête. */
+function viser(x, y) {
+  const tete = positionSegment(0);
+  const tx = GX + ((tete.x - GX) % LARGEUR_JARDIN + LARGEUR_JARDIN) % LARGEUR_JARDIN;
+  const ty = GY + ((tete.y - GY) % HAUTEUR_JARDIN + HAUTEUR_JARDIN) % HAUTEUR_JARDIN;
+  const dx = x - tx, dy = y - ty;
+  if (Math.abs(dx) >= Math.abs(dy)) diriger(dx >= 0 ? 1 : -1, 0);
+  else diriger(0, dy >= 0 ? 1 : -1);
+}
+
+let glisse = null;                   // départ d'un glissement du doigt
+const SEUIL_GLISSE = 36;
+
+/** Clic ou doigt posé : Lili tourne vers le côté touché. */
+function pointer(evenement) {
+  if (evenement.pointerType === 'touch' && !jeu.pave) montrerPave(true);
+  if (jeu.etat !== 'jeu') return;
+  evenement.preventDefault();
+  if (jeu.pause) return basculerPause();
+  const p = positionScene(evenement);
+  glisse = p;
+  viser(p.x, p.y);
+}
+
+/** Doigt qui glisse : Lili prend la direction du glissement. */
+function glisser(evenement) {
+  if (!glisse || jeu.etat !== 'jeu') return;
+  const p = positionScene(evenement), dx = p.x - glisse.x, dy = p.y - glisse.y;
+  if (Math.abs(dx) < SEUIL_GLISSE && Math.abs(dy) < SEUIL_GLISSE) return;
+  if (Math.abs(dx) >= Math.abs(dy)) diriger(dx >= 0 ? 1 : -1, 0);
+  else diriger(0, dy >= 0 ? 1 : -1);
+  glisse = p;
+}
+
+const TOUCHES = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+
+function clavier(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  const touche = evenement.key;
+  if (TOUCHES[touche]) diriger(TOUCHES[touche][0], TOUCHES[touche][1]);
+  else if (touche === ' ') basculerPause();
+  else return;
+  evenement.preventDefault();
+}
+
+function basculerPleinEcran() {
+  const cible = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else {
+    const demande = cible.requestFullscreen || cible.webkitRequestFullscreen;
+    const resultat = demande.call(cible);
+    if (resultat && resultat.catch) resultat.catch(() => {});
+  }
+}
+
+function initialiser() {
+  for (let n = 1; n <= NB_NIVEAUX; n++) {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.dataset.niveau = n;
+    bouton.innerHTML = `<b>${n}</b>${NIVEAUX[n].court}`;
+    bouton.setAttribute('aria-label', `Niveau ${n} : ${NIVEAUX[n].titre}`);
+    bouton.addEventListener('click', () => choisirNiveauDepart(n));
+    $('#choix-niveau').appendChild(bouton);
+  }
+  choisirNiveauDepart(1);
+
+  $('#btn-jouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-rejouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-accueil').addEventListener('click', retourAccueil);
+  $('#btn-pause').addEventListener('click', basculerPause);
+  $('#consigne').addEventListener('click', lireConsigne);
+  $('#btn-son').addEventListener('click', () => {
+    sonActif = !sonActif;
+    if (!sonActif && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    $('#btn-son').textContent = sonActif ? '🔊' : '🔇';
+    $('#btn-son').setAttribute('aria-label', sonActif ? 'Couper le son' : 'Remettre le son');
+  });
+  const racine = document.documentElement;
+  if (racine.requestFullscreen || racine.webkitRequestFullscreen) $('#btn-plein').addEventListener('click', basculerPleinEcran);
+  else $('#btn-plein').hidden = true;
+  // après un clic sur un bouton, la barre d'espace doit rester une commande de jeu
+  document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.blur()));
+
+  // le pavé de flèches (affiché sur les écrans tactiles)
+  for (const [id, dc, dl] of [['#pave-haut', 0, -1], ['#pave-bas', 0, 1], ['#pave-gauche', -1, 0], ['#pave-droite', 1, 0]]) {
+    $(id).addEventListener('pointerdown', (evenement) => { evenement.preventDefault(); diriger(dc, dl); });
+  }
+  jeu.pave = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  toile.addEventListener('pointerdown', pointer);
+  toile.addEventListener('pointermove', glisser);
+  window.addEventListener('pointerup', () => { glisse = null; });
+  window.addEventListener('pointercancel', () => { glisse = null; });
+  window.addEventListener('keydown', clavier);
+  window.addEventListener('resize', ajusterToile);
+
+  ajusterToile();
+  majBandeau();
+  requestAnimationFrame(boucle);
+}
+
+initialiser();
+</script>
+</body>
+</html>

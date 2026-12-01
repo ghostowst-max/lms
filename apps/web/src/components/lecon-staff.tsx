@@ -3,12 +3,13 @@
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { NoeudDoc } from '@lms/shared';
-import { Alert, Button, Input, useToast } from './ui';
+import { Alert, Badge, Button, Icon, ICON_PATHS, Input, useToast } from './ui';
+import { BackLink } from './back-link';
 import { EditableTitle } from './editable-title';
 import { LeconEditor } from './lecon-editor';
+import { ReponsesActivite } from './reponses-activite';
 import { RichContent } from './rich-content';
 import { CoursDetail } from './cours-manager';
-import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 
@@ -48,12 +49,10 @@ export function LeconStaff({ coursId, leconId }: { coursId: string; leconId: str
 
   return (
     <div>
-      <p className="mb-4">
-        <Link href={`/cours/${coursId}`} className="underline">
-          {t('backToCourse', { title: cours.data.titre })}
-        </Link>
-      </p>
-      <h1 className="mb-4 text-2xl font-bold">
+      <BackLink href={`/cours/${coursId}`}>
+        {t('backToCourse', { title: cours.data.titre })}
+      </BackLink>
+      <h1 className="mb-6 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">
         {l.peutEcrire ? (
           <EditableTitle
             value={l.titre}
@@ -78,19 +77,30 @@ export function LeconStaff({ coursId, leconId }: { coursId: string; leconId: str
         />
       ) : (
         <>
-          <p className="mb-2 text-muted">{t('readOnly')}</p>
-          <RichContent doc={l.contenu} />
+          <p className="mb-3 text-muted">{t('readOnly')}</p>
+          <div className="card px-5 py-6 sm:px-8">
+            <RichContent doc={l.contenu} />
+          </div>
         </>
       )}
 
-      <Competences
-        leconId={l.id}
-        initial={l.competenceIds}
-        matiereId={cours.data.matiereId}
-        niveauId={cours.data.niveauId}
-        editable={l.peutEcrire}
-      />
-      <Versions leconId={l.id} peutEcrire={l.peutEcrire} refresh={majVersions} />
+      {/* Réponses des élèves aux activités intégrées (livres, pages d'exercices). */}
+      {(l.contenu.content ?? [])
+        .filter((n) => n.type === 'activite' && typeof n.attrs?.['jeuId'] === 'string')
+        .map((n) => (
+          <ReponsesActivite key={String(n.attrs?.['jeuId'])} jeuId={String(n.attrs?.['jeuId'])} />
+        ))}
+
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+        <Competences
+          leconId={l.id}
+          initial={l.competenceIds}
+          matiereId={cours.data.matiereId}
+          niveauId={cours.data.niveauId}
+          editable={l.peutEcrire}
+        />
+        <Versions leconId={l.id} peutEcrire={l.peutEcrire} refresh={majVersions} />
+      </div>
     </div>
   );
 }
@@ -125,16 +135,17 @@ function Competences({
   }
 
   return (
-    <section aria-labelledby="competences" className="mt-8">
-      <h2 id="competences" className="mb-2 text-xl font-semibold">
+    <section aria-labelledby="competences" className="card p-5 sm:p-6">
+      <h2 id="competences" className="mb-4 flex items-center gap-2.5 text-lg">
+        <Icon d={ICON_PATHS.target} size={20} className="text-primary" />
         {t('title')}
       </h2>
       <form onSubmit={enregistrer}>
-        {(liste.data ?? []).length === 0 && <p className="text-muted">{t('none')}</p>}
-        <fieldset disabled={!editable} className="border-0 p-0">
+        {(liste.data ?? []).length === 0 && <p className="text-sm text-muted">{t('none')}</p>}
+        <fieldset disabled={!editable} className="flex flex-col gap-2 border-0 p-0">
           <legend className="sr-only">{t('title')}</legend>
           {(liste.data ?? []).map((k) => (
-            <label key={k.id} className="flex min-h-11 items-center gap-2">
+            <label key={k.id} className="choice">
               <input
                 type="checkbox"
                 checked={choix.includes(k.id)}
@@ -142,12 +153,14 @@ function Competences({
                   setChoix((s) => (s.includes(k.id) ? s.filter((x) => x !== k.id) : [...s, k.id]))
                 }
               />
-              {k.code} — {k.libelle}
+              <span>
+                <span className="font-semibold">{k.code}</span> — {k.libelle}
+              </span>
             </label>
           ))}
         </fieldset>
         {editable && (liste.data ?? []).length > 0 && (
-          <Button type="submit" variant="secondary">
+          <Button type="submit" variant="secondary" className="mt-4">
             {c('save')}
           </Button>
         )}
@@ -197,13 +210,14 @@ function Versions({
   }
 
   return (
-    <section aria-labelledby="historique" className="mt-8">
-      <h2 id="historique" className="mb-2 text-xl font-semibold">
+    <section aria-labelledby="historique" className="card p-5 sm:p-6">
+      <h2 id="historique" className="mb-4 flex items-center gap-2.5 text-lg">
+        <Icon d={ICON_PATHS.history} size={20} className="text-primary" />
         {t('title')}
       </h2>
       {peutEcrire && (
-        <form onSubmit={creer} className="mb-3 flex flex-wrap items-end gap-2">
-          <div className="min-w-56">
+        <form onSubmit={creer} className="mb-4 flex flex-wrap items-end gap-2">
+          <div className="min-w-48 flex-1 [&>div]:mb-0">
             <Input
               label={t('label')}
               value={libelle}
@@ -211,26 +225,25 @@ function Versions({
               onChange={(e) => setLibelle(e.target.value)}
             />
           </div>
-          <div className="mb-4">
-            <Button type="submit" variant="secondary">
-              {t('create')}
-            </Button>
-          </div>
+          <Button type="submit" variant="secondary">
+            {t('create')}
+          </Button>
         </form>
       )}
-      {(data ?? []).length === 0 && <p className="text-muted">{t('empty')}</p>}
-      <ul>
+      {(data ?? []).length === 0 && <p className="text-sm text-muted">{t('empty')}</p>}
+      <ul className="divide-y divide-border">
         {(data ?? []).map((v) => (
-          <li key={v.numero} className="flex flex-wrap items-center gap-3 py-1">
-            <span>
+          <li key={v.numero} className="flex flex-wrap items-center gap-3 py-2.5">
+            <span className="min-w-0 flex-1 text-sm">
               {t('version', { n: v.numero })}
               {v.libelle ? ` — ${v.libelle}` : ''} · {new Date(v.createdAt).toLocaleString()} ·{' '}
               {v.auteur}
-              {v.publiee ? ` · ${t('published')}` : ''}
             </span>
+            {v.publiee && <Badge tone="success">{t('published')}</Badge>}
             {peutEcrire && (
               <Button
                 variant="secondary"
+                size="sm"
                 aria-label={t('restoreN', { n: v.numero })}
                 onClick={() => void restaurer(v.numero)}
               >

@@ -3,8 +3,10 @@
 import { ReactNode } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
-import { lienSur, NoeudDoc } from '@lms/shared';
+import { lienSur, NoeudDoc, videosDuContenu } from '@lms/shared';
 import { useTranslations } from 'next-intl';
+import { ActiviteIntegree } from './activite-integree';
+import { VideoYoutube } from './video-youtube';
 import { Link } from '@/i18n/navigation';
 
 /** Formule LaTeX -> HTML KaTeX (avec MathML pour les lecteurs d'écran). `trust: false` : pas de \href ni \url. */
@@ -38,6 +40,8 @@ export function RichContent({
   leconId?: string;
 }) {
   const t = useTranslations('cours.reader');
+  // Rang de chaque bloc vidéo (même parcours que l'API) pour le suivi du temps de visionnage.
+  const videos = videosDuContenu(doc);
 
   const marquer = (n: NoeudDoc, base: ReactNode): ReactNode =>
     (n.marks ?? []).reduce<ReactNode>((acc, m) => {
@@ -152,6 +156,27 @@ export function RichContent({
               {t('doExercise', { title: ex.titre })}
             </Link>
           </p>
+        );
+      }
+      case 'activite': {
+        const jeuId = String(n.attrs?.['jeuId'] ?? '');
+        const titre = typeof n.attrs?.['titre'] === 'string' ? n.attrs['titre'] : undefined;
+        return <ActiviteIntegree jeuId={jeuId} titre={titre} />;
+      }
+      case 'video': {
+        const titre = typeof n.attrs?.['titre'] === 'string' ? n.attrs['titre'] : undefined;
+        // Élève : identifiant brouillé (`v`), décodé avec l'identifiant de la leçon.
+        const voile = typeof n.attrs?.['v'] === 'string' ? n.attrs['v'] : undefined;
+        const clair = typeof n.attrs?.['youtubeId'] === 'string' ? n.attrs['youtubeId'] : undefined;
+        const index = videos.indexOf(n);
+        return (
+          <VideoYoutube
+            youtubeId={clair}
+            voile={voile}
+            sel={leconId}
+            titre={titre}
+            suivi={voile && leconId && index >= 0 ? { leconId, index } : undefined}
+          />
         );
       }
       default:

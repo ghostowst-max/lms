@@ -21,7 +21,7 @@ export default function AuditPage() {
 
   return (
     <section aria-labelledby="audit-title">
-      <h1 id="audit-title" className="mb-3 text-xl font-bold">
+      <h1 id="audit-title" className="mb-4 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">
         {t('title')}
       </h1>
       <Table

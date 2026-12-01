@@ -24,6 +24,7 @@ import {
   partagesSchema,
   progressionSchema,
   publierCoursSchema,
+  visionnageSchema,
 } from '@lms/shared';
 import { AuthUser } from '../common/auth-user';
 import { CurrentUser, Roles } from '../common/decorators';
@@ -285,5 +286,18 @@ export class CoursController {
     @Body(new ZodPipe(progressionSchema)) dto: z.infer<typeof progressionSchema>,
   ) {
     return this.lecons.enregistrerProgression(u, lId, dto);
+  }
+
+  /** Temps de visionnage d'un bloc vidéo (rang `index` dans la leçon publiée). */
+  @Put('lecons/:id/videos/:index')
+  @HttpCode(204)
+  @Roles('ELEVE')
+  visionnage(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) lId: string,
+    @Param('index', ParseIntPipe) index: number,
+    @Body(new ZodPipe(visionnageSchema)) dto: z.infer<typeof visionnageSchema>,
+  ) {
+    return this.lecons.enregistrerVisionnage(u, lId, index, dto);
   }
 }

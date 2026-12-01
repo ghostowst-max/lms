@@ -11,7 +11,7 @@ import Table from '@tiptap/extension-table';
 import TableRow from '@tiptap/extension-table-row';
 import TableCell from '@tiptap/extension-table-cell';
 import TableHeader from '@tiptap/extension-table-header';
-import { lienSur, NoeudDoc } from '@lms/shared';
+import { idYoutube, lienSur, NoeudDoc } from '@lms/shared';
 import { Alert, Button, Input, Select } from './ui';
 import { formuleHtml } from './rich-content';
 import { api, ApiError } from '@/lib/api';
@@ -68,14 +68,70 @@ const ExerciceNode = Node.create({
       const dom = document.createElement('div');
       dom.className = 'exercice-bloc';
       dom.contentEditable = 'false';
-      dom.textContent = `▶ ${String(node.attrs['titre'] || node.attrs['exerciceId'])}`;
+      // La pastille « lecture » est dessinee en CSS (::before), rien de decoratif dans le texte.
+      dom.textContent = String(node.attrs['titre'] || node.attrs['exerciceId']);
+      return { dom };
+    };
+  },
+});
+
+/**
+ * Activité HTML intégrée (livre interactif…) : affichée comme une pastille dans l'éditeur,
+ * jouée dans un iframe isolé côté lecteur. Déclarée ici pour que l'enregistrement la conserve.
+ */
+const ActiviteNode = Node.create({
+  name: 'activite',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return { jeuId: { default: '' }, titre: { default: '' } };
+  },
+  parseHTML() {
+    return [{ tag: 'div[data-activite]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['div', mergeAttributes(HTMLAttributes, { 'data-activite': '' })];
+  },
+  addNodeView() {
+    return ({ node }) => {
+      const dom = document.createElement('div');
+      dom.className = 'exercice-bloc';
+      dom.contentEditable = 'false';
+      dom.textContent = String(node.attrs['titre'] || node.attrs['jeuId']);
+      return { dom };
+    };
+  },
+});
+
+/** Vidéo YouTube (identifiant seul) : pastille dans l'éditeur, lecteur protégé côté élève. */
+const VideoNode = Node.create({
+  name: 'video',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return { youtubeId: { default: '' }, titre: { default: '' } };
+  },
+  parseHTML() {
+    return [{ tag: 'div[data-video]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['div', mergeAttributes(HTMLAttributes, { 'data-video': '' })];
+  },
+  addNodeView() {
+    return ({ node }) => {
+      const dom = document.createElement('div');
+      dom.className = 'exercice-bloc';
+      dom.contentEditable = 'false';
+      dom.textContent = `▶ ${String(node.attrs['titre'] || 'Vidéo')}`;
       return { dom };
     };
   },
 });
 
 type Etat = 'saved' | 'saving' | 'unsaved' | 'conflict' | 'error';
-type Panneau = null | 'math' | 'link' | 'exercice';
+type Panneau = null | 'math' | 'link' | 'exercice' | 'video';
 
 export function LeconEditor({
   leconId,
@@ -94,6 +150,8 @@ export function LeconEditor({
   const [latex, setLatex] = useState('');
   const [href, setHref] = useState('');
   const [exerciceId, setExerciceId] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoTitre, setVideoTitre] = useState('');
   const [erreur, setErreur] = useState<string | null>(null);
   const rev = useRef(revision);
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -122,10 +180,12 @@ export function LeconEditor({
       TableCell,
       MathNode,
       ExerciceNode,
+      ActiviteNode,
+      VideoNode,
     ],
     editorProps: {
       attributes: {
-        class: 'rich min-h-64 px-3 py-2',
+        class: 'rich min-h-[22rem] px-5 py-5 sm:px-8 sm:py-7',
         role: 'textbox',
         'aria-label': t('label'),
         'aria-multiline': 'true',
@@ -242,74 +302,126 @@ export function LeconEditor({
     setPanneau(null);
   }
 
+  function insererVideo(ev: FormEvent) {
+    ev.preventDefault();
+    if (!editor) return;
+    const id = idYoutube(videoUrl);
+    if (!id) return setErreur(t('badVideo'));
+    editor
+      .chain()
+      .focus()
+      .insertContent([
+        { type: 'video', attrs: { youtubeId: id, titre: videoTitre.trim().slice(0, 200) } },
+        { type: 'paragraph' },
+      ])
+      .run();
+    setErreur(null);
+    setVideoUrl('');
+    setVideoTitre('');
+    setPanneau(null);
+  }
+
   if (!editor) return <p role="status">…</p>;
+
+  const PANNEAU = 'border-b border-border bg-surface-2 px-4 py-4 sm:px-5';
+  const couleurEtat: Record<Etat, string> = {
+    saved: 'bg-success',
+    saving: 'bg-info animate-pulse',
+    unsaved: 'bg-warning',
+    conflict: 'bg-danger',
+    error: 'bg-danger',
+  };
 
   return (
     <div>
-      <Barre editor={editor} ouvrir={ouvrir} panneau={panneau} />
-      {panneau === 'math' && (
-        <form
-          onSubmit={insererFormule}
-          className="mb-3 rounded border border-border bg-surface p-3"
-        >
-          <Input
-            label={t('latex')}
-            hint={t('latexHint')}
-            value={latex}
-            onChange={(e) => setLatex(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          {latex.trim() && (
-            <div
-              className="mb-3"
-              aria-label={t('preview')}
-              dangerouslySetInnerHTML={{ __html: formuleHtml(latex, true) }}
+      <div className="card overflow-hidden">
+        <Barre editor={editor} ouvrir={ouvrir} panneau={panneau} />
+        {panneau === 'math' && (
+          <form onSubmit={insererFormule} className={PANNEAU}>
+            <Input
+              label={t('latex')}
+              hint={t('latexHint')}
+              value={latex}
+              onChange={(e) => setLatex(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
             />
-          )}
-          <Button type="submit">{t('insert')}</Button>
-        </form>
-      )}
-      {panneau === 'link' && (
-        <form onSubmit={appliquerLien} className="mb-3 rounded border border-border bg-surface p-3">
-          <Input
-            label={t('url')}
-            hint={t('urlHint')}
-            type="url"
-            value={href}
-            onChange={(e) => setHref(e.target.value)}
-          />
-          <Button type="submit">{t('apply')}</Button>
-        </form>
-      )}
-      {panneau === 'exercice' && (
-        <form
-          onSubmit={insererExercice}
-          className="mb-3 rounded border border-border bg-surface p-3"
-        >
-          <Select
-            label={t('pickExercise')}
-            value={exerciceId}
-            onChange={(e) => setExerciceId(e.target.value)}
-          >
-            <option value="">{t('choose')}</option>
-            {(exercices.data?.items ?? []).map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.titre}
-              </option>
-            ))}
-          </Select>
-          <Button type="submit" disabled={!exerciceId}>
-            {t('insert')}
-          </Button>
-        </form>
-      )}
-
-      <div className="rounded border border-border bg-surface">
+            {latex.trim() && (
+              <div
+                className="mb-3 rounded-xl border border-border bg-surface p-3"
+                aria-label={t('preview')}
+                dangerouslySetInnerHTML={{ __html: formuleHtml(latex, true) }}
+              />
+            )}
+            <Button type="submit" size="sm">
+              {t('insert')}
+            </Button>
+          </form>
+        )}
+        {panneau === 'link' && (
+          <form onSubmit={appliquerLien} className={PANNEAU}>
+            <Input
+              label={t('url')}
+              hint={t('urlHint')}
+              type="url"
+              value={href}
+              onChange={(e) => setHref(e.target.value)}
+            />
+            <Button type="submit" size="sm">
+              {t('apply')}
+            </Button>
+          </form>
+        )}
+        {panneau === 'exercice' && (
+          <form onSubmit={insererExercice} className={PANNEAU}>
+            <Select
+              label={t('pickExercise')}
+              value={exerciceId}
+              onChange={(e) => setExerciceId(e.target.value)}
+            >
+              <option value="">{t('choose')}</option>
+              {(exercices.data?.items ?? []).map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.titre}
+                </option>
+              ))}
+            </Select>
+            <Button type="submit" size="sm" disabled={!exerciceId}>
+              {t('insert')}
+            </Button>
+          </form>
+        )}
+        {panneau === 'video' && (
+          <form onSubmit={insererVideo} className={PANNEAU}>
+            {erreur && <Alert kind="error">{erreur}</Alert>}
+            <Input
+              label={t('videoUrl')}
+              hint={t('videoHint')}
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <Input
+              label={t('videoTitle')}
+              value={videoTitre}
+              maxLength={200}
+              onChange={(e) => setVideoTitre(e.target.value)}
+            />
+            <Button type="submit" size="sm" disabled={!videoUrl.trim()}>
+              {t('insert')}
+            </Button>
+          </form>
+        )}
         <EditorContent editor={editor} />
       </div>
 
-      <p role="status" className="mt-2 text-sm text-muted" data-testid="save-status">
+      <p
+        role="status"
+        className="mt-2.5 flex items-center gap-2 text-sm text-muted"
+        data-testid="save-status"
+      >
+        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${couleurEtat[etat]}`} />
         {t(`status.${etat}`)}
       </p>
       {etat === 'conflict' && (
@@ -346,83 +458,107 @@ function Barre({
   }, [editor]);
 
   const c = () => editor.chain().focus();
-  const outils: { id: string; actif?: boolean; run: () => void }[] = [
-    { id: 'bold', actif: editor.isActive('bold'), run: () => c().toggleBold().run() },
-    { id: 'italic', actif: editor.isActive('italic'), run: () => c().toggleItalic().run() },
-    {
-      id: 'underline',
-      actif: editor.isActive('underline'),
-      run: () => c().toggleUnderline().run(),
-    },
-    { id: 'code', actif: editor.isActive('code'), run: () => c().toggleCode().run() },
-    {
-      id: 'h2',
-      actif: editor.isActive('heading', { level: 2 }),
-      run: () => c().toggleHeading({ level: 2 }).run(),
-    },
-    {
-      id: 'h3',
-      actif: editor.isActive('heading', { level: 3 }),
-      run: () => c().toggleHeading({ level: 3 }).run(),
-    },
-    {
-      id: 'bullets',
-      actif: editor.isActive('bulletList'),
-      run: () => c().toggleBulletList().run(),
-    },
-    {
-      id: 'numbers',
-      actif: editor.isActive('orderedList'),
-      run: () => c().toggleOrderedList().run(),
-    },
-    { id: 'quote', actif: editor.isActive('blockquote'), run: () => c().toggleBlockquote().run() },
-    {
-      id: 'codeblock',
-      actif: editor.isActive('codeBlock'),
-      run: () => c().toggleCodeBlock().run(),
-    },
-    {
-      id: 'table',
-      run: () => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
-    },
-    { id: 'math', actif: panneau === 'math', run: () => ouvrir('math') },
-    { id: 'link', actif: editor.isActive('link') || panneau === 'link', run: () => ouvrir('link') },
-    { id: 'exercise', actif: panneau === 'exercice', run: () => ouvrir('exercice') },
-    { id: 'undo', run: () => c().undo().run() },
-    { id: 'redo', run: () => c().redo().run() },
+  type Outil = { id: string; actif?: boolean; run: () => void };
+  // Outils regroupes (texte, titres, blocs, insertions, historique) ; un separateur visuel entre groupes.
+  const groupes: Outil[][] = [
+    [
+      { id: 'bold', actif: editor.isActive('bold'), run: () => c().toggleBold().run() },
+      { id: 'italic', actif: editor.isActive('italic'), run: () => c().toggleItalic().run() },
+      {
+        id: 'underline',
+        actif: editor.isActive('underline'),
+        run: () => c().toggleUnderline().run(),
+      },
+      { id: 'code', actif: editor.isActive('code'), run: () => c().toggleCode().run() },
+    ],
+    [
+      {
+        id: 'h2',
+        actif: editor.isActive('heading', { level: 2 }),
+        run: () => c().toggleHeading({ level: 2 }).run(),
+      },
+      {
+        id: 'h3',
+        actif: editor.isActive('heading', { level: 3 }),
+        run: () => c().toggleHeading({ level: 3 }).run(),
+      },
+    ],
+    [
+      {
+        id: 'bullets',
+        actif: editor.isActive('bulletList'),
+        run: () => c().toggleBulletList().run(),
+      },
+      {
+        id: 'numbers',
+        actif: editor.isActive('orderedList'),
+        run: () => c().toggleOrderedList().run(),
+      },
+      {
+        id: 'quote',
+        actif: editor.isActive('blockquote'),
+        run: () => c().toggleBlockquote().run(),
+      },
+      {
+        id: 'codeblock',
+        actif: editor.isActive('codeBlock'),
+        run: () => c().toggleCodeBlock().run(),
+      },
+    ],
+    [
+      {
+        id: 'table',
+        run: () => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+      },
+      { id: 'math', actif: panneau === 'math', run: () => ouvrir('math') },
+      {
+        id: 'link',
+        actif: editor.isActive('link') || panneau === 'link',
+        run: () => ouvrir('link'),
+      },
+      { id: 'exercise', actif: panneau === 'exercice', run: () => ouvrir('exercice') },
+      { id: 'video', actif: panneau === 'video', run: () => ouvrir('video') },
+    ],
+    [
+      { id: 'undo', run: () => c().undo().run() },
+      { id: 'redo', run: () => c().redo().run() },
+    ],
   ];
   const dansTableau = editor.isActive('table');
+  const actionsTableau: Outil[] = [
+    { id: 'addRow', run: () => c().addRowAfter().run() },
+    { id: 'addColumn', run: () => c().addColumnAfter().run() },
+    { id: 'deleteRow', run: () => c().deleteRow().run() },
+    { id: 'deleteColumn', run: () => c().deleteColumn().run() },
+    { id: 'deleteTable', run: () => c().deleteTable().run() },
+  ];
+  const bouton = (o: Outil) => (
+    <button
+      key={o.id}
+      type="button"
+      className="tool"
+      aria-pressed={o.actif === undefined ? undefined : o.actif}
+      onClick={o.run}
+    >
+      {t(o.id)}
+    </button>
+  );
   return (
-    <div role="toolbar" aria-label={t('label')} className="mb-3 flex flex-wrap gap-1">
-      {outils.map((o) => (
-        <Button
-          key={o.id}
-          variant="secondary"
-          aria-pressed={o.actif === undefined ? undefined : o.actif}
-          onClick={o.run}
-          className="px-3"
-        >
-          {t(o.id)}
-        </Button>
+    <div
+      role="toolbar"
+      aria-label={t('label')}
+      className="flex flex-wrap items-center gap-1 border-b border-border bg-surface-2 p-2"
+    >
+      {groupes.map((g, i) => (
+        <span key={i} className="contents">
+          {i > 0 && <span aria-hidden="true" className="mx-1 h-6 w-px bg-border" />}
+          {g.map(bouton)}
+        </span>
       ))}
       {dansTableau && (
-        <>
-          <Button variant="secondary" onClick={() => c().addRowAfter().run()}>
-            {t('addRow')}
-          </Button>
-          <Button variant="secondary" onClick={() => c().addColumnAfter().run()}>
-            {t('addColumn')}
-          </Button>
-          <Button variant="secondary" onClick={() => c().deleteRow().run()}>
-            {t('deleteRow')}
-          </Button>
-          <Button variant="secondary" onClick={() => c().deleteColumn().run()}>
-            {t('deleteColumn')}
-          </Button>
-          <Button variant="secondary" onClick={() => c().deleteTable().run()}>
-            {t('deleteTable')}
-          </Button>
-        </>
+        <span className="flex w-full flex-wrap gap-1 border-t border-border pt-1">
+          {actionsTableau.map(bouton)}
+        </span>
       )}
     </div>
   );

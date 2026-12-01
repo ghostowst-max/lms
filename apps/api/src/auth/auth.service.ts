@@ -26,7 +26,7 @@ export interface SessionResult {
   user: { id: string; role: Role; prenom: string; nom: string; etablissementId: string };
 }
 
-const HASH_OPTIONS: argon2.HashOptions = { type: argon2.argon2id };
+const HASH_OPTIONS = { type: argon2.argon2id } as const;
 // Hash factice : compare toujours un mot de passe pour ne pas reveler si l e-mail existe.
 const DUMMY_HASH_PROMISE = argon2.hash('mot-de-passe-factice-0', HASH_OPTIONS);
 
@@ -85,7 +85,8 @@ export class AuthService {
     const passwordOk = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!passwordOk) return this.registerFailure(user, ip);
 
-    const needs2fa = ROLES_2FA_OBLIGATOIRE.includes(user.role) || user.totpActive;
+    const needs2fa =
+      env().REQUIRE_2FA && (ROLES_2FA_OBLIGATOIRE.includes(user.role) || user.totpActive);
     if (needs2fa && user.totpActive) {
       if (!totpCode) throw new TotpRequiredError();
       const secret = decryptSecret(user.totpSecretEnc ?? '');

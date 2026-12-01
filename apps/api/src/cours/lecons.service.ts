@@ -13,7 +13,11 @@ import {
   modifierLeconSchema,
   NoeudDoc,
   progressionSchema,
+  videosDuContenu,
+  visionnageSchema,
+  voilerVideos,
 } from '@lms/shared';
+import { randomUUID } from 'node:crypto';
 import { AuthUser } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantClient } from '../prisma/tenant';
@@ -248,7 +252,8 @@ export class LeconsService {
       id: l.id,
       coursId: l.coursId,
       titre: l.titre,
-      contenu: version.contenu,
+      // Identifiants vidéo brouillés pour l'élève (clé dérivée de la leçon).
+      contenu: voilerVideos(version.contenu as unknown as NoeudDoc, l.id),
       exercices,
       progression: { position: prog?.position ?? 0, termine: prog?.termine ?? false },
       nbLeconsCours: voisines.length,
@@ -278,6 +283,7 @@ export class LeconsService {
           version: { increment: 1 },
         },
       });
+      await this.ajouterActivite(user, { lectureSec: dto.tempsSec });
     } else {
       try {
         await db.progressionLecture.create({
@@ -291,6 +297,8 @@ export class LeconsService {
             tempsSec: dto.tempsSec,
           },
         });
+        await this.ajouterActivite(user, { lectureSec: dto.tempsSec });
+        return;
       } catch (e) {
         // Deux envois simultanés : le second met à jour la ligne créée par le premier.
         if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
@@ -298,5 +306,85 @@ export class LeconsService {
         throw e;
       }
     }
+  }
+
+  /**
+   * Temps de visionnage d'un bloc vidéo : `secondes` regardées depuis l'envoi précédent (le
+   * lecteur ne compte pas les sauts), position atteinte et durée. Vue terminée à 90 % de la durée.
+   */
+  async enregistrerVisionnage(
+    user: AuthUser,
+    id: string,
+    index: number,
+    dto: In<typeof visionnageSchema>,
+  ): Promise<void> {
+    if (user.role !== 'ELEVE') throw new ForbiddenException('Réservé aux élèves');
+    const db = this.db(user);
+    const l = await leconPublieePourEleve(db, user.id, id);
+    if (!l?.versionPublieeId) throw new NotFoundException('Leçon introuvable');
+    const version = await db.leconVersion.findFirstOrThrow({ where: { id: l.versionPublieeId } });
+    const nb = videosDuContenu(version.contenu as unknown as NoeudDoc).length;
+    if (index < 0 || index >= nb) throw new NotFoundException('Vidéo introuvable');
+
+    const existante = await db.visionnageVideo.findFirst({
+      where: { eleveId: user.id, leconId: id, index },
+    });
+    const duree = dto.duree > 0 ? dto.duree : (existante?.dureeSec ?? 0);
+    const vues = (existante?.secondesVues ?? 0) + dto.secondes;
+    const positionMax = Math.max(existante?.positionMax ?? 0, dto.position);
+    const termine =
+      (existante?.termine ?? false) ||
+      (duree > 0 && (positionMax >= duree * 0.9 || vues >= duree * 0.9));
+    if (existante) {
+      await db.visionnageVideo.update({
+        where: { id: existante.id },
+        data: {
+          secondesVues: { increment: dto.secondes },
+          positionMax,
+          dureeSec: duree,
+          termine,
+          version: { increment: 1 },
+        },
+      });
+    } else {
+      try {
+        await db.visionnageVideo.create({
+          data: {
+            etablissementId: user.etablissementId,
+            eleveId: user.id,
+            coursId: l.coursId,
+            leconId: id,
+            index,
+            secondesVues: dto.secondes,
+            positionMax,
+            dureeSec: duree,
+            termine,
+          },
+        });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+          return this.enregistrerVisionnage(user, id, index, dto);
+        throw e;
+      }
+    }
+    await this.ajouterActivite(user, { videoSec: dto.secondes });
+  }
+
+  /** Cumul du temps d'activité du jour (UTC), en un seul ordre SQL (sûr sous concurrence). */
+  private async ajouterActivite(
+    user: AuthUser,
+    t: { lectureSec?: number; videoSec?: number },
+  ): Promise<void> {
+    const lecture = t.lectureSec ?? 0;
+    const video = t.videoSec ?? 0;
+    if (lecture <= 0 && video <= 0) return;
+    const jour = new Date().toISOString().slice(0, 10);
+    await this.prisma.$executeRaw`
+      INSERT INTO "ActiviteJour" ("id", "etablissementId", "eleveId", "jour", "lectureSec", "videoSec", "updatedAt")
+      VALUES (${randomUUID()}::uuid, ${user.etablissementId}::uuid, ${user.id}::uuid, ${jour}::date, ${lecture}, ${video}, now())
+      ON CONFLICT ("eleveId", "jour") DO UPDATE SET
+        "lectureSec" = "ActiviteJour"."lectureSec" + EXCLUDED."lectureSec",
+        "videoSec" = "ActiviteJour"."videoSec" + EXCLUDED."videoSec",
+        "updatedAt" = now()`;
   }
 }

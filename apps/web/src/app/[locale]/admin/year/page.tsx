@@ -49,7 +49,7 @@ export default function YearPage() {
 
   return (
     <section aria-labelledby="year-title">
-      <h1 id="year-title" className="mb-2 text-xl font-bold">
+      <h1 id="year-title" className="mb-3 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">
         {t('title')}
       </h1>
       <p className="mb-4 text-muted">{t('intro')}</p>

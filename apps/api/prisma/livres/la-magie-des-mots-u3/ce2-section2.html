@@ -1,0 +1,1067 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>U3_S2_00_Section-2-complete</title><style>html,body{margin:0;overflow:hidden}</style></head><body>
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La magie des mots - CE2 Unite 3</title><style>html,body{margin:0;overflow:hidden}
+/* ---- exercices interactifs ---- */
+#livre-app .lv-page { position: relative; }
+#livre-app .ex-el { position: absolute; z-index: 3; box-sizing: border-box; }
+#livre-app input.ex-in { margin: 0; padding: 0 3px; min-height: 0; height: auto; width: auto; border: 0; border-bottom: 2px solid #7c3aed; border-radius: 4px 4px 0 0; background: rgba(255,247,190,.92); color: #1d4ed8; font: 600 calc(var(--pw) * 0.0155px)/1 "Segoe UI", system-ui, sans-serif; outline: none; box-shadow: none; }
+#livre-app input.ex-in.ctr { text-align: center; }
+#livre-app input.ex-in:focus { background: #fff; box-shadow: 0 0 0 2px rgba(168,85,247,.45); }
+#livre-app input.ex-in.ok, #livre-app input.ex-in.sol.ok { background: #dcfce7; border-bottom-color: #16a34a; color: #166534; }
+#livre-app input.ex-in.bad { background: #fee2e2; border-bottom-color: #dc2626; color: #991b1b; }
+#livre-app input.ex-in.sol { background: #dbeafe; border-bottom-color: #2563eb; color: #1e3a8a; }
+#livre-app .ex-ch { cursor: pointer; border-radius: 6px; transition: background .12s; -webkit-tap-highlight-color: transparent; }
+#livre-app .ex-ch:hover { background: rgba(124,58,237,.14); }
+#livre-app .ex-ch.sel { background: rgba(124,58,237,.22); box-shadow: inset 0 0 0 2px #7c3aed; }
+#livre-app .ex-ch.vf.sel::after { content: "\2714"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #6d28d9; font-size: calc(var(--pw) * 0.03px); font-weight: 700; }
+#livre-app .ex-ch.ok { background: rgba(22,163,74,.25); box-shadow: inset 0 0 0 2px #16a34a; }
+#livre-app .ex-ch.bad { background: rgba(220,38,38,.22); box-shadow: inset 0 0 0 2px #dc2626; }
+#livre-app .ex-ch.sol { background: rgba(37,99,235,.2); box-shadow: inset 0 0 0 2px #2563eb; }
+#livre-app .ex-score { position: absolute; z-index: 4; top: 1.2%; right: 3%; background: #fff; color: #374151; border: 2px solid #7c3aed; border-radius: 999px; padding: 4px 12px; font: 700 calc(var(--pw) * 0.017px)/1.2 system-ui, sans-serif; box-shadow: 0 3px 10px rgba(0,0,0,.18); pointer-events: none; }
+#livre-app .ex-score.full { border-color: #16a34a; color: #166534; background: #f0fdf4; }
+/* LMS-FICHE : zones multi-lignes et fiche reponses */
+#livre-app textarea.ex-in { resize: none; overflow: auto; padding: 2px 4px; line-height: 1.25; white-space: pre-wrap; }
+#livre-app .ex-rep { position: absolute; z-index: 5; top: 1.2%; right: 3%; border: 0; border-radius: 999px; background: #7c3aed; color: #fff; font: 700 calc(var(--pw) * 0.016px)/1.2 system-ui, sans-serif; padding: .45em 1em; cursor: pointer; box-shadow: 0 4px 14px rgba(124,58,237,.35); }
+#livre-app .ex-rep:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+#lv-fiche { position: absolute; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(17,24,39,.45); }
+#lv-fiche.on { display: flex; }
+#lv-fiche .fc { background: #fff; border-radius: 18px; width: min(560px, 94%); max-height: 88%; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+#lv-fiche .fh { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #eceef2; font: 800 17px/1.2 system-ui, sans-serif; color: #4c1d95; }
+#lv-fiche .fb { overflow: auto; padding: 8px 18px 18px; }
+#lv-fiche .fn { font: 500 13px/1.4 system-ui, sans-serif; color: #6b7280; margin: 6px 0; }
+#lv-fiche label { display: block; font: 700 14px/1.3 system-ui, sans-serif; color: #374151; margin: 12px 0 4px; }
+#lv-fiche textarea { width: 100%; box-sizing: border-box; min-height: 2.6em; border: 1.5px solid #d1d5db; border-radius: 10px; padding: 8px 10px; font: 500 15px/1.35 system-ui, sans-serif; color: #1f2937; resize: vertical; }
+#lv-fiche textarea:focus { outline: none; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.2); }
+#lv-fiche .fx { border: 0; background: #f3f4f6; border-radius: 999px; width: 34px; height: 34px; font-size: 18px; cursor: pointer; flex: none; }
+#livre-app .ex-tag { position: absolute; z-index: 4; top: 1.2%; left: 3%; background: #7c3aed; color: #fff; border-radius: 999px; padding: 3px 10px; font: 700 calc(var(--pw) * 0.014px)/1.2 system-ui, sans-serif; opacity: .9; pointer-events: none; }
+#livre-app .ex-acts { position: absolute; z-index: 6; right: 2.5%; bottom: 1.5%; max-width: 70%; display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--pw) * 0.009px); pointer-events: none; }
+#livre-app .ex-actb { pointer-events: auto; cursor: pointer; user-select: none; display: flex; align-items: center; gap: calc(var(--pw) * 0.01px); padding: calc(var(--pw) * 0.006px) calc(var(--pw) * 0.018px) calc(var(--pw) * 0.006px) calc(var(--pw) * 0.006px); border-radius: 999px; background: linear-gradient(135deg, #a855f7, #7c3aed); color: #fff; font: 800 calc(var(--pw) * 0.0155px)/1.15 system-ui, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: aupulse 1.8s infinite; transition: transform .15s; }
+#livre-app .ex-actb.gam { background: linear-gradient(135deg, #22c55e, #15803d); }
+#livre-app .ex-actb:hover { transform: scale(1.06); animation: none; }
+#livre-app .ex-actb .ai { flex: none; width: calc(var(--pw) * 0.042px); height: calc(var(--pw) * 0.042px); border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: calc(var(--pw) * 0.025px); line-height: 1; box-shadow: inset 0 0 0 2px rgba(0,0,0,.08); }
+#livre-app .ex-actb .at { display: flex; flex-direction: column; }
+#livre-app .ex-actb .at small { font-weight: 600; font-size: .8em; opacity: .85; }
+@keyframes gpop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+#lv-gcard { animation: gpop .25s ease-out; background: #fdfcff; }
+#lv-ghead { padding: 16px 20px; background: linear-gradient(120deg, #6d28d9, #a855f7 60%, #ec4899); box-shadow: 0 4px 14px rgba(109,40,217,.35); }
+#lv-gtitle { font-size: 21px; text-shadow: 0 1px 2px rgba(0,0,0,.2); }
+#lv-gbody { background: radial-gradient(circle at top right, #f5f3ff, #fdfcff 60%); }
+#lv-game .gcard { border-radius: 18px; background: #fff; box-shadow: 0 3px 10px rgba(124,58,237,.12); }
+#lv-game .gcard:hover { box-shadow: 0 8px 20px rgba(124,58,237,.25); }
+#lv-game .gic { font-size: 34px; }
+#lv-game .gprog { height: 12px; } #lv-game .gprog i { background: linear-gradient(90deg, #a855f7, #ec4899); }
+#lv-game .gq { font-size: 24px; color: #2e1065; }
+#lv-game .gopt { border-radius: 16px; font-size: 19px; box-shadow: 0 2px 6px rgba(0,0,0,.06); transition: .12s; }
+#lv-game .gopt:hover { transform: translateX(4px); }
+#lv-game .gb.pri { background: linear-gradient(135deg, #a855f7, #7c3aed); box-shadow: 0 4px 12px rgba(124,58,237,.35); }
+#lv-game .gres .big { animation: gpop .5s ease-out; }
+/* ---- design activites v3 ---- */
+#lv-game { background: rgba(30,16,64,.65); backdrop-filter: blur(4px); }
+#lv-gcard { width: min(900px, 100%); border-radius: 26px; box-shadow: 0 24px 70px rgba(30,16,64,.55); }
+#lv-gbody { padding: 22px 28px 28px; }
+#lv-game .gtop { background: #fff; padding: 10px 14px; border-radius: 16px; box-shadow: 0 2px 8px rgba(124,58,237,.12); }
+#lv-game .gcount { background: #ede9fe; padding: 4px 12px; border-radius: 999px; }
+#lv-game .gq { background: #fff; border-left: 6px solid #a855f7; border-radius: 16px; padding: 18px 22px; box-shadow: 0 3px 12px rgba(124,58,237,.12); animation: gpop .25s ease-out; }
+#lv-game .gopts { counter-reset: opt; gap: 12px; }
+#lv-game .gopt { counter-increment: opt; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-width: 2px; }
+#lv-game .gopt::before { content: counter(opt, upper-alpha); flex: none; width: 36px; height: 36px; border-radius: 50%; background: #ede9fe; color: #6d28d9; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; }
+#lv-game .gopt:hover { border-color: #a855f7; background: #faf5ff; box-shadow: 0 6px 16px rgba(124,58,237,.18); }
+#lv-game .gopt.ok::before { content: "¹4"; background: #16a34a; color: #fff; }
+#lv-game .gopt.ko::before { content: "¹6"; background: #dc2626; color: #fff; }
+#lv-game .gopt.ko { animation: gshake .35s; }
+#lv-game .gfb { padding: 0; border-radius: 12px; }
+#lv-game .gfb.ok, #lv-game .gfb.ko { padding: 10px 16px; animation: gpop .2s ease-out; }
+#lv-game .gfb.ok { background: #f0fdf4; } #lv-game .gfb.ko { background: #fef2f2; }
+#lv-game .gm, #lv-game .gchip, #lv-game .gslot { box-shadow: 0 2px 6px rgba(124,58,237,.12); transition: .12s; }
+#lv-game .gm:hover, #lv-game .gchip:hover { transform: translateY(-2px); }
+#lv-game .gcd { box-shadow: 0 3px 8px rgba(124,58,237,.3); transition: transform .15s; }
+#lv-game .gcd:hover { transform: scale(1.05); }
+#lv-game .gitem { background: #fff; box-shadow: 0 3px 12px rgba(124,58,237,.12); }
+#lv-game .gres { background: #fff; border-radius: 22px; padding: 26px 10px; box-shadow: 0 3px 14px rgba(124,58,237,.14); }
+#lv-game .gres .sc { font-size: 32px; background: linear-gradient(90deg, #7c3aed, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#lv-game .gcard { border-width: 2px; text-align: center; padding: 18px 14px; }
+#lv-game .gcard .gic { width: 62px; height: 62px; margin: 0 auto 10px; border-radius: 50%; background: #f3e8ff; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+#lv-game .rq { font-size: 20px; padding: 12px 18px; margin: 4px 0 10px; }
+#lv-game .rwrap { border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(30,16,64,.35); line-height: 0; touch-action: manipulation; }
+#lv-game .rwrap canvas { width: 100%; height: auto; display: block; cursor: pointer; }
+#lv-game .rctl { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+#lv-game .rhint { flex: 1; text-align: center; font-size: 13px; color: #6b7280; font-weight: 600; }
+#lv-game .gb.rarr { font-size: 30px; padding: 12px 34px; background: linear-gradient(135deg, #a855f7, #7c3aed); color: #fff; box-shadow: 0 5px 14px rgba(124,58,237,.4); }
+#lv-game .gb.rarr:active { transform: scale(.92); }
+#lv-exgrp { display: none; align-items: center; gap: 8px; }
+#lv-exgrp.on { display: flex; }
+
+/* ---- audio ---- */
+#livre-app .ex-el.au { z-index: 5; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#livre-app .au.pill { display: flex; align-items: center; justify-content: center; gap: 4px; background: #7c3aed; color: #fff; border-radius: 999px; font: 700 calc(var(--pw) * 0.0145px)/1 system-ui, sans-serif; box-shadow: 0 3px 8px rgba(0,0,0,.28); white-space: nowrap; user-select: none; }
+#livre-app .au.pill:hover { filter: brightness(1.12); }
+#livre-app .au.pill.on { background: #16a34a; }
+#livre-app .au.ico { border-radius: 50%; animation: aupulse 1.8s infinite; }
+#livre-app .au.ico:hover { background: rgba(124,58,237,.18); }
+#livre-app .au.ico.on { background: rgba(22,163,74,.38); box-shadow: 0 0 0 3px #16a34a; animation: none; }
+#livre-app .au.ico.on::after { content: "\25A0"; position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; color: #14532d; font-size: calc(var(--pw) * 0.03px); }
+@keyframes aupulse { 0% { box-shadow: 0 0 0 0 rgba(124,58,237,.6); } 70% { box-shadow: 0 0 0 13px rgba(124,58,237,0); } 100% { box-shadow: 0 0 0 0 rgba(124,58,237,0); } }
+#lv-toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 70; background: #1f2937; color: #fff; padding: 9px 16px; border-radius: 999px; font: 600 13px system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.3); display: none; max-width: 90%; text-align: center; }
+
+/* ---- jeux / activites ---- */
+#lv-game { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 90; background: rgba(17,24,39,.6); display: none; align-items: center; justify-content: center; padding: 14px; }
+#lv-game.on { display: flex; }
+#lv-gcard { width: min(860px, 100%); max-height: 100%; background: #fff; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.4); display: flex; flex-direction: column; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; }
+#lv-ghead { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: linear-gradient(90deg, #7c3aed, #a855f7); color: #fff; }
+#lv-gtitle { flex: 1; font-size: 19px; font-weight: 800; }
+#lv-gbody { padding: 18px 22px 22px; overflow: auto; }
+#lv-game .gb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: 999px; background: #f3f4f6; color: #1f2937; font-weight: 700; font-size: 15px; cursor: pointer; user-select: none; border: 2px solid transparent; transition: .12s; text-align: center; }
+#lv-game .gb:hover { background: #ede9fe; }
+#lv-game .gb.pri { background: #7c3aed; color: #fff; }
+#lv-game .gb.pri:hover { background: #6d28d9; }
+#lv-ghead .gb { background: rgba(255,255,255,.2); color: #fff; padding: 7px 14px; }
+#lv-ghead .gb:hover { background: rgba(255,255,255,.35); }
+#lv-game .gmenu { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+#lv-game .gcard { display: block; padding: 14px 16px; border-radius: 16px; background: #faf5ff; border: 2px solid #e9d5ff; text-align: left; }
+#lv-game .gcard:hover { border-color: #a855f7; background: #f3e8ff; transform: translateY(-2px); }
+#lv-game .gic { font-size: 30px; line-height: 1; margin-bottom: 6px; }
+#lv-game .gtt { font-weight: 800; font-size: 16px; color: #581c87; }
+#lv-game .gsub { font-size: 13px; color: #6b7280; margin-top: 3px; font-weight: 500; }
+#lv-game .gempty { padding: 30px; text-align: center; color: #6b7280; }
+#lv-game .gtop { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+#lv-game .gprog { flex: 1; height: 10px; background: #ede9fe; border-radius: 99px; overflow: hidden; }
+#lv-game .gprog i { display: block; height: 100%; background: #7c3aed; border-radius: 99px; transition: width .3s; }
+#lv-game .gcount { font-weight: 700; font-size: 14px; color: #6d28d9; white-space: nowrap; }
+#lv-game .gq { font-size: 22px; font-weight: 700; margin: 6px 0 16px; line-height: 1.35; }
+#lv-game .gopts { display: grid; gap: 10px; }
+#lv-game .gopt { padding: 13px 18px; border-radius: 14px; border: 2px solid #e5e7eb; background: #fff; font-size: 18px; font-weight: 600; cursor: pointer; text-align: left; }
+#lv-game .gopt:hover { border-color: #a855f7; background: #faf5ff; }
+#lv-game .gopt.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+#lv-game .gopt.ko { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+#lv-game .gopt.lock { cursor: default; pointer-events: none; }
+#lv-game .gfb { margin-top: 14px; min-height: 26px; font-weight: 800; font-size: 17px; }
+#lv-game .gfb.ok { color: #15803d; } #lv-game .gfb.ko { color: #b91c1c; }
+#lv-game .gnav { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+#lv-game .gres { text-align: center; padding: 14px 6px; }
+#lv-game .gres .big { font-size: 64px; line-height: 1; }
+#lv-game .gres .sc { font-size: 28px; font-weight: 800; color: #581c87; margin: 8px 0 4px; }
+#lv-game .gres .ms { font-size: 17px; color: #4b5563; margin-bottom: 16px; }
+#lv-game .hl { background: #fde68a; border-radius: 5px; padding: 0 4px; font-weight: 800; }
+#lv-game .gcols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 26px; }
+#lv-game .gcol { display: grid; gap: 10px; align-content: start; }
+#lv-game .gm { padding: 12px 10px; border-radius: 14px; border: 2px solid #ddd6fe; background: #faf5ff; font-size: 18px; font-weight: 700; text-align: center; cursor: pointer; }
+#lv-game .gm:hover { border-color: #a855f7; }
+#lv-game .gm.sel { border-color: #7c3aed; background: #ede9fe; box-shadow: 0 0 0 3px #c4b5fd; }
+#lv-game .gm.done { background: #dcfce7; border-color: #16a34a; color: #14532d; pointer-events: none; }
+#lv-game .gm.shake, #lv-game .gline.shake { animation: gshake .35s; }
+@keyframes gshake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+#lv-game .gmem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+#lv-game .gcd { height: 78px; border-radius: 14px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 17px; cursor: pointer; background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; font-size: 26px; user-select: none; padding: 4px; }
+#lv-game .gcd.up { background: #fff; color: #1f2937; border: 2px solid #a855f7; font-size: 17px; }
+#lv-game .gcd.ok { background: #dcfce7; color: #14532d; border: 2px solid #16a34a; font-size: 17px; pointer-events: none; }
+#lv-game .gline { min-height: 56px; border: 2px dashed #c4b5fd; border-radius: 14px; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; background: #faf5ff; }
+#lv-game .gline.ok { border-color: #16a34a; background: #f0fdf4; } #lv-game .gline.ko { border-color: #dc2626; }
+#lv-game .gchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; min-height: 48px; }
+#lv-game .gchip { padding: 9px 14px; border-radius: 12px; background: #fff; border: 2px solid #c4b5fd; font-size: 19px; font-weight: 700; cursor: pointer; user-select: none; }
+#lv-game .gchip:hover { background: #ede9fe; }
+#lv-game .gtile { width: 48px; height: 52px; padding: 0; font-size: 24px; text-transform: uppercase; }
+#lv-game .gslot { width: 48px; height: 52px; font-size: 24px; text-transform: uppercase; border-radius: 12px; border: 2px solid #c4b5fd; background: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; cursor: pointer; }
+#lv-game .gitem { font-size: 26px; font-weight: 800; text-align: center; padding: 22px 10px; margin: 6px 0 18px; background: #faf5ff; border-radius: 16px; border: 2px solid #e9d5ff; line-height: 1.4; }
+#lv-game .gbk { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+#lv-game .gbk .gb { font-size: 18px; padding: 12px 22px; background: #ede9fe; color: #4c1d95; }
+#lv-game .gbk .gb:hover { background: #ddd6fe; }
+@media (max-width: 600px) { #lv-game .gmem { grid-template-columns: repeat(3, 1fr); } #lv-game .gq { font-size: 19px; } #lv-gbody { padding: 14px; } }
+</style></head><body>
+<!-- ===== Livre interactif "La magie des mots" - CE2 Unite 3 - bloc OpenEdX Raw HTML ===== -->
+<style>
+/* Regles d'affichage pour les balises personnalisees (voir notes OpenEdX) */
+body2, header2, main2, footer2,
+h1-2, h2-2, h3-2, h4-2, p-2, button3 { display: block; }
+
+#livre-app, #livre-app * { box-sizing: border-box; }
+#livre-app { position: relative; width: 100%; height: 780px; min-height: 0; background: #fff; color: #333; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; display: flex; flex-direction: column; }
+#livre-app:fullscreen { height: 100vh; }
+#lv-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; padding: 0 36px; }
+#lv-book { box-shadow: 0 6px 30px rgba(0,0,0,.25); overflow: hidden; }
+#livre-app .lv-edge { position: absolute; top: 0; bottom: 0; width: 6%; z-index: 1; cursor: pointer; opacity: 0; transition: opacity .15s; }
+#livre-app .lv-edge.l { left: 0; background: linear-gradient(90deg, rgba(124,58,237,.22), transparent); }
+#livre-app .lv-edge.r { right: 0; background: linear-gradient(270deg, rgba(124,58,237,.22), transparent); }
+#livre-app .lv-edge:hover { opacity: 1; }
+#livre-app .lv-page { background: #fff; overflow: hidden; }
+#livre-app .lv-page img { width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
+#livre-app .lv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: 1px solid #e5e7eb; background: #fff; color: #374151; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,.12); cursor: pointer; z-index: 5; transition: .15s; }
+#livre-app .lv-nav:hover { background: #faf5ff; color: #7c3aed; border-color: #d8b4fe; transform: translateY(-50%) scale(1.06); }
+#lv-prev { left: 8px; } #lv-next { right: 8px; }
+#lv-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 10px 16px; }
+#lv-sec { font: 600 13px system-ui, sans-serif; color: #6d28d9; text-align: center; min-height: 16px; }
+#lv-toc { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #f8f7fb; z-index: 60; display: none; overflow: auto; padding: 18px 22px 30px; }
+#lv-toc.on { display: block; }
+#lv-toc h3 { margin: 0 0 12px; font: 700 18px system-ui, sans-serif; color: #1f2937; }
+#lv-toc .tsec { margin: 12px 0 4px; font: 700 14px system-ui, sans-serif; color: #6d28d9; cursor: pointer; }
+#lv-toc .tsub { display: inline-block; margin: 3px 6px 3px 0; padding: 5px 12px; border-radius: 999px; background: #fff; border: 1px solid #e5e7eb; font: 600 12.5px system-ui, sans-serif; color: #374151; cursor: pointer; }
+#lv-toc .tsec:hover, #lv-toc .tsub:hover { color: #7c3aed; border-color: #d8b4fe; background: #faf5ff; }
+#lv-tocclose { position: sticky; float: right; top: 0; }
+#lv-gogrp { display: contents; }
+#livre-app .lv-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; background: #fff; border: 1px solid #eceef2; border-radius: 999px; padding: 7px 9px; box-shadow: 0 8px 28px rgba(17,24,39,.12); }
+#livre-app .btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px; border-radius: 999px; border: 1px solid transparent; background: #f3f4f6; color: #1f2937; font: 600 13.5px/1 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; transition: .15s; white-space: nowrap; user-select: none; }
+#livre-app .btn:hover { background: #f3e8ff; color: #7c3aed; }
+#livre-app .btn:active { transform: scale(.96); }
+#livre-app .btn:focus-visible { outline: 2px solid #a855f7; outline-offset: 2px; }
+#livre-app .btn.icon { width: 38px; padding: 0; justify-content: center; }
+#livre-app .btn.primary { background: linear-gradient(135deg, #a855f7, #7c3aed); color: #fff; box-shadow: 0 4px 12px rgba(124,58,237,.35); }
+#livre-app .btn.primary:hover { filter: brightness(1.08); color: #fff; }
+#livre-app .btn.danger:hover { background: #fee2e2; color: #dc2626; }
+#livre-app .sep { width: 1px; height: 22px; background: #e5e7eb; }
+#lv-ind { min-width: 112px; text-align: center; font: 600 13.5px system-ui, sans-serif; color: #374151; }
+#livre-app input.lv-num { width: 64px; height: 38px; border-radius: 999px; border: 1px solid #e5e7eb; background: #f9fafb; text-align: center; font: 600 13.5px system-ui, sans-serif; color: #1f2937; outline: none; padding: 0 8px; margin: 0; box-shadow: none; -moz-appearance: textfield; }
+#livre-app input.lv-num:focus { border-color: #a855f7; box-shadow: 0 0 0 3px rgba(168,85,247,.2); background: #fff; }
+#livre-app input.lv-num::-webkit-outer-spin-button, #livre-app input.lv-num::-webkit-inner-spin-button { -webkit-appearance: none; }
+#lv-zoom { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #f8f7fb; z-index: 50; display: none; flex-direction: column; }
+#lv-zoom.on { display: flex; }
+#lv-zstage { flex: 1; position: relative; overflow: hidden; touch-action: none; cursor: grab; }
+#lv-zstage.drag { cursor: grabbing; }
+#lv-zimg { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #fff; user-select: none; -webkit-user-drag: none; box-shadow: 0 4px 24px rgba(0,0,0,.25); max-width: none; }
+#lv-zbar { flex: none; display: flex; justify-content: center; padding: 12px; }
+#lv-zl, #lv-zp { font: 600 13px system-ui, sans-serif; color: #374151; min-width: 52px; text-align: center; }
+@media (max-width: 600px) {
+  #lv-stage { padding: 0 8px; }
+  #livre-app .lv-bar { border-radius: 22px; gap: 6px; }
+  #livre-app .btn { padding: 0 11px; height: 36px; font-size: 13px; }
+  #livre-app .btn.icon { width: 36px; padding: 0; }
+  #lv-ind { min-width: 84px; }
+  #livre-app .sep { display: none; }
+  #lv-fullbtn { display: none; }
+}
+</style>
+
+<div id="livre-app">
+  <div id="lv-stage">
+    <button3 class="lv-nav" id="lv-prev" role="button" tabindex="0" aria-label="Page pr&eacute;c&eacute;dente"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button3>
+    <button3 class="lv-nav" id="lv-next" role="button" tabindex="0" aria-label="Page suivante"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button3>
+  </div>
+  <footer2 id="lv-foot">
+    <div id="lv-sec"></div>
+    <div class="lv-bar">
+      <button3 class="btn icon" id="lv-first" role="button" tabindex="0" aria-label="Premi&egrave;re page"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></svg></button3>
+      <span id="lv-ind">Pages 1-2</span>
+      <span id="lv-gogrp"><span class="sep"></span>
+      <input type="number" class="lv-num" id="lv-goto" min="1" placeholder="N°">
+      <button3 class="btn primary" id="lv-go" role="button" tabindex="0">Aller</button3></span>
+      <button3 class="btn" id="lv-tocbtn" role="button" tabindex="0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Sommaire</span></button3>
+      <span class="sep"></span>
+      <button3 class="btn" id="lv-zbL" role="button" tabindex="0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg><span id="lv-zbLt">Zoom gauche</span></button3>
+      <button3 class="btn" id="lv-zbR" role="button" tabindex="0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg><span>Zoom droite</span></button3>
+      <span id="lv-exgrp"><span class="sep"></span>
+      <button3 class="btn primary" id="lv-check" role="button" tabindex="0">&#10004; Corriger</button3>
+      <button3 class="btn" id="lv-sol" role="button" tabindex="0">Solutions</button3>
+      <button3 class="btn" id="lv-clear" role="button" tabindex="0">Effacer</button3>
+      </span>
+      <button3 class="btn icon" id="lv-fullbtn" role="button" tabindex="0" aria-label="Plein &eacute;cran" title="Plein &eacute;cran"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button3>
+    </div>
+  </footer2>
+  <div id="lv-game"><div id="lv-gcard"><div id="lv-ghead"><div id="lv-gtitle"></div><div class="gb" id="lv-gclose" role="button" tabindex="0">&#10005; Fermer</div></div><div id="lv-gbody"></div></div></div>
+  <div id="lv-toc"><button3 class="btn icon danger" id="lv-tocclose" role="button" tabindex="0" aria-label="Fermer" title="Fermer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button3><h3>Sommaire &ndash; Unit&eacute; 3</h3><div id="lv-toclist"></div></div>
+  <div id="lv-zoom">
+    <div id="lv-zstage"><img id="lv-zimg" alt=""></div>
+    <div id="lv-zbar"><div class="lv-bar">
+      <button3 class="btn" id="lv-zprev" role="button" tabindex="0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span>Pr&eacute;c&eacute;dente</span></button3>
+      <span class="sep"></span>
+      <button3 class="btn icon" id="lv-zout" role="button" tabindex="0" aria-label="Zoom arri&egrave;re"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button3>
+      <span id="lv-zl">100%</span>
+      <button3 class="btn icon" id="lv-zin" role="button" tabindex="0" aria-label="Zoom avant"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button3>
+      <button3 class="btn icon" id="lv-zfit" role="button" tabindex="0" aria-label="Ajuster" title="Ajuster"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button3>
+      <span class="sep"></span>
+      <span id="lv-zp"></span>
+      <button3 class="btn" id="lv-znext" role="button" tabindex="0"><span>Suivante</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button3>
+      <span class="sep"></span>
+      <button3 class="btn icon danger" id="lv-zclose" role="button" tabindex="0" aria-label="Fermer" title="Fermer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button3>
+    </div></div>
+  </div>
+</div>
+
+<script>
+!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).St={})}(this,(function(t){"use strict";class e{constructor(t,e){this.state={angle:0,area:[],position:{x:0,y:0},hardAngle:0,hardDrawingAngle:0},this.createdDensity=e,this.nowDrawingDensity=this.createdDensity,this.render=t}setDensity(t){this.createdDensity=t,this.nowDrawingDensity=t}setDrawingDensity(t){this.nowDrawingDensity=t}setPosition(t){this.state.position=t}setAngle(t){this.state.angle=t}setArea(t){this.state.area=t}setHardDrawingAngle(t){this.state.hardDrawingAngle=t}setHardAngle(t){this.state.hardAngle=t,this.state.hardDrawingAngle=t}setOrientation(t){this.orientation=t}getDrawingDensity(){return this.nowDrawingDensity}getDensity(){return this.createdDensity}getHardAngle(){return this.state.hardAngle}}class i extends e{constructor(t,e,i){super(t,i),this.image=null,this.isLoad=!1,this.loadingAngle=0,this.image=new Image,this.image.src=e}draw(t){const e=this.render.getContext(),i=this.render.convertToGlobal(this.state.position),s=this.render.getRect().pageWidth,n=this.render.getRect().height;e.save(),e.translate(i.x,i.y),e.beginPath();for(let t of this.state.area)null!==t&&(t=this.render.convertToGlobal(t),e.lineTo(t.x-i.x,t.y-i.y));e.rotate(this.state.angle),e.clip(),this.isLoad?e.drawImage(this.image,0,0,s,n):this.drawLoader(e,{x:0,y:0},s,n),e.restore()}simpleDraw(t){const e=this.render.getRect(),i=this.render.getContext(),s=e.pageWidth,n=e.height,h=1===t?e.left+e.pageWidth:e.left,r=e.top;this.isLoad?i.drawImage(this.image,h,r,s,n):this.drawLoader(i,{x:h,y:r},s,n)}drawLoader(t,e,i,s){t.beginPath(),t.strokeStyle="rgb(200, 200, 200)",t.fillStyle="rgb(255, 255, 255)",t.lineWidth=1,t.rect(e.x+1,e.y+1,i-1,s-1),t.stroke(),t.fill();const n={x:e.x+i/2,y:e.y+s/2};t.beginPath(),t.lineWidth=10,t.arc(n.x,n.y,20,this.loadingAngle,3*Math.PI/2+this.loadingAngle),t.stroke(),t.closePath(),this.loadingAngle+=.07,this.loadingAngle>=2*Math.PI&&(this.loadingAngle=0)}load(){this.isLoad||(this.image.onload=()=>{this.isLoad=!0})}newTemporaryCopy(){return this}getTemporaryCopy(){return this}hideTemporaryCopy(){}}class s{constructor(t,e){this.pages=[],this.currentPageIndex=0,this.currentSpreadIndex=0,this.landscapeSpread=[],this.portraitSpread=[],this.render=e,this.app=t,this.currentPageIndex=0,this.isShowCover=this.app.getSettings().showCover}destroy(){this.pages=[]}createSpread(){this.landscapeSpread=[],this.portraitSpread=[];for(let t=0;t<this.pages.length;t++)this.portraitSpread.push([t]);let t=0;this.isShowCover&&(this.pages[0].setDensity("hard"),this.landscapeSpread.push([t]),t++);for(let e=t;e<this.pages.length;e+=2)e<this.pages.length-1?this.landscapeSpread.push([e,e+1]):(this.landscapeSpread.push([e]),this.pages[e].setDensity("hard"))}getSpread(){return"landscape"===this.render.getOrientation()?this.landscapeSpread:this.portraitSpread}getSpreadIndexByPage(t){const e=this.getSpread();for(let i=0;i<e.length;i++)if(t===e[i][0]||t===e[i][1])return i;return null}getPageCount(){return this.pages.length}getPages(){return this.pages}getPage(t){if(t>=0&&t<this.pages.length)return this.pages[t];throw new Error("Invalid page number")}nextBy(t){const e=this.pages.indexOf(t);return e<this.pages.length-1?this.pages[e+1]:null}prevBy(t){const e=this.pages.indexOf(t);return e>0?this.pages[e-1]:null}getFlippingPage(t){const e=this.currentSpreadIndex;if("portrait"===this.render.getOrientation())return 0===t?this.pages[e].newTemporaryCopy():this.pages[e-1];{const i=0===t?this.getSpread()[e+1]:this.getSpread()[e-1];return 1===i.length||0===t?this.pages[i[0]]:this.pages[i[1]]}}getBottomPage(t){const e=this.currentSpreadIndex;if("portrait"===this.render.getOrientation())return 0===t?this.pages[e+1]:this.pages[e-1];{const i=0===t?this.getSpread()[e+1]:this.getSpread()[e-1];return 1===i.length?this.pages[i[0]]:0===t?this.pages[i[1]]:this.pages[i[0]]}}showNext(){this.currentSpreadIndex<this.getSpread().length&&(this.currentSpreadIndex++,this.showSpread())}showPrev(){this.currentSpreadIndex>0&&(this.currentSpreadIndex--,this.showSpread())}getCurrentPageIndex(){return this.currentPageIndex}show(t=null){if(null===t&&(t=this.currentPageIndex),t<0||t>=this.pages.length)return;const e=this.getSpreadIndexByPage(t);null!==e&&(this.currentSpreadIndex=e,this.showSpread())}getCurrentSpreadIndex(){return this.currentSpreadIndex}setCurrentSpreadIndex(t){if(!(t>=0&&t<this.getSpread().length))throw new Error("Invalid page");this.currentSpreadIndex=t}showSpread(){const t=this.getSpread()[this.currentSpreadIndex];2===t.length?(this.render.setLeftPage(this.pages[t[0]]),this.render.setRightPage(this.pages[t[1]])):"landscape"===this.render.getOrientation()&&t[0]===this.pages.length-1?(this.render.setLeftPage(this.pages[t[0]]),this.render.setRightPage(null)):(this.render.setLeftPage(null),this.render.setRightPage(this.pages[t[0]])),this.currentPageIndex=t[0],this.app.updatePageIndex(this.currentPageIndex)}}class n extends s{constructor(t,e,i){super(t,e),this.imagesHref=i}load(){for(const t of this.imagesHref){const e=new i(this.render,t,"soft");e.load(),this.pages.push(e)}this.createSpread()}}class h{static GetDistanceBetweenTwoPoint(t,e){return null===t||null===e?1/0:Math.sqrt(Math.pow(e.x-t.x,2)+Math.pow(e.y-t.y,2))}static GetSegmentLength(t){return h.GetDistanceBetweenTwoPoint(t[0],t[1])}static GetAngleBetweenTwoLine(t,e){const i=t[0].y-t[1].y,s=e[0].y-e[1].y,n=t[1].x-t[0].x,h=e[1].x-e[0].x;return Math.acos((i*s+n*h)/(Math.sqrt(i*i+n*n)*Math.sqrt(s*s+h*h)))}static PointInRect(t,e){return null===e?null:e.x>=t.left&&e.x<=t.width+t.left&&e.y>=t.top&&e.y<=t.top+t.height?e:null}static GetRotatedPoint(t,e,i){return{x:t.x*Math.cos(i)+t.y*Math.sin(i)+e.x,y:t.y*Math.cos(i)-t.x*Math.sin(i)+e.y}}static LimitPointToCircle(t,e,i){if(h.GetDistanceBetweenTwoPoint(t,i)<=e)return i;const s=t.x,n=t.y,r=i.x,o=i.y;let a=Math.sqrt(Math.pow(e,2)*Math.pow(s-r,2)/(Math.pow(s-r,2)+Math.pow(n-o,2)))+s;i.x<0&&(a*=-1);let g=(a-s)*(n-o)/(s-r)+n;return s-r+n===0&&(g=e),{x:a,y:g}}static GetIntersectBetweenTwoSegment(t,e,i){return h.PointInRect(t,h.GetIntersectBeetwenTwoLine(e,i))}static GetIntersectBeetwenTwoLine(t,e){const i=t[0].y-t[1].y,s=e[0].y-e[1].y,n=t[1].x-t[0].x,h=e[1].x-e[0].x,r=t[0].x*t[1].y-t[1].x*t[0].y,o=e[0].x*e[1].y-e[1].x*e[0].y,a=i*o-s*r,g=n*o-h*r,l=-(r*h-o*n)/(i*h-s*n),d=-(i*o-s*r)/(i*h-s*n);if(isFinite(l)&&isFinite(d))return{x:l,y:d};if(Math.abs(a-g)<.1)throw new Error("Segment included");return null}static GetCordsFromTwoPoint(t,e){const i=Math.abs(t.x-e.x),s=Math.abs(t.y-e.y),n=Math.max(i,s),h=[t];function r(t,e,i,s,n){return e>t?t+n*(i/s):e<t?t-n*(i/s):t}for(let o=1;o<=n;o+=1)h.push({x:r(t.x,e.x,i,n,o),y:r(t.y,e.y,s,n,o)});return h}}class r extends e{constructor(t,e,i){super(t,i),this.copiedElement=null,this.temporaryCopy=null,this.isLoad=!1,this.element=e,this.element.classList.add("stf__item"),this.element.classList.add("--"+i)}newTemporaryCopy(){return"hard"===this.nowDrawingDensity?this:(null===this.temporaryCopy&&(this.copiedElement=this.element.cloneNode(!0),this.element.parentElement.appendChild(this.copiedElement),this.temporaryCopy=new r(this.render,this.copiedElement,this.nowDrawingDensity)),this.getTemporaryCopy())}getTemporaryCopy(){return this.temporaryCopy}hideTemporaryCopy(){null!==this.temporaryCopy&&(this.copiedElement.remove(),this.copiedElement=null,this.temporaryCopy=null)}draw(t){const e=t||this.nowDrawingDensity,i=this.render.convertToGlobal(this.state.position),s=this.render.getRect().pageWidth,n=this.render.getRect().height;this.element.classList.remove("--simple");const h=`\n            display: block;\n            z-index: ${this.element.style.zIndex};\n            left: 0;\n            top: 0;\n            width: ${s}px;\n            height: ${n}px;\n        `;"hard"===e?this.drawHard(h):this.drawSoft(i,h)}drawHard(t=""){const e=this.render.getRect().left+this.render.getRect().width/2,i=this.state.hardDrawingAngle,s=t+"\n                backface-visibility: hidden;\n                -webkit-backface-visibility: hidden;\n                clip-path: none;\n                -webkit-clip-path: none;\n            "+(0===this.orientation?`transform-origin: ${this.render.getRect().pageWidth}px 0; \n                   transform: translate3d(0, 0, 0) rotateY(${i}deg);`:`transform-origin: 0 0; \n                   transform: translate3d(${e}px, 0, 0) rotateY(${i}deg);`);this.element.style.cssText=s}drawSoft(t,e=""){let i="polygon( ";for(const t of this.state.area)if(null!==t){let e=1===this.render.getDirection()?{x:-t.x+this.state.position.x,y:t.y-this.state.position.y}:{x:t.x-this.state.position.x,y:t.y-this.state.position.y};e=h.GetRotatedPoint(e,{x:0,y:0},this.state.angle),i+=e.x+"px "+e.y+"px, "}i=i.slice(0,-2),i+=")";const s=e+`transform-origin: 0 0; clip-path: ${i}; -webkit-clip-path: ${i};`+(this.render.isSafari()&&0===this.state.angle?`transform: translate(${t.x}px, ${t.y}px);`:`transform: translate3d(${t.x}px, ${t.y}px, 0) rotate(${this.state.angle}rad);`);this.element.style.cssText=s}simpleDraw(t){const e=this.render.getRect(),i=e.pageWidth,s=e.height,n=1===t?e.left+e.pageWidth:e.left,h=e.top;this.element.classList.add("--simple"),this.element.style.cssText=`\n            position: absolute; \n            display: block; \n            height: ${s}px; \n            left: ${n}px; \n            top: ${h}px; \n            width: ${i}px; \n            z-index: ${this.render.getSettings().startZIndex+1};`}getElement(){return this.element}load(){this.isLoad=!0}setOrientation(t){super.setOrientation(t),this.element.classList.remove("--left","--right"),this.element.classList.add(1===t?"--right":"--left")}setDrawingDensity(t){this.element.classList.remove("--soft","--hard"),this.element.classList.add("--"+t),super.setDrawingDensity(t)}}class o extends s{constructor(t,e,i,s){super(t,e),this.element=i,this.pagesElement=s}load(){for(const t of this.pagesElement){const e=new r(this.render,t,"hard"===t.dataset.density?"hard":"soft");e.load(),this.pages.push(e)}this.createSpread()}}class a{constructor(t,e,i,s){this.direction=t,this.corner=e,this.topIntersectPoint=null,this.sideIntersectPoint=null,this.bottomIntersectPoint=null,this.pageWidth=parseInt(i,10),this.pageHeight=parseInt(s,10)}calc(t){try{return this.position=this.calcAngleAndPosition(t),this.calculateIntersectPoint(this.position),!0}catch(t){return!1}}getFlippingClipArea(){const t=[];let e=!1;return t.push(this.rect.topLeft),t.push(this.topIntersectPoint),null===this.sideIntersectPoint?e=!0:(t.push(this.sideIntersectPoint),null===this.bottomIntersectPoint&&(e=!1)),t.push(this.bottomIntersectPoint),(e||"bottom"===this.corner)&&t.push(this.rect.bottomLeft),t}getBottomClipArea(){const t=[];return t.push(this.topIntersectPoint),"top"===this.corner?t.push({x:this.pageWidth,y:0}):(null!==this.topIntersectPoint&&t.push({x:this.pageWidth,y:0}),t.push({x:this.pageWidth,y:this.pageHeight})),null!==this.sideIntersectPoint?h.GetDistanceBetweenTwoPoint(this.sideIntersectPoint,this.topIntersectPoint)>=10&&t.push(this.sideIntersectPoint):"top"===this.corner&&t.push({x:this.pageWidth,y:this.pageHeight}),t.push(this.bottomIntersectPoint),t.push(this.topIntersectPoint),t}getAngle(){return 0===this.direction?-this.angle:this.angle}getRect(){return this.rect}getPosition(){return this.position}getActiveCorner(){return 0===this.direction?this.rect.topLeft:this.rect.topRight}getDirection(){return this.direction}getFlippingProgress(){return Math.abs((this.position.x-this.pageWidth)/(2*this.pageWidth)*100)}getCorner(){return this.corner}getBottomPagePosition(){return 1===this.direction?{x:this.pageWidth,y:0}:{x:0,y:0}}getShadowStartPoint(){return"top"===this.corner?this.topIntersectPoint:null!==this.sideIntersectPoint?this.sideIntersectPoint:this.topIntersectPoint}getShadowAngle(){const t=h.GetAngleBetweenTwoLine(this.getSegmentToShadowLine(),[{x:0,y:0},{x:this.pageWidth,y:0}]);return 0===this.direction?t:Math.PI-t}calcAngleAndPosition(t){let e=t;if(this.updateAngleAndGeometry(e),e="top"===this.corner?this.checkPositionAtCenterLine(e,{x:0,y:0},{x:0,y:this.pageHeight}):this.checkPositionAtCenterLine(e,{x:0,y:this.pageHeight},{x:0,y:0}),Math.abs(e.x-this.pageWidth)<1&&Math.abs(e.y)<1)throw new Error("Point is too small");return e}updateAngleAndGeometry(t){this.angle=this.calculateAngle(t),this.rect=this.getPageRect(t)}calculateAngle(t){const e=this.pageWidth-t.x+1,i="bottom"===this.corner?this.pageHeight-t.y:t.y;let s=2*Math.acos(e/Math.sqrt(i*i+e*e));i<0&&(s=-s);const n=Math.PI-s;if(!isFinite(s)||n>=0&&n<.003)throw new Error("The G point is too small");return"bottom"===this.corner&&(s=-s),s}getPageRect(t){return"top"===this.corner?this.getRectFromBasePoint([{x:0,y:0},{x:this.pageWidth,y:0},{x:0,y:this.pageHeight},{x:this.pageWidth,y:this.pageHeight}],t):this.getRectFromBasePoint([{x:0,y:-this.pageHeight},{x:this.pageWidth,y:-this.pageHeight},{x:0,y:0},{x:this.pageWidth,y:0}],t)}getRectFromBasePoint(t,e){return{topLeft:this.getRotatedPoint(t[0],e),topRight:this.getRotatedPoint(t[1],e),bottomLeft:this.getRotatedPoint(t[2],e),bottomRight:this.getRotatedPoint(t[3],e)}}getRotatedPoint(t,e){return{x:t.x*Math.cos(this.angle)+t.y*Math.sin(this.angle)+e.x,y:t.y*Math.cos(this.angle)-t.x*Math.sin(this.angle)+e.y}}calculateIntersectPoint(t){const e={left:-1,top:-1,width:this.pageWidth+2,height:this.pageHeight+2};"top"===this.corner?(this.topIntersectPoint=h.GetIntersectBetweenTwoSegment(e,[t,this.rect.topRight],[{x:0,y:0},{x:this.pageWidth,y:0}]),this.sideIntersectPoint=h.GetIntersectBetweenTwoSegment(e,[t,this.rect.bottomLeft],[{x:this.pageWidth,y:0},{x:this.pageWidth,y:this.pageHeight}]),this.bottomIntersectPoint=h.GetIntersectBetweenTwoSegment(e,[this.rect.bottomLeft,this.rect.bottomRight],[{x:0,y:this.pageHeight},{x:this.pageWidth,y:this.pageHeight}])):(this.topIntersectPoint=h.GetIntersectBetweenTwoSegment(e,[this.rect.topLeft,this.rect.topRight],[{x:0,y:0},{x:this.pageWidth,y:0}]),this.sideIntersectPoint=h.GetIntersectBetweenTwoSegment(e,[t,this.rect.topLeft],[{x:this.pageWidth,y:0},{x:this.pageWidth,y:this.pageHeight}]),this.bottomIntersectPoint=h.GetIntersectBetweenTwoSegment(e,[this.rect.bottomLeft,this.rect.bottomRight],[{x:0,y:this.pageHeight},{x:this.pageWidth,y:this.pageHeight}]))}checkPositionAtCenterLine(t,e,i){let s=t;const n=h.LimitPointToCircle(e,this.pageWidth,s);s!==n&&(s=n,this.updateAngleAndGeometry(s));const r=Math.sqrt(Math.pow(this.pageWidth,2)+Math.pow(this.pageHeight,2));let o=this.rect.bottomRight,a=this.rect.topLeft;if("bottom"===this.corner&&(o=this.rect.topRight,a=this.rect.bottomLeft),o.x<=0){const t=h.LimitPointToCircle(i,r,a);t!==s&&(s=t,this.updateAngleAndGeometry(s))}return s}getSegmentToShadowLine(){const t=this.getShadowStartPoint();return[t,t!==this.sideIntersectPoint&&null!==this.sideIntersectPoint?this.sideIntersectPoint:this.bottomIntersectPoint]}}class g{constructor(t,e){this.flippingPage=null,this.bottomPage=null,this.calc=null,this.state="read",this.render=t,this.app=e}fold(t){this.setState("user_fold"),null===this.calc&&this.start(t),this.do(this.render.convertToPage(t))}flip(t){if(this.app.getSettings().disableFlipByClick&&!this.isPointOnCorners(t))return;if(null!==this.calc&&this.render.finishAnimation(),!this.start(t))return;const e=this.getBoundsRect();this.setState("flipping");const i=e.height/10,s="bottom"===this.calc.getCorner()?e.height-i:i,n="bottom"===this.calc.getCorner()?e.height:0;this.calc.calc({x:e.pageWidth-i,y:s}),this.animateFlippingTo({x:e.pageWidth-i,y:s},{x:-e.pageWidth,y:n},!0)}start(t){this.reset();const e=this.render.convertToBook(t),i=this.getBoundsRect(),s=this.getDirectionByPoint(e),n=e.y>=i.height/2?"bottom":"top";if(!this.checkDirection(s))return!1;try{if(this.flippingPage=this.app.getPageCollection().getFlippingPage(s),this.bottomPage=this.app.getPageCollection().getBottomPage(s),"landscape"===this.render.getOrientation())if(1===s){const t=this.app.getPageCollection().nextBy(this.flippingPage);null!==t&&this.flippingPage.getDensity()!==t.getDensity()&&(this.flippingPage.setDrawingDensity("hard"),t.setDrawingDensity("hard"))}else{const t=this.app.getPageCollection().prevBy(this.flippingPage);null!==t&&this.flippingPage.getDensity()!==t.getDensity()&&(this.flippingPage.setDrawingDensity("hard"),t.setDrawingDensity("hard"))}return this.render.setDirection(s),this.calc=new a(s,n,i.pageWidth.toString(10),i.height.toString(10)),!0}catch(t){return!1}}do(t){if(null!==this.calc&&this.calc.calc(t)){const t=this.calc.getFlippingProgress();this.bottomPage.setArea(this.calc.getBottomClipArea()),this.bottomPage.setPosition(this.calc.getBottomPagePosition()),this.bottomPage.setAngle(0),this.bottomPage.setHardAngle(0),this.flippingPage.setArea(this.calc.getFlippingClipArea()),this.flippingPage.setPosition(this.calc.getActiveCorner()),this.flippingPage.setAngle(this.calc.getAngle()),0===this.calc.getDirection()?this.flippingPage.setHardAngle(90*(200-2*t)/100):this.flippingPage.setHardAngle(-90*(200-2*t)/100),this.render.setPageRect(this.calc.getRect()),this.render.setBottomPage(this.bottomPage),this.render.setFlippingPage(this.flippingPage),this.render.setShadowData(this.calc.getShadowStartPoint(),this.calc.getShadowAngle(),t,this.calc.getDirection())}}flipToPage(t,e){const i=this.app.getPageCollection().getCurrentSpreadIndex(),s=this.app.getPageCollection().getSpreadIndexByPage(t);try{s>i&&(this.app.getPageCollection().setCurrentSpreadIndex(s-1),this.flipNext(e)),s<i&&(this.app.getPageCollection().setCurrentSpreadIndex(s+1),this.flipPrev(e))}catch(t){}}flipNext(t){this.flip({x:this.render.getRect().left+2*this.render.getRect().pageWidth-10,y:"top"===t?1:this.render.getRect().height-2})}flipPrev(t){this.flip({x:10,y:"top"===t?1:this.render.getRect().height-2})}stopMove(){if(null===this.calc)return;const t=this.calc.getPosition(),e=this.getBoundsRect(),i="bottom"===this.calc.getCorner()?e.height:0;t.x<=0?this.animateFlippingTo(t,{x:-e.pageWidth,y:i},!0):this.animateFlippingTo(t,{x:e.pageWidth,y:i},!1)}showCorner(t){if(!this.checkState("read","fold_corner"))return;const e=this.getBoundsRect(),i=e.pageWidth;if(this.isPointOnCorners(t))if(null===this.calc){if(!this.start(t))return;this.setState("fold_corner"),this.calc.calc({x:i-1,y:1});const s=50,n="bottom"===this.calc.getCorner()?e.height-1:1,h="bottom"===this.calc.getCorner()?e.height-s:s;this.animateFlippingTo({x:i-1,y:n},{x:i-s,y:h},!1,!1)}else this.do(this.render.convertToPage(t));else this.setState("read"),this.render.finishAnimation(),this.stopMove()}animateFlippingTo(t,e,i,s=!0){const n=h.GetCordsFromTwoPoint(t,e),r=[];for(const t of n)r.push(()=>this.do(t));const o=this.getAnimationDuration(n.length);this.render.startAnimation(r,o,()=>{this.calc&&(i&&(1===this.calc.getDirection()?this.app.turnToPrevPage():this.app.turnToNextPage()),s&&(this.render.setBottomPage(null),this.render.setFlippingPage(null),this.render.clearShadow(),this.setState("read"),this.reset()))})}getCalculation(){return this.calc}getState(){return this.state}setState(t){this.state!==t&&(this.app.updateState(t),this.state=t)}getDirectionByPoint(t){const e=this.getBoundsRect();if("portrait"===this.render.getOrientation()){if(t.x-e.pageWidth<=e.width/5)return 1}else if(t.x<e.width/2)return 1;return 0}getAnimationDuration(t){const e=this.app.getSettings().flippingTime;return t>=1e3?e:t/1e3*e}checkDirection(t){return 0===t?this.app.getCurrentPageIndex()<this.app.getPageCount()-1:this.app.getCurrentPageIndex()>=1}reset(){this.calc=null,this.flippingPage=null,this.bottomPage=null}getBoundsRect(){return this.render.getRect()}checkState(...t){for(const e of t)if(this.state===e)return!0;return!1}isPointOnCorners(t){const e=this.getBoundsRect(),i=e.pageWidth,s=Math.sqrt(Math.pow(i,2)+Math.pow(e.height,2))/5,n=this.render.convertToBook(t);return n.x>0&&n.y>0&&n.x<e.width&&n.y<e.height&&(n.x<s||n.x>e.width-s)&&(n.y<s||n.y>e.height-s)}}class l{constructor(t,e){this.leftPage=null,this.rightPage=null,this.flippingPage=null,this.bottomPage=null,this.direction=null,this.orientation=null,this.shadow=null,this.animation=null,this.pageRect=null,this.boundsRect=null,this.timer=0,this.safari=!1,this.setting=e,this.app=t;const i=new RegExp("Version\\/[\\d\\.]+.*Safari/");this.safari=null!==i.exec(window.navigator.userAgent)}render(t){if(null!==this.animation){const e=Math.round((t-this.animation.startedAt)/this.animation.durationFrame);e<this.animation.frames.length?this.animation.frames[e]():(this.animation.onAnimateEnd(),this.animation=null)}this.timer=t,this.drawFrame()}start(){this.update();const t=e=>{this.render(e),requestAnimationFrame(t)};requestAnimationFrame(t)}startAnimation(t,e,i){this.finishAnimation(),this.animation={frames:t,duration:e,durationFrame:e/t.length,onAnimateEnd:i,startedAt:this.timer}}finishAnimation(){null!==this.animation&&(this.animation.frames[this.animation.frames.length-1](),null!==this.animation.onAnimateEnd&&this.animation.onAnimateEnd()),this.animation=null}update(){this.boundsRect=null;const t=this.calculateBoundsRect();this.orientation!==t&&(this.orientation=t,this.app.updateOrientation(t))}calculateBoundsRect(){let t="landscape";const e=this.getBlockWidth(),i=e/2,s=this.getBlockHeight()/2,n=this.setting.width/this.setting.height;let h=this.setting.width,r=this.setting.height,o=i-h;return"stretch"===this.setting.size?(e<2*this.setting.minWidth&&this.app.getSettings().usePortrait&&(t="portrait"),h="portrait"===t?this.getBlockWidth():this.getBlockWidth()/2,h>this.setting.maxWidth&&(h=this.setting.maxWidth),r=h/n,r>this.getBlockHeight()&&(r=this.getBlockHeight(),h=r*n),o="portrait"===t?i-h/2-h:i-h):e<2*h&&this.app.getSettings().usePortrait&&(t="portrait",o=i-h/2-h),this.boundsRect={left:o,top:s-r/2,width:2*h,height:r,pageWidth:h},t}setShadowData(t,e,i,s){if(!this.app.getSettings().drawShadow)return;const n=100*this.getSettings().maxShadowOpacity;this.shadow={pos:t,angle:e,width:3*this.getRect().pageWidth/4*i/100,opacity:(100-i)*n/100/100,direction:s,progress:2*i}}clearShadow(){this.shadow=null}getBlockWidth(){return this.app.getUI().getDistElement().offsetWidth}getBlockHeight(){return this.app.getUI().getDistElement().offsetHeight}getDirection(){return this.direction}getRect(){return null===this.boundsRect&&this.calculateBoundsRect(),this.boundsRect}getSettings(){return this.app.getSettings()}getOrientation(){return this.orientation}setPageRect(t){this.pageRect=t}setDirection(t){this.direction=t}setRightPage(t){null!==t&&t.setOrientation(1),this.rightPage=t}setLeftPage(t){null!==t&&t.setOrientation(0),this.leftPage=t}setBottomPage(t){null!==t&&t.setOrientation(1===this.direction?0:1),this.bottomPage=t}setFlippingPage(t){null!==t&&t.setOrientation(0===this.direction&&"portrait"!==this.orientation?0:1),this.flippingPage=t}convertToBook(t){const e=this.getRect();return{x:t.x-e.left,y:t.y-e.top}}isSafari(){return this.safari}convertToPage(t,e){e||(e=this.direction);const i=this.getRect();return{x:0===e?t.x-i.left-i.width/2:i.width/2-t.x+i.left,y:t.y-i.top}}convertToGlobal(t,e){if(e||(e=this.direction),null==t)return null;const i=this.getRect();return{x:0===e?t.x+i.left+i.width/2:i.width/2-t.x+i.left,y:t.y+i.top}}convertRectToGlobal(t,e){return e||(e=this.direction),{topLeft:this.convertToGlobal(t.topLeft,e),topRight:this.convertToGlobal(t.topRight,e),bottomLeft:this.convertToGlobal(t.bottomLeft,e),bottomRight:this.convertToGlobal(t.bottomRight,e)}}}class d extends l{constructor(t,e,i){super(t,e),this.canvas=i,this.ctx=i.getContext("2d")}getContext(){return this.ctx}reload(){}drawFrame(){this.clear(),"portrait"!==this.orientation&&null!=this.leftPage&&this.leftPage.simpleDraw(0),null!=this.rightPage&&this.rightPage.simpleDraw(1),null!=this.bottomPage&&this.bottomPage.draw(),this.drawBookShadow(),null!=this.flippingPage&&this.flippingPage.draw(),null!=this.shadow&&(this.drawOuterShadow(),this.drawInnerShadow());const t=this.getRect();"portrait"===this.orientation&&(this.ctx.beginPath(),this.ctx.rect(t.left+t.pageWidth,t.top,t.width,t.height),this.ctx.clip())}drawBookShadow(){const t=this.getRect();this.ctx.save(),this.ctx.beginPath();const e=t.width/20;this.ctx.rect(t.left,t.top,t.width,t.height);const i={x:t.left+t.width/2-e/2,y:0};this.ctx.translate(i.x,i.y);const s=this.ctx.createLinearGradient(0,0,e,0);s.addColorStop(0,"rgba(0, 0, 0, 0)"),s.addColorStop(.4,"rgba(0, 0, 0, 0.2)"),s.addColorStop(.49,"rgba(0, 0, 0, 0.1)"),s.addColorStop(.5,"rgba(0, 0, 0, 0.5)"),s.addColorStop(.51,"rgba(0, 0, 0, 0.4)"),s.addColorStop(1,"rgba(0, 0, 0, 0)"),this.ctx.clip(),this.ctx.fillStyle=s,this.ctx.fillRect(0,0,e,2*t.height),this.ctx.restore()}drawOuterShadow(){const t=this.getRect();this.ctx.save(),this.ctx.beginPath(),this.ctx.rect(t.left,t.top,t.width,t.height);const e=this.convertToGlobal({x:this.shadow.pos.x,y:this.shadow.pos.y});this.ctx.translate(e.x,e.y),this.ctx.rotate(Math.PI+this.shadow.angle+Math.PI/2);const i=this.ctx.createLinearGradient(0,0,this.shadow.width,0);0===this.shadow.direction?(this.ctx.translate(0,-100),i.addColorStop(0,"rgba(0, 0, 0, "+this.shadow.opacity+")"),i.addColorStop(1,"rgba(0, 0, 0, 0)")):(this.ctx.translate(-this.shadow.width,-100),i.addColorStop(0,"rgba(0, 0, 0, 0)"),i.addColorStop(1,"rgba(0, 0, 0, "+this.shadow.opacity+")")),this.ctx.clip(),this.ctx.fillStyle=i,this.ctx.fillRect(0,0,this.shadow.width,2*t.height),this.ctx.restore()}drawInnerShadow(){const t=this.getRect();this.ctx.save(),this.ctx.beginPath();const e=this.convertToGlobal({x:this.shadow.pos.x,y:this.shadow.pos.y}),i=this.convertRectToGlobal(this.pageRect);this.ctx.moveTo(i.topLeft.x,i.topLeft.y),this.ctx.lineTo(i.topRight.x,i.topRight.y),this.ctx.lineTo(i.bottomRight.x,i.bottomRight.y),this.ctx.lineTo(i.bottomLeft.x,i.bottomLeft.y),this.ctx.translate(e.x,e.y),this.ctx.rotate(Math.PI+this.shadow.angle+Math.PI/2);const s=3*this.shadow.width/4,n=this.ctx.createLinearGradient(0,0,s,0);0===this.shadow.direction?(this.ctx.translate(-s,-100),n.addColorStop(1,"rgba(0, 0, 0, "+this.shadow.opacity+")"),n.addColorStop(.9,"rgba(0, 0, 0, 0.05)"),n.addColorStop(.7,"rgba(0, 0, 0, "+this.shadow.opacity+")"),n.addColorStop(0,"rgba(0, 0, 0, 0)")):(this.ctx.translate(0,-100),n.addColorStop(0,"rgba(0, 0, 0, "+this.shadow.opacity+")"),n.addColorStop(.1,"rgba(0, 0, 0, 0.05)"),n.addColorStop(.3,"rgba(0, 0, 0, "+this.shadow.opacity+")"),n.addColorStop(1,"rgba(0, 0, 0, 0)")),this.ctx.clip(),this.ctx.fillStyle=n,this.ctx.fillRect(0,0,s,2*t.height),this.ctx.restore()}clear(){this.ctx.fillStyle="white",this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height)}}class p{constructor(t,e,i){this.touchPoint=null,this.swipeTimeout=250,this.onResize=()=>{this.update()},this.onMouseDown=t=>{if(this.checkTarget(t.target)){const e=this.getMousePos(t.clientX,t.clientY);this.app.startUserTouch(e),t.preventDefault()}},this.onTouchStart=t=>{if(this.checkTarget(t.target)&&t.changedTouches.length>0){const e=t.changedTouches[0],i=this.getMousePos(e.clientX,e.clientY);this.touchPoint={point:i,time:Date.now()},setTimeout(()=>{null!==this.touchPoint&&this.app.startUserTouch(i)},this.swipeTimeout),this.app.getSettings().mobileScrollSupport||t.preventDefault()}},this.onMouseUp=t=>{const e=this.getMousePos(t.clientX,t.clientY);this.app.userStop(e)},this.onMouseMove=t=>{const e=this.getMousePos(t.clientX,t.clientY);this.app.userMove(e,!1)},this.onTouchMove=t=>{if(t.changedTouches.length>0){const e=t.changedTouches[0],i=this.getMousePos(e.clientX,e.clientY);this.app.getSettings().mobileScrollSupport?(null!==this.touchPoint&&(Math.abs(this.touchPoint.point.x-i.x)>10||"read"!==this.app.getState())&&t.cancelable&&this.app.userMove(i,!0),"read"!==this.app.getState()&&t.preventDefault()):this.app.userMove(i,!0)}},this.onTouchEnd=t=>{if(t.changedTouches.length>0){const e=t.changedTouches[0],i=this.getMousePos(e.clientX,e.clientY);let s=!1;if(null!==this.touchPoint){const t=i.x-this.touchPoint.point.x,e=Math.abs(i.y-this.touchPoint.point.y);Math.abs(t)>this.swipeDistance&&e<2*this.swipeDistance&&Date.now()-this.touchPoint.time<this.swipeTimeout&&(t>0?this.app.flipPrev(this.touchPoint.point.y<this.app.getRender().getRect().height/2?"top":"bottom"):this.app.flipNext(this.touchPoint.point.y<this.app.getRender().getRect().height/2?"top":"bottom"),s=!0),this.touchPoint=null}this.app.userStop(i,s)}},this.parentElement=t,t.classList.add("stf__parent"),t.insertAdjacentHTML("afterbegin",'<div class="stf__wrapper"></div>'),this.wrapper=t.querySelector(".stf__wrapper"),this.app=e;const s=this.app.getSettings().usePortrait?1:2;t.style.minWidth=i.minWidth*s+"px",t.style.minHeight=i.minHeight+"px","fixed"===i.size&&(t.style.minWidth=i.width*s+"px",t.style.minHeight=i.height+"px"),i.autoSize&&(t.style.width="100%",t.style.maxWidth=2*i.maxWidth+"px"),t.style.display="block",window.addEventListener("resize",this.onResize,!1),this.swipeDistance=i.swipeDistance}destroy(){this.app.getSettings().useMouseEvents&&this.removeHandlers(),this.distElement.remove(),this.wrapper.remove()}getDistElement(){return this.distElement}getWrapper(){return this.wrapper}setOrientationStyle(t){this.wrapper.classList.remove("--portrait","--landscape"),"portrait"===t?(this.app.getSettings().autoSize&&(this.wrapper.style.paddingBottom=this.app.getSettings().height/this.app.getSettings().width*100+"%"),this.wrapper.classList.add("--portrait")):(this.app.getSettings().autoSize&&(this.wrapper.style.paddingBottom=this.app.getSettings().height/(2*this.app.getSettings().width)*100+"%"),this.wrapper.classList.add("--landscape")),this.update()}removeHandlers(){window.removeEventListener("resize",this.onResize),this.distElement.removeEventListener("mousedown",this.onMouseDown),this.distElement.removeEventListener("touchstart",this.onTouchStart),window.removeEventListener("mousemove",this.onMouseMove),window.removeEventListener("touchmove",this.onTouchMove),window.removeEventListener("mouseup",this.onMouseUp),window.removeEventListener("touchend",this.onTouchEnd)}setHandlers(){window.addEventListener("resize",this.onResize,!1),this.app.getSettings().useMouseEvents&&(this.distElement.addEventListener("mousedown",this.onMouseDown),this.distElement.addEventListener("touchstart",this.onTouchStart),window.addEventListener("mousemove",this.onMouseMove),window.addEventListener("touchmove",this.onTouchMove,{passive:!this.app.getSettings().mobileScrollSupport}),window.addEventListener("mouseup",this.onMouseUp),window.addEventListener("touchend",this.onTouchEnd))}getMousePos(t,e){const i=this.distElement.getBoundingClientRect();return{x:t-i.left,y:e-i.top}}checkTarget(t){return!this.app.getSettings().clickEventForward||!["a","button"].includes(t.tagName.toLowerCase())}}class c extends p{constructor(t,e,i,s){super(t,e,i),this.wrapper.insertAdjacentHTML("afterbegin",'<div class="stf__block"></div>'),this.distElement=t.querySelector(".stf__block"),this.items=s;for(const t of s)this.distElement.appendChild(t);this.setHandlers()}clear(){for(const t of this.items)this.parentElement.appendChild(t)}updateItems(t){this.removeHandlers(),this.distElement.innerHTML="";for(const e of t)this.distElement.appendChild(e);this.items=t,this.setHandlers()}update(){this.app.getRender().update()}}class u extends p{constructor(t,e,i){super(t,e,i),this.wrapper.innerHTML='<canvas class="stf__canvas"></canvas>',this.canvas=t.querySelectorAll("canvas")[0],this.distElement=this.canvas,this.resizeCanvas(),this.setHandlers()}resizeCanvas(){const t=getComputedStyle(this.canvas),e=parseInt(t.getPropertyValue("width"),10),i=parseInt(t.getPropertyValue("height"),10);this.canvas.width=e,this.canvas.height=i}getCanvas(){return this.canvas}update(){this.resizeCanvas(),this.app.getRender().update()}}class w extends l{constructor(t,e,i){super(t,e),this.outerShadow=null,this.innerShadow=null,this.hardShadow=null,this.hardInnerShadow=null,this.element=i,this.createShadows()}createShadows(){this.element.insertAdjacentHTML("beforeend",'<div class="stf__outerShadow"></div>\n             <div class="stf__innerShadow"></div>\n             <div class="stf__hardShadow"></div>\n             <div class="stf__hardInnerShadow"></div>'),this.outerShadow=this.element.querySelector(".stf__outerShadow"),this.innerShadow=this.element.querySelector(".stf__innerShadow"),this.hardShadow=this.element.querySelector(".stf__hardShadow"),this.hardInnerShadow=this.element.querySelector(".stf__hardInnerShadow")}clearShadow(){super.clearShadow(),this.outerShadow.style.cssText="display: none",this.innerShadow.style.cssText="display: none",this.hardShadow.style.cssText="display: none",this.hardInnerShadow.style.cssText="display: none"}reload(){this.element.querySelector(".stf__outerShadow")||this.createShadows()}drawHardInnerShadow(){const t=this.getRect(),e=this.shadow.progress>100?200-this.shadow.progress:this.shadow.progress;let i=(100-e)*(2.5*t.pageWidth)/100+20;i>t.pageWidth&&(i=t.pageWidth);let s=`\n            display: block;\n            z-index: ${(this.getSettings().startZIndex+5).toString(10)};\n            width: ${i}px;\n            height: ${t.height}px;\n            background: linear-gradient(to right,\n                rgba(0, 0, 0, ${this.shadow.opacity*e/100}) 5%,\n                rgba(0, 0, 0, 0) 100%);\n            left: ${t.left+t.width/2}px;\n            transform-origin: 0 0;\n        `;s+=0===this.getDirection()&&this.shadow.progress>100||1===this.getDirection()&&this.shadow.progress<=100?"transform: translate3d(0, 0, 0);":"transform: translate3d(0, 0, 0) rotateY(180deg);",this.hardInnerShadow.style.cssText=s}drawHardOuterShadow(){const t=this.getRect();let e=(100-(this.shadow.progress>100?200-this.shadow.progress:this.shadow.progress))*(2.5*t.pageWidth)/100+20;e>t.pageWidth&&(e=t.pageWidth);let i=`\n            display: block;\n            z-index: ${(this.getSettings().startZIndex+4).toString(10)};\n            width: ${e}px;\n            height: ${t.height}px;\n            background: linear-gradient(to left, rgba(0, 0, 0, ${this.shadow.opacity}) 5%, rgba(0, 0, 0, 0) 100%);\n            left: ${t.left+t.width/2}px;\n            transform-origin: 0 0;\n        `;i+=0===this.getDirection()&&this.shadow.progress>100||1===this.getDirection()&&this.shadow.progress<=100?"transform: translate3d(0, 0, 0) rotateY(180deg);":"transform: translate3d(0, 0, 0);",this.hardShadow.style.cssText=i}drawInnerShadow(){const t=this.getRect(),e=3*this.shadow.width/4,i=0===this.getDirection()?e:0,s=0===this.getDirection()?"to left":"to right",n=this.convertToGlobal(this.shadow.pos),r=this.shadow.angle+3*Math.PI/2,o=[this.pageRect.topLeft,this.pageRect.topRight,this.pageRect.bottomRight,this.pageRect.bottomLeft];let a="polygon( ";for(const t of o){let e=1===this.getDirection()?{x:-t.x+this.shadow.pos.x,y:t.y-this.shadow.pos.y}:{x:t.x-this.shadow.pos.x,y:t.y-this.shadow.pos.y};e=h.GetRotatedPoint(e,{x:i,y:100},r),a+=e.x+"px "+e.y+"px, "}a=a.slice(0,-2),a+=")";const g=`\n            display: block;\n            z-index: ${(this.getSettings().startZIndex+10).toString(10)};\n            width: ${e}px;\n            height: ${2*t.height}px;\n            background: linear-gradient(${s},\n                rgba(0, 0, 0, ${this.shadow.opacity}) 5%,\n                rgba(0, 0, 0, 0.05) 15%,\n                rgba(0, 0, 0, ${this.shadow.opacity}) 35%,\n                rgba(0, 0, 0, 0) 100%);\n            transform-origin: ${i}px 100px;\n            transform: translate3d(${n.x-i}px, ${n.y-100}px, 0) rotate(${r}rad);\n            clip-path: ${a};\n            -webkit-clip-path: ${a};\n        `;this.innerShadow.style.cssText=g}drawOuterShadow(){const t=this.getRect(),e=this.convertToGlobal({x:this.shadow.pos.x,y:this.shadow.pos.y}),i=this.shadow.angle+3*Math.PI/2,s=1===this.getDirection()?this.shadow.width:0,n=0===this.getDirection()?"to right":"to left",r=[{x:0,y:0},{x:t.pageWidth,y:0},{x:t.pageWidth,y:t.height},{x:0,y:t.height}];let o="polygon( ";for(const t of r)if(null!==t){let e=1===this.getDirection()?{x:-t.x+this.shadow.pos.x,y:t.y-this.shadow.pos.y}:{x:t.x-this.shadow.pos.x,y:t.y-this.shadow.pos.y};e=h.GetRotatedPoint(e,{x:s,y:100},i),o+=e.x+"px "+e.y+"px, "}o=o.slice(0,-2),o+=")";const a=`\n            display: block;\n            z-index: ${(this.getSettings().startZIndex+10).toString(10)};\n            width: ${this.shadow.width}px;\n            height: ${2*t.height}px;\n            background: linear-gradient(${n}, rgba(0, 0, 0, ${this.shadow.opacity}), rgba(0, 0, 0, 0));\n            transform-origin: ${s}px 100px;\n            transform: translate3d(${e.x-s}px, ${e.y-100}px, 0) rotate(${i}rad);\n            clip-path: ${o};\n            -webkit-clip-path: ${o};\n        `;this.outerShadow.style.cssText=a}drawLeftPage(){"portrait"!==this.orientation&&null!==this.leftPage&&(1===this.direction&&null!==this.flippingPage&&"hard"===this.flippingPage.getDrawingDensity()?(this.leftPage.getElement().style.zIndex=(this.getSettings().startZIndex+5).toString(10),this.leftPage.setHardDrawingAngle(180+this.flippingPage.getHardAngle()),this.leftPage.draw(this.flippingPage.getDrawingDensity())):this.leftPage.simpleDraw(0))}drawRightPage(){null!==this.rightPage&&(0===this.direction&&null!==this.flippingPage&&"hard"===this.flippingPage.getDrawingDensity()?(this.rightPage.getElement().style.zIndex=(this.getSettings().startZIndex+5).toString(10),this.rightPage.setHardDrawingAngle(180+this.flippingPage.getHardAngle()),this.rightPage.draw(this.flippingPage.getDrawingDensity())):this.rightPage.simpleDraw(1))}drawBottomPage(){if(null===this.bottomPage)return;const t=null!=this.flippingPage?this.flippingPage.getDrawingDensity():null;"portrait"===this.orientation&&1===this.direction||(this.bottomPage.getElement().style.zIndex=(this.getSettings().startZIndex+3).toString(10),this.bottomPage.draw(t))}drawFrame(){this.clear(),this.drawLeftPage(),this.drawRightPage(),this.drawBottomPage(),null!=this.flippingPage&&(this.flippingPage.getElement().style.zIndex=(this.getSettings().startZIndex+5).toString(10),this.flippingPage.draw()),null!=this.shadow&&null!==this.flippingPage&&("soft"===this.flippingPage.getDrawingDensity()?(this.drawOuterShadow(),this.drawInnerShadow()):(this.drawHardOuterShadow(),this.drawHardInnerShadow()))}clear(){for(const t of this.app.getPageCollection().getPages())t!==this.leftPage&&t!==this.rightPage&&t!==this.flippingPage&&t!==this.bottomPage&&(t.getElement().style.cssText="display: none"),t.getTemporaryCopy()!==this.flippingPage&&t.hideTemporaryCopy()}update(){super.update(),null!==this.rightPage&&this.rightPage.setOrientation(1),null!==this.leftPage&&this.leftPage.setOrientation(0)}}class x{constructor(){this._default={startPage:0,size:"fixed",width:0,height:0,minWidth:0,maxWidth:0,minHeight:0,maxHeight:0,drawShadow:!0,flippingTime:1e3,usePortrait:!0,startZIndex:0,autoSize:!0,maxShadowOpacity:1,showCover:!1,mobileScrollSupport:!0,swipeDistance:30,clickEventForward:!0,useMouseEvents:!0,showPageCorners:!0,disableFlipByClick:!1}}getSettings(t){const e=this._default;if(Object.assign(e,t),"stretch"!==e.size&&"fixed"!==e.size)throw new Error('Invalid size type. Available only "fixed" and "stretch" value');if(e.width<=0||e.height<=0)throw new Error("Invalid width or height");if(e.flippingTime<=0)throw new Error("Invalid flipping time");return"stretch"===e.size?(e.minWidth<=0&&(e.minWidth=100),e.maxWidth<e.minWidth&&(e.maxWidth=2e3),e.minHeight<=0&&(e.minHeight=100),e.maxHeight<e.minHeight&&(e.maxHeight=2e3)):(e.minWidth=e.width,e.maxWidth=e.width,e.minHeight=e.height,e.maxHeight=e.height),e}}!function(t,e){void 0===e&&(e={});var i=e.insertAt;if(t&&"undefined"!=typeof document){var s=document.head||document.getElementsByTagName("head")[0],n=document.createElement("style");n.type="text/css","top"===i&&s.firstChild?s.insertBefore(n,s.firstChild):s.appendChild(n),n.styleSheet?n.styleSheet.cssText=t:n.appendChild(document.createTextNode(t))}}(".stf__parent {\n  position: relative;\n  display: block;\n  box-sizing: border-box;\n  transform: translateZ(0);\n\n  -ms-touch-action: pan-y;\n  touch-action: pan-y;\n}\n\n.sft__wrapper {\n  position: relative;\n  width: 100%;\n  box-sizing: border-box;\n}\n\n.stf__parent canvas {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  left: 0;\n  top: 0;\n}\n\n.stf__block {\n  position: absolute;\n  width: 100%;\n  height: 100%;\n  box-sizing: border-box;\n  perspective: 2000px;\n}\n\n.stf__item {\n  display: none;\n  position: absolute;\n  transform-style: preserve-3d;\n}\n\n.stf__outerShadow {\n  position: absolute;\n  left: 0;\n  top: 0;\n}\n\n.stf__innerShadow {\n  position: absolute;\n  left: 0;\n  top: 0;\n}\n\n.stf__hardShadow {\n  position: absolute;\n  left: 0;\n  top: 0;\n}\n\n.stf__hardInnerShadow {\n  position: absolute;\n  left: 0;\n  top: 0;\n}");t.PageFlip=class extends class{constructor(){this.events=new Map}on(t,e){return this.events.has(t)?this.events.get(t).push(e):this.events.set(t,[e]),this}off(t){this.events.delete(t)}trigger(t,e,i=null){if(this.events.has(t))for(const s of this.events.get(t))s({data:i,object:e})}}{constructor(t,e){super(),this.isUserTouch=!1,this.isUserMove=!1,this.setting=null,this.pages=null,this.setting=(new x).getSettings(e),this.block=t}destroy(){this.ui.destroy(),this.block.remove()}update(){this.render.update(),this.pages.show()}loadFromImages(t){this.ui=new u(this.block,this,this.setting);const e=this.ui.getCanvas();this.render=new d(this,this.setting,e),this.flipController=new g(this.render,this),this.pages=new n(this,this.render,t),this.pages.load(),this.render.start(),this.pages.show(this.setting.startPage),setTimeout(()=>{this.ui.update(),this.trigger("init",this,{page:this.setting.startPage,mode:this.render.getOrientation()})},1)}loadFromHTML(t){this.ui=new c(this.block,this,this.setting,t),this.render=new w(this,this.setting,this.ui.getDistElement()),this.flipController=new g(this.render,this),this.pages=new o(this,this.render,this.ui.getDistElement(),t),this.pages.load(),this.render.start(),this.pages.show(this.setting.startPage),setTimeout(()=>{this.ui.update(),this.trigger("init",this,{page:this.setting.startPage,mode:this.render.getOrientation()})},1)}updateFromImages(t){const e=this.pages.getCurrentPageIndex();this.pages.destroy(),this.pages=new n(this,this.render,t),this.pages.load(),this.pages.show(e),this.trigger("update",this,{page:e,mode:this.render.getOrientation()})}updateFromHtml(t){const e=this.pages.getCurrentPageIndex();this.pages.destroy(),this.pages=new o(this,this.render,this.ui.getDistElement(),t),this.pages.load(),this.ui.updateItems(t),this.render.reload(),this.pages.show(e),this.trigger("update",this,{page:e,mode:this.render.getOrientation()})}clear(){this.pages.destroy(),this.ui.clear()}turnToPrevPage(){this.pages.showPrev()}turnToNextPage(){this.pages.showNext()}turnToPage(t){this.pages.show(t)}flipNext(t="top"){this.flipController.flipNext(t)}flipPrev(t="top"){this.flipController.flipPrev(t)}flip(t,e="top"){this.flipController.flipToPage(t,e)}updateState(t){this.trigger("changeState",this,t)}updatePageIndex(t){this.trigger("flip",this,t)}updateOrientation(t){this.ui.setOrientationStyle(t),this.update(),this.trigger("changeOrientation",this,t)}getPageCount(){return this.pages.getPageCount()}getCurrentPageIndex(){return this.pages.getCurrentPageIndex()}getPage(t){return this.pages.getPage(t)}getRender(){return this.render}getFlipController(){return this.flipController}getOrientation(){return this.render.getOrientation()}getBoundsRect(){return this.render.getRect()}getSettings(){return this.setting}getUI(){return this.ui}getState(){return this.flipController.getState()}getPageCollection(){return this.pages}startUserTouch(t){this.mousePosition=t,this.isUserTouch=!0,this.isUserMove=!1}userMove(t,e){this.isUserTouch||e||!this.setting.showPageCorners?this.isUserTouch&&h.GetDistanceBetweenTwoPoint(this.mousePosition,t)>5&&(this.isUserMove=!0,this.flipController.fold(t)):this.flipController.showCorner(t)}userStop(t,e=!1){this.isUserTouch&&(this.isUserTouch=!1,e||(this.isUserMove?this.flipController.stopMove():this.flipController.flip(t)))}},Object.defineProperty(t,"__esModule",{value:!0})}));
+
+</script>
+<script>
+(function () {
+  /* ====== A MODIFIER SI BESOIN ======
+     BASE : debut de l'URL des images envoyees dans "Fichiers et chargements" (Studio).
+     Par defaut "/static/studio/ikenas/" (les fichiers ce2-u3-001.jpg ... ce2-u3-036.jpg doivent etre a plat).
+     Si les images ne s'affichent pas, collez ici le debut de l'URL web d'un fichier, par ex.
+     "/asset-v1:ORG+COURS+SESSION+type@asset+block@"                                   */
+  var BASE = "/ressources/la-magie-des-mots/u3/ce2/";
+  var FROM = 21, TO = 36, TOTAL = TO - FROM + 1, OFF = FROM - 1;
+  var RATIO = 581.102 / 793.701;
+
+  var app = document.getElementById("livre-app");
+  var stage = document.getElementById("lv-stage");
+  var $ = function (id) { return document.getElementById(id); };
+  function url(i) { return BASE + "ce2-u3-" + String(OFF + i + 1).padStart(3, "0") + ".jpg"; }
+
+  var flip = null, book = null, imgs = [];
+
+  /* ====== SOMMAIRE / SECTIONS ====== */
+  var SEC = [{"t": "Ouverture de l'unité", "f": 1, "to": 2}, {"t": "Oral – Prévenir et donner des conseils", "f": 3, "to": 3}, {"t": "Lecture 1 – Hansel et Gretel au café Internet", "f": 4, "to": 5}, {"t": "Lecture 2 – Le Petit Nigaud", "f": 6, "to": 7}, {"t": "Grammaire – Le sujet du verbe", "f": 8, "to": 9}, {"t": "Conjugaison – Les verbes du 3e groupe au présent", "f": 10, "to": 11}, {"t": "Orthographe – son / sont", "f": 12, "to": 13}, {"t": "Vocabulaire – Les synonymes", "f": 14, "to": 15}, {"t": "Poésie – Les enfants de la Terre", "f": 16, "to": 17}, {"t": "Production écrite – Une affiche de sécurité", "f": 18, "to": 18}, {"t": "Médiation culturelle – Les bons gestes", "f": 19, "to": 19}, {"t": "Compétences de vie – Les dangers de la route", "f": 20, "to": 20}, {"t": "Oral – Proposer un repas équilibré", "f": 21, "to": 21}, {"t": "Lecture 3 – Le réchauffement climatique", "f": 22, "to": 23}, {"t": "Lecture 4 – Le travail des enfants", "f": 24, "to": 25}, {"t": "Grammaire – Le COD et le COI", "f": 26, "to": 27}, {"t": "Conjugaison – L'imparfait des verbes du 1er groupe", "f": 28, "to": 29}, {"t": "Orthographe – a / as / à", "f": 30, "to": 31}, {"t": "Vocabulaire – Les antonymes", "f": 32, "to": 33}, {"t": "Production écrite – Une journée ordinaire", "f": 34, "to": 34}, {"t": "Évaluation – J'évalue mes compétences", "f": 35, "to": 35}, {"t": "Carte mentale de l'unité", "f": 36, "to": 36}];
+  var GRP = [{"t": "Section 1 – Les dangers qui nous menacent", "a": 1, "b": 12, "ls": [{"t": "Ouverture de l'unité", "p": 1}, {"t": "Oral – Prévenir et donner des conseils", "p": 3}, {"t": "Lecture 1 – Hansel et Gretel au café Internet", "p": 4}, {"t": "Lecture 2 – Le Petit Nigaud", "p": 6}, {"t": "Grammaire – Le sujet du verbe", "p": 8}, {"t": "Conjugaison – Les verbes du 3e groupe au présent", "p": 10}, {"t": "Orthographe – son / sont", "p": 12}, {"t": "Vocabulaire – Les synonymes", "p": 14}, {"t": "Poésie – Les enfants de la Terre", "p": 16}, {"t": "Production écrite – Une affiche de sécurité", "p": 18}, {"t": "Médiation culturelle – Les bons gestes", "p": 19}, {"t": "Compétences de vie – Les dangers de la route", "p": 20}]}, {"t": "Section 2 – Faisons attention à notre alimentation !", "a": 13, "b": 22, "ls": [{"t": "Oral – Proposer un repas équilibré", "p": 21}, {"t": "Lecture 3 – Le réchauffement climatique", "p": 22}, {"t": "Lecture 4 – Le travail des enfants", "p": 24}, {"t": "Grammaire – Le COD et le COI", "p": 26}, {"t": "Conjugaison – L'imparfait des verbes du 1er groupe", "p": 28}, {"t": "Orthographe – a / as / à", "p": 30}, {"t": "Vocabulaire – Les antonymes", "p": 32}, {"t": "Production écrite – Une journée ordinaire", "p": 34}, {"t": "Évaluation – J'évalue mes compétences", "p": 35}, {"t": "Carte mentale de l'unité", "p": 36}]}];
+  var SHOW_TOC = false;
+  function secOf(p) { for (var a = 0; a < SEC.length; a++) if (p >= SEC[a].f && p <= SEC[a].to) return SEC[a]; return null; }
+  function secLabel() {
+    var ps = visPages(), a = secOf(ps[0]), b = ps.length > 1 ? secOf(ps[1]) : a;
+    if (!a) return "";
+    return (b && b !== a) ? a.t + "  |  " + b.t : a.t;
+  }
+  var tocList = $("lv-toclist");
+  GRP.forEach(function (g) {
+    var h = document.createElement("div"); h.className = "tsec"; h.textContent = g.t; h.onclick = function () { gotoP(g.ls[0].p); }; tocList.appendChild(h);
+    var w = document.createElement("div");
+    g.ls.forEach(function (u) { var c = document.createElement("span"); c.className = "tsub"; c.textContent = u.t + "  (p. " + (u.p + 80) + ")"; c.onclick = function () { gotoP(u.p); }; w.appendChild(c); });
+    tocList.appendChild(w);
+  });
+  function gotoP(p) { $("lv-toc").classList.remove("on"); var k = p - 1 - OFF; if (k >= 0 && k < TOTAL && flip) flip.flip(k); }
+  $("lv-tocbtn").onclick = function () { $("lv-toc").classList.add("on"); };
+  $("lv-tocclose").onclick = function () { $("lv-toc").classList.remove("on"); };
+  $("lv-tocbtn").style.display = SHOW_TOC ? "" : "none";
+  if (TOTAL < 3) { $("lv-gogrp").style.display = "none"; $("lv-first").style.display = "none"; }
+
+  /* ====== EXERCICES INTERACTIFS ====== */
+  var EXO = [{"k":"in","id":"p1q1a","p":1,"f":1,"t":"1. « UNICEF : des crises de l'eau menacent… » → thème","a":["crise de l'eau"]},{"k":"in","id":"p1q1b","p":1,"f":1,"t":"1. « La pollution tue 1,7 million de jeunes enfants… » → thème","a":["pollution"]},{"k":"in","id":"p1q1c","p":1,"f":1,"t":"1. « L'épidémie de choléra menace… » → thème","a":["problème de santé"]},{"k":"in","id":"p1q1d","p":1,"f":1,"t":"1. « La cuisine, pièce de tous les dangers… » → thème","a":["accident domestique"]},{"k":"in","id":"p1q2","p":1,"f":1,"t":"2. J'observe l'affiche : le titre convenable"},{"k":"in","id":"p3q1","p":3,"f":1,"t":"1. Qui sont les animateurs de la radio scolaire ?"},{"k":"in","id":"p3q2","p":3,"f":1,"t":"2. Quel est le thème de la discussion ?"},{"k":"in","id":"p3q3","p":3,"f":1,"t":"3. Quels dangers sont mentionnés par l'expert ?"},{"k":"in","id":"p3q4","p":3,"f":1,"t":"4. Que conseille monsieur Rami pour éviter les dangers ?"},{"k":"in","id":"p3q5","p":3,"f":1,"t":"5. Comment Jad réagit-il après avoir entendu les conseils de l'expert ?"},{"k":"in","id":"p4q1","p":4,"f":1,"t":"Anticipation. D'après le titre et les images, que penses-tu du contenu du texte ?"},{"k":"in","id":"p5g1","p":5,"f":1,"t":"1. Quel est le titre de l'histoire ?","a":["Hansel et Gretel au café Internet"]},{"k":"in","id":"p5g2","p":5,"f":1,"t":"2. Combien y a-t-il de paragraphes ?"},{"k":"in","id":"p5g3","p":5,"f":1,"t":"3. Où se situe la maison de la famille ?"},{"k":"in","id":"p5g4","p":5,"f":1,"t":"4. Quels sont les membres de la famille ?"},{"k":"in","id":"p5g5","p":5,"f":1,"t":"5. Qui sont les principaux personnages de l'histoire ?"},{"k":"in","id":"p5d1","p":5,"f":1,"t":"Détaillée 1. Quel est le conseil donné par les parents à Hansel et Gretel ?"},{"k":"in","id":"p5d2","p":5,"f":1,"t":"2. Quel événement déclenche la disparition des enfants ?"},{"k":"in","id":"p5d3","p":5,"f":1,"t":"3. Comment la sorcière attire-t-elle Hansel et Gretel dans le café Internet ?"},{"k":"in","id":"p5d4","p":5,"f":1,"t":"4. Pourquoi le maître d'école appelle-t-il les parents d'Hansel et Gretel ?"},{"k":"in","id":"p5d5","p":5,"f":1,"t":"5. Qui se met à la recherche d'Hansel et Gretel ?"},{"k":"in","id":"p5d6","p":5,"f":1,"t":"6. Que découvrent les enfants lorsqu'ils rentrent chez eux ?"},{"k":"in","id":"p5d7","p":5,"f":1,"t":"7. Quel sentiment prédomine chez Hansel et Gretel à la fin, et pourquoi ?"},{"k":"in","id":"p5pp","p":5,"f":1,"ml":1,"t":"Prêt à parler. Un conseil de tes parents qui t'a aidé : lequel, et comment l'as-tu appliqué ?"},{"k":"in","id":"p5pr","p":5,"f":1,"ml":1,"t":"Prêt à rédiger. Le dialogue entre les parents et leurs enfants après leur retrouvaille."},{"k":"in","id":"p6q1","p":6,"f":1,"t":"Anticipation. D'après le titre et l'image, que pourrait raconter le texte ?"},{"k":"in","id":"p7g1","p":7,"f":1,"t":"1. Quel est le titre de l'histoire ?","a":["Le Petit nigaud"]},{"k":"in","id":"p7g2","p":7,"f":1,"t":"2. Qui sont les trois personnages principaux de l'histoire ?"},{"k":"in","id":"p7g3","p":7,"f":1,"t":"3. Quelle est la source du texte ?"},{"k":"in","id":"p7d1","p":7,"f":1,"t":"Détaillée 1. Que voulaient faire les princes avec la fourmilière ?"},{"k":"in","id":"p7d2","p":7,"f":1,"t":"2. Comment le Petit Nigaud a-t-il réagi quand les princes voulaient attraper les canards ?"},{"k":"in","id":"p7d3","p":7,"f":1,"t":"3. Qu'est-ce que les princes voulaient faire avec le nid d'abeilles ?"},{"k":"in","id":"p7d4","p":7,"f":1,"t":"4. Quel est le problème que les frères rencontrent dans le château ?"},{"k":"in","id":"p7d5","p":7,"f":1,"t":"5. Combien de défis les frères doivent-ils affronter pour sauver le château ?"},{"k":"in","id":"p7d6","p":7,"f":1,"t":"6. Quelles sont les trois épreuves que le vieil homme propose aux frères ?"},{"k":"in","id":"p7d7","p":7,"f":1,"t":"7. Comment le Petit Nigaud réussit-il les épreuves du château ?"},{"k":"in","id":"p7pp","p":7,"f":1,"ml":1,"t":"Prêt à parler. Raconte une fois où tu as aidé quelqu'un ou un animal à éviter un danger."},{"k":"in","id":"p7pr","p":7,"f":1,"ml":1,"t":"Prêt à rédiger. Une pancarte pour sensibiliser à la protection de l'environnement."},{"k":"in","id":"p8q1","p":8,"f":1,"t":"1. Trouve les verbes dans ces phrases. Qui fait les actions ?"},{"k":"in","id":"p8q2","p":8,"f":1,"t":"2. Indique les mots ou groupes de mots placés avant les verbes trouvés."},{"k":"in","id":"p8q3","p":8,"f":1,"t":"3. Quelles questions as-tu posées pour repérer ces mots ?"},{"k":"in","id":"p8q4","p":8,"f":1,"t":"4. Comment les appelle-t-on ? Peut-on les supprimer ?"},{"k":"in","id":"p8q5","p":8,"f":1,"t":"5. Ces sujets sont-ils au singulier ou au pluriel ?"},{"k":"in","id":"p8q6","p":8,"f":1,"t":"6. Y a-t-il une relation entre le sujet et son verbe ? Laquelle ?"},{"k":"in","id":"p9q1a","p":9,"f":1,"t":"1 a. Les parents évitent de laisser… → sujet","a":["Les parents"]},{"k":"in","id":"p9q1b","p":9,"f":1,"t":"1 b. Ahmed, Aya et Sara préparent leur recherche. → sujet","a":["Ahmed, Aya et Sara"]},{"k":"in","id":"p9q1c","p":9,"f":1,"t":"1 c. Mon cousin consulte le médecin. → sujet","a":["Mon cousin"]},{"k":"in","id":"p9q1d","p":9,"f":1,"t":"1 d. À midi, mes amis jouent un match. → sujet","a":["mes amis"]},{"k":"in","id":"p9q1e","p":9,"f":1,"t":"1 e. Le projet de notre classe est le meilleur. → sujet","a":["Le projet de notre classe"]},{"k":"in","id":"p9q2a","p":9,"f":1,"t":"2. Les enfants →","a":["jouent au parc en sécurité"]},{"k":"in","id":"p9q2b","p":9,"f":1,"t":"2. Le feu de circulation →","a":["clignote en rouge"]},{"k":"in","id":"p9q2c","p":9,"f":1,"t":"2. Un skateur →","a":["tombe en roulant"]},{"k":"in","id":"p9q2d","p":9,"f":1,"t":"2. Les passants →","a":["attendent pour traverser"]},{"k":"in","id":"p9q3a","p":9,"f":1,"t":"3 a. L'enfant joue dans le parc. (sujet, singulier ou pluriel)"},{"k":"in","id":"p9q3b","p":9,"f":1,"t":"3 b. Les élèves préparent une affiche."},{"k":"in","id":"p9q3c","p":9,"f":1,"t":"3 c. C'est la maîtresse qui explique la règle."},{"k":"in","id":"p9q3d","p":9,"f":1,"t":"3 d. Ce sont les parents qui aident les enfants."},{"k":"in","id":"p9q4a","p":9,"f":1,"t":"4 a. … a pris son goûter dans la cour."},{"k":"in","id":"p9q4b","p":9,"f":1,"t":"4 b. … regardent attentivement le tableau."},{"k":"in","id":"p9q4c","p":9,"f":1,"t":"4 c. C'est … qui a terminé l'exercice en premier."},{"k":"in","id":"p9q4d","p":9,"f":1,"t":"4 d. Ce sont … qui participent à l'événement."},{"k":"in","id":"p9dl","p":9,"f":1,"ml":1,"t":"Défi langue. Une phrase avec un sujet, et la question « Qui est-ce qui… »"},{"k":"in","id":"p9at","p":9,"f":1,"ml":1,"t":"Atelier. Des phrases avec : Ma famille, Mes amis, Jad et Fati."},{"k":"in","id":"p10q1","p":10,"f":1,"t":"1. À quel temps sont conjugués les verbes en couleur ?"},{"k":"in","id":"p10q2","p":10,"f":1,"t":"2. Pour chaque phrase, indique le pronom personnel et le verbe."},{"k":"in","id":"p10q3","p":10,"f":1,"t":"3. Trouve l'infinitif de chaque verbe."},{"k":"in","id":"p10q4","p":10,"f":1,"t":"4. À quel groupe appartiennent ces verbes ?"},{"k":"in","id":"p10q5","p":10,"f":1,"ml":1,"t":"5. Conjugue ces verbes avec les autres pronoms. Que remarques-tu ?"},{"k":"in","id":"p10q6","p":10,"f":1,"t":"6. Peut-on déduire une règle ?"},{"k":"in","id":"p11t00","p":11,"a":["dis"],"fs":1,"ctr":1,"x":18.93,"y":18.215,"w":13.974,"h":2.032},{"k":"in","id":"p11t01","p":11,"a":["dis"],"fs":1,"ctr":1,"x":18.93,"y":20.682,"w":13.974,"h":2.104},{"k":"in","id":"p11t02","p":11,"a":["dit"],"fs":1,"ctr":1,"x":18.93,"y":23.222,"w":13.974,"h":2.032},{"k":"in","id":"p11t03","p":11,"a":["disons"],"fs":1,"ctr":1,"x":18.93,"y":25.689,"w":13.974,"h":2.104},{"k":"in","id":"p11t04","p":11,"a":["dites"],"fs":1,"ctr":1,"x":18.93,"y":28.229,"w":13.974,"h":2.032},{"k":"in","id":"p11t05","p":11,"a":["disent"],"fs":1,"ctr":1,"x":18.93,"y":30.697,"w":13.974,"h":2.104},{"k":"in","id":"p11t10","p":11,"a":["veux"],"fs":1,"ctr":1,"x":33.499,"y":18.215,"w":16.452,"h":2.032},{"k":"in","id":"p11t11","p":11,"a":["veux"],"fs":1,"ctr":1,"x":33.499,"y":20.682,"w":16.452,"h":2.104},{"k":"in","id":"p11t12","p":11,"a":["veut"],"fs":1,"ctr":1,"x":33.499,"y":23.222,"w":16.452,"h":2.032},{"k":"in","id":"p11t13","p":11,"a":["voulons"],"fs":1,"ctr":1,"x":33.499,"y":25.689,"w":16.452,"h":2.104},{"k":"in","id":"p11t14","p":11,"a":["voulez"],"fs":1,"ctr":1,"x":33.499,"y":28.229,"w":16.452,"h":2.032},{"k":"in","id":"p11t15","p":11,"a":["veulent"],"fs":1,"ctr":1,"x":33.499,"y":30.697,"w":16.452,"h":2.104},{"k":"in","id":"p11t20","p":11,"a":["permets"],"fs":1,"ctr":1,"x":50.545,"y":18.215,"w":18.93,"h":2.032},{"k":"in","id":"p11t21","p":11,"a":["permets"],"fs":1,"ctr":1,"x":50.545,"y":20.682,"w":18.93,"h":2.104},{"k":"in","id":"p11t22","p":11,"a":["permet"],"fs":1,"ctr":1,"x":50.545,"y":23.222,"w":18.93,"h":2.032},{"k":"in","id":"p11t23","p":11,"a":["permettons"],"fs":1,"ctr":1,"x":50.545,"y":25.689,"w":18.93,"h":2.104},{"k":"in","id":"p11t24","p":11,"a":["permettez"],"fs":1,"ctr":1,"x":50.545,"y":28.229,"w":18.93,"h":2.032},{"k":"in","id":"p11t25","p":11,"a":["permettent"],"fs":1,"ctr":1,"x":50.545,"y":30.697,"w":18.93,"h":2.104},{"k":"in","id":"p11t30","p":11,"a":["comprends"],"fs":1,"ctr":1,"x":70.069,"y":18.215,"w":20.416,"h":2.032},{"k":"in","id":"p11t31","p":11,"a":["comprends"],"fs":1,"ctr":1,"x":70.069,"y":20.682,"w":20.416,"h":2.104},{"k":"in","id":"p11t32","p":11,"a":["comprend"],"fs":1,"ctr":1,"x":70.069,"y":23.222,"w":20.416,"h":2.032},{"k":"in","id":"p11t33","p":11,"a":["comprenons"],"fs":1,"ctr":1,"x":70.069,"y":25.689,"w":20.416,"h":2.104},{"k":"in","id":"p11t34","p":11,"a":["comprenez"],"fs":1,"ctr":1,"x":70.069,"y":28.229,"w":20.416,"h":2.032},{"k":"in","id":"p11t35","p":11,"a":["comprennent"],"fs":1,"ctr":1,"x":70.069,"y":30.697,"w":20.416,"h":2.104},{"k":"in","id":"p11q2a","p":11,"f":1,"t":"2 a. Un enfant (prendre) des risques…","a":["prend"]},{"k":"in","id":"p11q2b","p":11,"f":1,"t":"2 b. Les parents (dire) souvent à leurs enfants…","a":["disent"]},{"k":"in","id":"p11q2c","p":11,"f":1,"t":"2 c. Une voiture (venir) parfois trop vite…","a":["vient"]},{"k":"in","id":"p11q2d","p":11,"f":1,"t":"2 d. Les piétons (attendre) que le feu passe au vert…","a":["attendent"]},{"k":"in","id":"p11q3a","p":11,"f":1,"t":"3 a. Nous parts en voyage demain. (corrige)","a":["Nous partons en voyage demain."]},{"k":"in","id":"p11q3b","p":11,"f":1,"t":"3 b. Elle pouvons finir ses devoirs. (corrige)","a":["Elle peut finir ses devoirs."]},{"k":"in","id":"p11q3c","p":11,"f":1,"t":"3 c. Ils mettont leurs affaires dans le sac. (corrige)","a":["Ils mettent leurs affaires dans le sac."]},{"k":"in","id":"p11q3d","p":11,"f":1,"t":"3 d. Vous prendons le métro ce soir. (corrige)","a":["Vous prenez le métro ce soir."]},{"k":"in","id":"p11q4a","p":11,"f":1,"t":"4 a. Je pars en excursion. → Nous","a":["Nous partons en excursion."]},{"k":"in","id":"p11q4b","p":11,"f":1,"t":"4 b. Elle peut venir ce soir. → Ils","a":["Ils peuvent venir ce soir."]},{"k":"in","id":"p11q4c","p":11,"f":1,"t":"4 c. Nous mettons la table. → Tu","a":["Tu mets la table."]},{"k":"in","id":"p11q4d","p":11,"f":1,"t":"4 d. Ils prennent leur goûter. → Je","a":["Je prends mon goûter."]},{"k":"in","id":"p11dl","p":11,"f":1,"ml":1,"t":"Défi langue. Une phrase par verbe au présent : partir, venir, pouvoir, mettre, prendre."},{"k":"in","id":"p11ata","p":11,"f":1,"t":"Atelier a. Mon oncle (venir) …","a":["vient"]},{"k":"in","id":"p11atb","p":11,"f":1,"t":"Atelier b. Les élèves de ma classe (comprendre) …","a":["comprennent"]},{"k":"in","id":"p11atc","p":11,"f":1,"t":"Atelier c. Tu (partir) …","a":["pars"]},{"k":"in","id":"p11atd","p":11,"f":1,"t":"Atelier d. Le directeur (dire) …","a":["dit"]},{"k":"in","id":"p12q1a","p":12,"f":1,"t":"1 a. Les mots entourés se prononcent pareils. (vrai / faux)","a":["vrai"]},{"k":"in","id":"p12q1b","p":12,"f":1,"t":"1 b. Ils s'écrivent différemment. (vrai / faux)","a":["vrai"]},{"k":"in","id":"p12q1c","p":12,"f":1,"t":"1 c. Ils ont le même sens. (vrai / faux)","a":["faux"]},{"k":"in","id":"p12q2","p":12,"f":1,"t":"2. Comment appelle-t-on ces mots ?","a":["des homonymes","homonymes"]},{"k":"in","id":"p12q3","p":12,"f":1,"t":"3. Quelle est la signification de chaque mot entouré ?"},{"k":"in","id":"p12q4","p":12,"f":1,"t":"4. Par quoi peut-on remplacer chaque mot entouré ?"},{"k":"in","id":"p13e11","p":13,"a":["son"],"fs":1,"x":33.998,"y":15.124,"w":7.244,"h":1.953},{"k":"in","id":"p13e12","p":13,"a":["son"],"fs":1,"x":33.075,"y":17.09,"w":7.244,"h":1.953},{"k":"in","id":"p13e13","p":13,"a":["sont"],"fs":1,"x":26.391,"y":19.055,"w":7.244,"h":1.953},{"k":"in","id":"p13e14","p":13,"a":["sont"],"fs":1,"x":29.303,"y":21.021,"w":7.244,"h":1.953},{"k":"in","id":"p13e15","p":13,"a":["son"],"fs":1,"x":33.401,"y":22.986,"w":7.244,"h":1.953},{"k":"in","id":"p13q2a","p":13,"f":1,"t":"2 a. Ils son dans la cour de l'école. (corrige)","a":["Ils sont dans la cour de l'école."]},{"k":"in","id":"p13q2b","p":13,"f":1,"t":"2 b. Elle a retrouvé sont manteau. (corrige)","a":["Elle a retrouvé son manteau."]},{"k":"in","id":"p13q2c","p":13,"f":1,"t":"2 c. Les amis sont prêts à partir. (corrige si nécessaire)","a":["Les amis sont prêts à partir."]},{"k":"in","id":"p13q2d","p":13,"f":1,"t":"2 d. Son cahier et son stylo sont sur le bureau. (corrige si nécessaire)","a":["Son cahier et son stylo sont sur le bureau."]},{"k":"in","id":"p13q2e","p":13,"f":1,"t":"2 e. Les élèves son attentifs en classe. (corrige)","a":["Les élèves sont attentifs en classe."]},{"k":"in","id":"p13q3a","p":13,"f":1,"ml":1,"t":"3. « Les enfants » : j'associe les débuts et les fins avec son ou sont."},{"k":"in","id":"p13q3b","p":13,"f":1,"ml":1,"t":"3. « Le professeur cherche » : j'associe les débuts et les fins avec son ou sont."},{"k":"in","id":"p13dl","p":13,"f":1,"t":"Défi langue. Le sens de « son » et de « sont » dans la phrase."},{"k":"in","id":"p13at","p":13,"f":1,"ml":1,"t":"Atelier. Une phrase avec les homonymes « son » et « sont »."},{"k":"in","id":"p14q1","p":14,"f":1,"t":"1. Les deux documents parlent-ils du même sujet ? Lequel ?"},{"k":"in","id":"p14q2","p":14,"f":1,"t":"2. Compare chaque mot du document 1 avec celui du document 2. Que remarques-tu ?"},{"k":"in","id":"p14q3","p":14,"f":1,"t":"3. Comment appelle-t-on ces mots qui ont le même sens ?","a":["des synonymes","synonymes"]},{"k":"in","id":"p14q4","p":14,"f":1,"t":"4. Classe grammaticale de : photos et images, blesser et choquer, pire et mauvais"},{"k":"in","id":"p15e11","p":15,"a":["risque"],"fs":1,"x":19.84,"y":15.866,"w":9.95,"h":1.953},{"k":"in","id":"p15e12","p":15,"a":["bateau"],"fs":1,"x":38.853,"y":15.866,"w":9.95,"h":1.953},{"k":"in","id":"p15e13","p":15,"a":["camarade"],"fs":1,"x":55.633,"y":15.866,"w":9.95,"h":1.953},{"k":"in","id":"p15e14","p":15,"a":["tranquillement"],"fs":1,"x":79.273,"y":15.866,"w":13.56,"h":1.953},{"k":"in","id":"p15e15","p":15,"a":["bouquin"],"fs":1,"x":17.133,"y":17.882,"w":9.95,"h":1.953},{"k":"in","id":"p15e16","p":15,"a":["élève"],"fs":1,"x":38.182,"y":17.882,"w":9.95,"h":1.953},{"k":"in","id":"p15e17","p":15,"a":["alimentation"],"fs":1,"x":58.822,"y":17.882,"w":10.776,"h":1.953},{"k":"in","id":"p15e18","p":15,"a":["épouvantable"],"fs":1,"x":80.629,"y":17.882,"w":11.771,"h":1.953},{"k":"ch","id":"p15q00","g":"p15q0","p":15,"ok":false,"x":11.685,"y":24.228,"w":13.87,"h":2.457},{"k":"ch","id":"p15q01","g":"p15q0","p":15,"ok":true,"x":27.826,"y":24.228,"w":10.859,"h":2.457},{"k":"ch","id":"p15q02","g":"p15q0","p":15,"ok":false,"x":46.412,"y":24.228,"w":10.601,"h":2.457},{"k":"ch","id":"p15q10","g":"p15q1","p":15,"ok":false,"x":11.685,"y":28.26,"w":8.776,"h":2.457},{"k":"ch","id":"p15q11","g":"p15q1","p":15,"ok":true,"x":27.826,"y":28.26,"w":11.014,"h":2.457},{"k":"ch","id":"p15q12","g":"p15q1","p":15,"ok":false,"x":46.412,"y":28.26,"w":13.302,"h":2.457},{"k":"ch","id":"p15q20","g":"p15q2","p":15,"ok":false,"x":11.685,"y":32.292,"w":11.513,"h":2.457},{"k":"ch","id":"p15q21","g":"p15q2","p":15,"ok":false,"x":27.826,"y":32.292,"w":10.515,"h":2.457},{"k":"ch","id":"p15q22","g":"p15q2","p":15,"ok":true,"x":46.412,"y":32.292,"w":12.029,"h":2.457},{"k":"ch","id":"p15q30","g":"p15q3","p":15,"ok":true,"x":11.685,"y":36.324,"w":11.581,"h":2.457},{"k":"ch","id":"p15q31","g":"p15q3","p":15,"ok":false,"x":27.826,"y":36.324,"w":9.809,"h":2.457},{"k":"ch","id":"p15q32","g":"p15q3","p":15,"ok":false,"x":46.412,"y":36.324,"w":13.681,"h":2.457},{"k":"in","id":"p15q3","p":15,"f":1,"ml":1,"t":"3. Une phrase avec « près » puis « ami », reformulée avec leurs synonymes."},{"k":"in","id":"p15dl","p":15,"f":1,"t":"Défi langue. Un synonyme pour « peur » et pour « malin »."},{"k":"in","id":"p15at","p":15,"f":1,"ml":1,"t":"Atelier. Les synonymes de : écran, un risque, sanitaire, physique."},{"k":"in","id":"p16q1","p":16,"f":1,"t":"Anticipation 1. Décris l'image."},{"k":"in","id":"p16q2","p":16,"f":1,"t":"Anticipation 2. Le lien entre le titre et l'image ?"},{"k":"ch","id":"p17vf0V","g":"p17vf0","p":17,"ok":false,"mark":1,"x":62.438,"y":31.422,"w":13.974,"h":2.54},{"k":"ch","id":"p17vf0F","g":"p17vf0","p":17,"ok":true,"mark":1,"x":77.007,"y":31.422,"w":14.073,"h":2.54},{"k":"ch","id":"p17vf1V","g":"p17vf1","p":17,"ok":true,"mark":1,"x":62.438,"y":34.253,"w":13.974,"h":2.612},{"k":"ch","id":"p17vf1F","g":"p17vf1","p":17,"ok":false,"mark":1,"x":77.007,"y":34.253,"w":14.073,"h":2.612},{"k":"ch","id":"p17vf2V","g":"p17vf2","p":17,"ok":false,"mark":1,"x":62.438,"y":37.155,"w":13.974,"h":2.54},{"k":"ch","id":"p17vf2F","g":"p17vf2","p":17,"ok":true,"mark":1,"x":77.007,"y":37.155,"w":14.073,"h":2.54},{"k":"ch","id":"p17qa","g":"p17q","p":17,"ok":false,"x":31.516,"y":42.961,"w":37.066,"h":2.612},{"k":"ch","id":"p17qb","g":"p17q","p":17,"ok":true,"x":34.886,"y":45.718,"w":30.525,"h":2.467},{"k":"in","id":"p17ga","p":17,"f":1,"t":"a. Le titre du poème","a":["Les enfants de la Terre"]},{"k":"in","id":"p17gb","p":17,"f":1,"t":"b. Le nom du poète","a":["Guy Perron"]},{"k":"in","id":"p17gc","p":17,"f":1,"t":"c. Les vers qui ont la même rime"},{"k":"in","id":"p17gd","p":17,"f":1,"t":"d. Le nombre de vers de chaque strophe"},{"k":"in","id":"p17ge","p":17,"f":1,"t":"e. Le neuvième vers du poème"},{"k":"in","id":"p17d3","p":17,"f":1,"t":"3. Combien de temps faut-il à la planète pour être belle ?"},{"k":"in","id":"p17d4","p":17,"f":1,"t":"4. Quel message l'auteur veut-il transmettre ?"},{"k":"in","id":"p17d5","p":17,"f":1,"t":"5. Pourquoi dit-il que « la nature a besoin de nos cœurs » ?"},{"k":"in","id":"p17d6","p":17,"f":1,"t":"6. Comment pouvons-nous protéger la nature dans notre quotidien ?"},{"fs":1,"k":"in","id":"p17n1","p":17,"x":65.4,"y":85.75,"w":11.2,"h":2.2},{"k":"in","id":"p17at2","p":17,"f":1,"t":"Atelier. « … sont faits pour être … » (je complète le deuxième vers)"},{"k":"in","id":"p18q1","p":18,"f":1,"t":"1. Que représente le document ?"},{"k":"in","id":"p18q2","p":18,"f":1,"t":"2. Où peut-on trouver ce document ?"},{"k":"in","id":"p18q3","p":18,"f":1,"t":"3. Quelle est l'utilité de ce document ?"},{"k":"in","id":"p18q4","p":18,"f":1,"t":"4. De quoi est composé ce document ?"},{"k":"in","id":"p18q5","p":18,"f":1,"t":"5. Quel pronom est utilisé ?","a":["je"]},{"k":"in","id":"p18q6","p":18,"f":1,"t":"6. Choisis une phrase et déduis sa structure."},{"k":"in","id":"p18me","p":18,"f":1,"t":"Je m'entraîne. Un geste à ne pas faire quand il fait très chaud."},{"k":"in","id":"p18ec","p":18,"f":1,"ml":1,"t":"J'écris. La fiche « Fortes chaleurs » complétée avec les étiquettes (verbes au présent)."},{"k":"in","id":"p19an","p":19,"f":1,"t":"J'anticipe. Le titre : de quoi va parler le document ?"},{"k":"in","id":"p19q1a","p":19,"f":1,"t":"1 a. Le titre du document","a":["Enfants et écrans : les bons gestes !","Enfants et écrans : les bons gestes"]},{"k":"in","id":"p19q1b","p":19,"f":1,"t":"1 b. La source du document"},{"k":"in","id":"p19q1c","p":19,"f":1,"t":"1 c. Ce document présente … bons gestes (quatre / cinq / six)","a":["six","6"]},{"k":"in","id":"p19q1d","p":19,"f":1,"t":"1 d. Je peux utiliser les écrans : avant, pendant ou après les devoirs ?","a":["après avoir fini les devoirs","après"]},{"k":"in","id":"p19q1e","p":19,"f":1,"t":"1 e. Je peux regarder les écrans avant d'aller à l'école. (vrai / faux)","a":["faux"]},{"k":"in","id":"p19q2","p":19,"f":1,"t":"2. Quelle règle parle de la gestion du temps passé devant les écrans ?"},{"k":"in","id":"p19q3","p":19,"f":1,"t":"3. Pourquoi est-il conseillé de ne pas regarder plusieurs écrans à la fois ?"},{"k":"in","id":"p19ex","p":19,"f":1,"t":"Je m'exprime. Et toi, quel bon geste pratiques-tu ?"},{"k":"in","id":"p20e11","p":20,"a":["les bruits"],"fs":1,"x":29.029,"y":66.022,"w":7.808,"h":1.953},{"k":"in","id":"p20e12","p":20,"a":["des écouteurs"],"fs":1,"x":39.656,"y":70.558,"w":12.38,"h":1.953},{"k":"in","id":"p20e13","p":20,"a":["entendre"],"fs":1,"x":10.55,"y":72.826,"w":8.224,"h":1.953},{"k":"in","id":"p20ob","p":20,"f":1,"t":"J'observe. Observe les images et dis de quoi il s'agit."},{"k":"in","id":"p20re","p":20,"f":1,"ml":1,"t":"Je réagis. Les panneaux : tes conseils ou interdictions."},{"k":"in","id":"p21q1","p":21,"f":1,"t":"1. Pourquoi Jad et sa maman consultent-ils une spécialiste ?"},{"k":"in","id":"p21q2","p":21,"f":1,"t":"2. Quels aliments Jad mange-t-il trop, selon sa maman ?"},{"k":"in","id":"p21q3","p":21,"f":1,"t":"3. Que dit la spécialiste sur les dangers de la malnutrition ?"},{"k":"in","id":"p21q4","p":21,"f":1,"t":"4. Quelle question pose Jad à la spécialiste ?"},{"k":"in","id":"p21q5","p":21,"f":1,"t":"5. Quels aliments propose la spécialiste pour un repas équilibré ?"},{"k":"in","id":"p21pr","p":21,"f":1,"ml":1,"t":"Je produis. Ma présentation sur les dangers de la malnutrition et un repas équilibré."},{"k":"in","id":"p22q1","p":22,"f":1,"t":"Anticipation. Observe la photo et le titre : de quoi va parler le texte ?"},{"k":"in","id":"p23g1","p":23,"f":1,"t":"1. Quelle est la source du texte ?"},{"k":"in","id":"p23g2","p":23,"f":1,"t":"2. Le texte se compose de combien de sous-titres ?","a":["3","trois"]},{"k":"in","id":"p23g3","p":23,"f":1,"t":"3. Quel est le problème principal évoqué ?"},{"k":"in","id":"p23d1","p":23,"f":1,"t":"Détaillée 1. Que faut-il pour éviter le réchauffement climatique ?"},{"k":"in","id":"p23d2","p":23,"f":1,"t":"2. D'où viennent nos émissions de gaz carbonique ?"},{"k":"in","id":"p23d3","p":23,"f":1,"t":"3. Que sont les énergies qui dégagent du gaz carbonique ?"},{"k":"in","id":"p23d4","p":23,"f":1,"t":"4. Quelles solutions pour limiter le réchauffement climatique ?"},{"k":"in","id":"p23d5","p":23,"f":1,"t":"5. Pourquoi prendre le vélo et non la voiture ?"},{"k":"in","id":"p23d6","p":23,"f":1,"t":"6. Pourquoi doit-on protéger les forêts ?"},{"k":"in","id":"p23d7","p":23,"f":1,"t":"7. Comment peut-on produire de l'électricité sans pétrole et sans charbon ?"},{"k":"in","id":"p23d8","p":23,"f":1,"t":"8. Quelle est la responsabilité de tout le monde ?"},{"k":"in","id":"p23pp","p":23,"f":1,"t":"Prêt à parler. Quelle action pourrais-tu mettre en pratique dès maintenant ?"},{"k":"in","id":"p23pr","p":23,"f":1,"t":"Prêt à rédiger. Un slogan qui incite à économiser l'énergie."},{"k":"in","id":"p24q1","p":24,"f":1,"t":"Anticipation 1. Que représente ce document ?"},{"k":"in","id":"p24q2","p":24,"f":1,"t":"Anticipation 2. Décris les photos."},{"k":"in","id":"p25g1","p":25,"f":1,"t":"1. Quel problème est mis en avant dans ce texte ?"},{"k":"in","id":"p25g2","p":25,"f":1,"t":"2. Quelle est la principale cause du travail des enfants ?","a":["la pauvreté","pauvreté"]},{"k":"in","id":"p25g3","p":25,"f":1,"t":"3. Quel est l'objectif de la Journée mondiale contre le travail des enfants ?"},{"k":"in","id":"p25d1","p":25,"f":1,"t":"Détaillée 1. Combien d'enfants travaillent dans le monde, et que représente ce chiffre ?"},{"k":"in","id":"p25d2","p":25,"f":1,"t":"2. Pourquoi de nombreux enfants ne vont-ils pas à l'école ?"},{"k":"in","id":"p25d3","p":25,"f":1,"t":"3. Qui empêche les familles d'envoyer leurs enfants à l'école ?"},{"k":"in","id":"p25d4","p":25,"f":1,"t":"4. Quelle solution est envisagée lors de la Journée mondiale ?"},{"k":"in","id":"p25d5","p":25,"f":1,"t":"5. Combien d'enfants en âge d'aller à l'école primaire ne la fréquentent pas ?","a":["72 millions","72 millions d'enfants"]},{"k":"in","id":"p25d6","p":25,"f":1,"t":"6. Pourquoi les parents obligent parfois leurs enfants à travailler ?"},{"k":"in","id":"p25pp","p":25,"f":1,"ml":1,"t":"Prêt à parler. Des solutions pour rendre l'école accessible à tous les enfants."},{"k":"in","id":"p25pr","p":25,"f":1,"t":"Prêt à rédiger. Un titre ou une phrase pour les pointillés de l'affiche."},{"k":"in","id":"p26q1","p":26,"f":1,"t":"1. Quels sont les groupes sujets ?"},{"k":"in","id":"p26q2","p":26,"f":1,"t":"2. Quels sont les verbes conjugués ?"},{"k":"in","id":"p26q3","p":26,"f":1,"t":"3. Quelles questions doit-on poser pour trouver les mots en rose ?"},{"k":"in","id":"p26q4","p":26,"f":1,"t":"4. Comment appelle-t-on les mots obtenus ?"},{"k":"in","id":"p26q5","p":26,"f":1,"t":"5. Peut-on supprimer ou déplacer ces compléments ?"},{"k":"in","id":"p27q1a","p":27,"f":1,"t":"1 a. Il a parlé à son frère. (verbe, COD ou COI)"},{"k":"in","id":"p27q1b","p":27,"f":1,"t":"1 b. Les enfants aiment leurs parents."},{"k":"in","id":"p27q1c","p":27,"f":1,"t":"1 c. Les élèves lisent les règles de précaution."},{"k":"in","id":"p27q1d","p":27,"f":1,"t":"1 d. On pense à notre famille."},{"k":"in","id":"p27q1e","p":27,"f":1,"t":"1 e. Mon ami pratique du sport régulièrement."},{"k":"in","id":"p27q2a","p":27,"f":1,"t":"2 a. Les conducteurs signalent les dangers aux piétons. (COD et COI)"},{"k":"in","id":"p27q2b","p":27,"f":1,"t":"2 b. La maîtresse demande des explications aux élèves."},{"k":"in","id":"p27q2c","p":27,"f":1,"t":"2 c. Les passants regardent les voitures."},{"k":"in","id":"p27q2d","p":27,"f":1,"t":"2 d. Le policier montre le passage piéton à une maman."},{"k":"in","id":"p27q2e","p":27,"f":1,"t":"2 e. Le professeur explique les consignes aux élèves."},{"k":"in","id":"p27q3a","p":27,"f":1,"t":"3 a. Les élèves font la dictée. (COD ou COI)","a":["COD"]},{"k":"in","id":"p27q3b","p":27,"f":1,"t":"3 b. Les enfants traversent la rue avec prudence.","a":["COD"]},{"k":"in","id":"p27q3c","p":27,"f":1,"t":"3 c. Les panneaux avertissent les conducteurs.","a":["COD"]},{"k":"in","id":"p27q3d","p":27,"f":1,"t":"3 d. Les cyclistes portent des casques.","a":["COD"]},{"k":"in","id":"p27q3e","p":27,"f":1,"t":"3 e. Les filles parlent au directeur.","a":["COI"]},{"k":"in","id":"p27q4a","p":27,"f":1,"t":"4 a. Les enfants regardent …"},{"fs":1,"k":"in","id":"p27n1","p":27,"x":32.1,"y":53.17,"w":6,"h":2.2},{"k":"in","id":"p27q4c","p":27,"f":1,"t":"4 c. Les pêcheurs pêchent …"},{"k":"in","id":"p27q4d","p":27,"f":1,"t":"4 d. Il met … pour être visible."},{"k":"in","id":"p27q4e","p":27,"f":1,"t":"4 e. Jad écrit … à …"},{"k":"in","id":"p27dl","p":27,"f":1,"ml":1,"t":"Défi langue. Deux phrases sur « Je fais attention aux dangers » (sujet + verbe + COD/COI)."},{"fs":1,"k":"in","id":"p27n2","p":27,"x":44.1,"y":83.43,"w":9.4,"h":2.2},{"fs":1,"k":"in","id":"p27n3","p":27,"x":37.66,"y":85.39,"w":9.4,"h":2.2},{"fs":1,"k":"in","id":"p27n4","p":27,"x":30.23,"y":87.35,"w":9.5,"h":2.2},{"fs":1,"k":"in","id":"p27n5","p":27,"x":53.42,"y":89.31,"w":9.4,"h":2.2},{"k":"in","id":"p28q1","p":28,"f":1,"t":"1. À quel temps se passait cette scène ?"},{"k":"in","id":"p28q2","p":28,"f":1,"t":"2. Quels sont les verbes conjugués ?"},{"k":"in","id":"p28q3","p":28,"f":1,"t":"3. Quel est leur infinitif et quel est leur groupe ?"},{"k":"in","id":"p28q4","p":28,"f":1,"t":"4. Quelles sont les terminaisons de ces verbes ?"},{"k":"in","id":"p28q5","p":28,"f":1,"t":"5. Comment appelle-t-on ce temps de conjugaison ?","a":["l'imparfait","imparfait"]},{"k":"in","id":"p29q1a","p":29,"f":1,"t":"1 a. Mes camarades →","a":["jouaient le foot"]},{"k":"in","id":"p29q1b","p":29,"f":1,"t":"1 b. Ahmed →","a":["lavait sa voiture"]},{"k":"in","id":"p29q1c","p":29,"f":1,"t":"1 c. Tu →","a":["trouvais la solution"]},{"k":"in","id":"p29q1d","p":29,"f":1,"t":"1 d. Vous →","a":["parliez doucement"]},{"k":"in","id":"p29q1e","p":29,"f":1,"t":"1 e. Nous →","a":["mangions la pizza"]},{"k":"in","id":"p29q2a","p":29,"f":1,"t":"2 a. La maîtresse (expliquer) les règles…","a":["expliquait"]},{"k":"in","id":"p29q2b","p":29,"f":1,"t":"2 b. Nous (regarder) attentivement des vidéos…","a":["regardions"]},{"k":"in","id":"p29q2c","p":29,"f":1,"t":"2 c. Les enfants (jouer) près de la route…","a":["jouaient"]},{"k":"in","id":"p29q2d","p":29,"f":1,"t":"2 d. La maîtresse (rappeler) les consignes…","a":["rappelait"]},{"k":"in","id":"p29q2e","p":29,"f":1,"t":"2 e. Je (marcher) lentement.","a":["marchais"]},{"k":"in","id":"p29q3a","p":29,"f":1,"t":"3 a. Les enfants jouent dans le jardin. (imparfait)","a":["Les enfants jouaient dans le jardin."]},{"k":"in","id":"p29q3b","p":29,"f":1,"t":"3 b. Nous mangeons dans la cuisine.","a":["Nous mangions dans la cuisine."]},{"k":"in","id":"p29q3c","p":29,"f":1,"t":"3 c. Vous regardez un film au cinéma.","a":["Vous regardiez un film au cinéma."]},{"k":"in","id":"p29q3d","p":29,"f":1,"t":"3 d. Je traverse la rue avec prudence.","a":["Je traversais la rue avec prudence."]},{"k":"in","id":"p29q3e","p":29,"f":1,"t":"3 e. Papa parle au téléphone.","a":["Papa parlait au téléphone."]},{"k":"in","id":"p29q3f","p":29,"f":1,"t":"3 f. Maman prépare sa valise pour voyager.","a":["Maman préparait sa valise pour voyager."]},{"k":"in","id":"p29dl","p":29,"f":1,"t":"Défi langue. Quand j'étais petit, je mangais beaucoup de bonbons. (corrige et explique)"},{"fs":1,"k":"in","id":"p29n1","p":29,"x":16.55,"y":89.31,"w":14.07,"h":2.2},{"fs":1,"k":"in","id":"p29n2","p":29,"x":42.91,"y":89.31,"w":14.07,"h":2.2},{"fs":1,"k":"in","id":"p29n3","p":29,"x":69.08,"y":89.31,"w":14.07,"h":2.2},{"k":"in","id":"p30q1","p":30,"f":1,"t":"1. Observe les mots en couleur."},{"k":"in","id":"p30q2","p":30,"f":1,"t":"2. Ces mots s'écrivent-ils de la même façon ?"},{"k":"in","id":"p30q3","p":30,"f":1,"t":"3. Ces mots se prononcent-ils de la même façon ?"},{"k":"in","id":"p30q4","p":30,"f":1,"t":"4. Ces mots ont-ils le même sens ?"},{"k":"in","id":"p30q5","p":30,"f":1,"t":"5. Que signifie a ? à ? as ?"},{"k":"in","id":"p30q6","p":30,"f":1,"t":"6. Par quoi peut-on remplacer a et as ?"},{"k":"in","id":"p31e1","p":31,"a":["as"],"fs":1,"x":16.862,"y":25.076,"w":3.431,"h":1.953},{"k":"in","id":"p31e2","p":31,"a":["à"],"fs":1,"x":30.273,"y":27.041,"w":3.431,"h":1.953},{"k":"in","id":"p31e3","p":31,"a":["a"],"fs":1,"x":24.007,"y":29.007,"w":3.431,"h":1.953},{"k":"in","id":"p31e4","p":31,"a":["à"],"fs":1,"x":27.079,"y":30.972,"w":3.431,"h":1.953},{"k":"in","id":"p31e5","p":31,"a":["à"],"fs":1,"x":25.034,"y":35.562,"w":3.431,"h":1.953},{"k":"in","id":"p31e6","p":31,"a":["a"],"fs":1,"x":21.85,"y":37.528,"w":3.431,"h":1.953},{"k":"in","id":"p31e7","p":31,"a":["as"],"fs":1,"x":16.694,"y":39.493,"w":3.431,"h":1.953},{"k":"in","id":"p31e8","p":31,"a":["à"],"fs":1,"x":24.164,"y":39.493,"w":3.431,"h":1.953},{"k":"in","id":"p31e9","p":31,"a":["a"],"fs":1,"x":19.743,"y":41.459,"w":3.431,"h":1.953},{"k":"in","id":"p31e10","p":31,"a":["à"],"fs":1,"x":14.252,"y":43.424,"w":3.431,"h":1.953},{"k":"in","id":"p31e11","p":31,"a":["à"],"fs":1,"x":32.245,"y":43.424,"w":3.431,"h":1.953},{"k":"in","id":"p31e12","p":31,"a":["a"],"fs":1,"x":19.497,"y":45.39,"w":3.431,"h":1.953},{"k":"in","id":"p31e13","p":31,"a":["à"],"fs":1,"x":41.227,"y":45.39,"w":3.431,"h":1.953},{"k":"in","id":"p31q1a","p":31,"f":1,"t":"1 a. Le train arrive (a/as/à) l'heure.","a":["à"]},{"k":"in","id":"p31q1b","p":31,"f":1,"t":"1 b. Mon ami (a/as/à) joué un match.","a":["a"]},{"k":"in","id":"p31q1c","p":31,"f":1,"t":"1 c. Notre voisin (a/as/à) acheté des médicaments (a/as/à) la pharmacie.","a":["a, à","a à","a ; à"]},{"k":"in","id":"p31q1d","p":31,"f":1,"t":"1 d. (A/As/À)-tu déjà visité ce musée ?","a":["As"]},{"k":"in","id":"p31q4a","p":31,"f":1,"t":"4 a. Elle a une jolie robe. (pourquoi « a » ?)"},{"k":"in","id":"p31q4b","p":31,"f":1,"t":"4 b. Tu as bien révisé ? (pourquoi « as » ?)"},{"k":"in","id":"p31q4c","p":31,"f":1,"t":"4 c. Il est allé à la piscine. (pourquoi « à » ?)"},{"k":"in","id":"p31dl","p":31,"f":1,"ml":1,"t":"Défi langue. Deux phrases avec à la fois « a » et « à »."},{"k":"in","id":"p31at","p":31,"f":1,"ml":1,"t":"Atelier. Un dialogue en quatre répliques avec a / as / à."},{"k":"in","id":"p32q1","p":32,"f":1,"t":"1. Compare les mots surlignés : mauvais/bonne, manque/abondance, déteste/aime."},{"k":"in","id":"p32q2","p":32,"f":1,"t":"2. Que remarques-tu ?"},{"k":"in","id":"p32q3","p":32,"f":1,"t":"3. Comment appelle-t-on ces mots ?","a":["des antonymes","antonymes"]},{"k":"in","id":"p33e11","p":33,"a":["vieux"],"fs":1,"x":18.6,"y":17.119,"w":5.507,"h":1.953},{"k":"in","id":"p33e12","p":33,"a":["accepter"],"fs":1,"x":42.788,"y":17.119,"w":8.191,"h":1.953},{"k":"in","id":"p33e13","p":33,"a":["sale"],"fs":1,"x":67.237,"y":17.119,"w":4.612,"h":1.953},{"k":"in","id":"p33e14","p":33,"a":["avancer"],"fs":1,"x":86.076,"y":17.119,"w":7.296,"h":1.953},{"k":"in","id":"p33e15","p":33,"a":["avantage"],"fs":1,"x":25.23,"y":19.513,"w":8.191,"h":1.953},{"k":"in","id":"p33e16","p":33,"a":["vite"],"fs":1,"x":45.742,"y":19.513,"w":4.612,"h":1.953},{"k":"in","id":"p33e17","p":33,"a":["vendre"],"fs":1,"x":68.012,"y":19.513,"w":6.402,"h":1.953},{"k":"in","id":"p33e18","p":33,"a":["légal"],"fs":1,"x":84.932,"y":19.513,"w":5.507,"h":1.953},{"k":"in","id":"p33e21","p":33,"a":["propreté"],"fs":1,"x":18.889,"y":24.658,"w":8.191,"h":1.953},{"k":"in","id":"p33e22","p":33,"a":["pauvre"],"fs":1,"x":40.846,"y":24.658,"w":6.402,"h":1.953},{"k":"in","id":"p33e23","p":33,"a":["peureux","lâche","craintif","timide","peureuse"],"fs":1,"x":70.478,"y":24.658,"w":7.585,"h":1.953},{"k":"in","id":"p33e24","p":33,"a":["grand","énorme","immense","gigantesque"],"fs":1,"x":84.46,"y":24.658,"w":10.876,"h":1.953},{"k":"in","id":"p33e25","p":33,"a":["absent","passé","futur"],"fs":1,"x":20.419,"y":27.052,"w":6.402,"h":1.953},{"k":"in","id":"p33e26","p":33,"a":["léger","légère"],"fs":1,"x":41.111,"y":27.052,"w":6.402,"h":1.953},{"k":"in","id":"p33e27","p":33,"a":["sortie"],"fs":1,"x":67.095,"y":27.052,"w":6.402,"h":1.953},{"k":"in","id":"p33e28","p":33,"a":["mince","maigre","fin","svelte"],"fs":1,"x":83.533,"y":27.052,"w":6.402,"h":1.953},{"k":"in","id":"p33e31","p":33,"a":["prudent"],"fs":1,"x":49.414,"y":31.642,"w":7.99,"h":1.953},{"k":"in","id":"p33e32","p":33,"a":["ouvert"],"fs":1,"x":33.791,"y":33.658,"w":7.99,"h":1.953},{"k":"in","id":"p33e33","p":33,"a":["attentif"],"fs":1,"x":35.452,"y":35.674,"w":7.749,"h":1.953},{"k":"in","id":"p33e34","p":33,"a":["vite","rapidement"],"fs":1,"x":39.837,"y":37.639,"w":8.224,"h":1.953},{"k":"in","id":"p33q4a","p":33,"f":1,"t":"4 a. Cette route est mauvaise pour les piétons. (antonyme)","a":["Cette route est bonne pour les piétons."]},{"k":"in","id":"p33q4b","p":33,"f":1,"t":"4 b. Les enfants étaient silencieux en traversant.","a":["Les enfants étaient bruyants en traversant."]},{"k":"in","id":"p33q4c","p":33,"f":1,"t":"4 c. Le conducteur était très imprudent…","a":["Le conducteur était très prudent en s'arrêtant au feu rouge."]},{"k":"in","id":"p33q4d","p":33,"f":1,"t":"4 d. On finit notre travail.","a":["On commence notre travail."]},{"k":"in","id":"p33dl","p":33,"f":1,"t":"Défi langue. Un antonyme de « rapide » et deux antonymes de « joyeux »."},{"k":"in","id":"p33at","p":33,"f":1,"ml":1,"t":"Atelier. Le passage réécrit en remplaçant les antonymes rayés."},{"k":"in","id":"p34q1","p":34,"f":1,"t":"1. De quoi parle cet écrit ?"},{"k":"in","id":"p34q2","p":34,"f":1,"t":"2. Quel est le synonyme du mot « ordinaire » dans l'écrit ?","a":["habituelle"]},{"k":"in","id":"p34q3","p":34,"f":1,"t":"3. Quel est le pronom personnel sujet utilisé ?","a":["je"]},{"k":"in","id":"p34q4","p":34,"f":1,"t":"4. Trouve les verbes. À quel temps sont-ils conjugués ?"},{"k":"in","id":"p34q5","p":34,"f":1,"t":"5. À quel moment de la journée correspondent les actions ?"},{"k":"in","id":"p34q6","p":34,"f":1,"t":"6. Justifie l'utilisation des mots en couleurs."},{"k":"in","id":"p34q7","p":34,"f":1,"t":"7. Comment les appelle-t-on ?"},{"k":"in","id":"p34m1","p":34,"f":1,"t":"Je m'entraîne 1. À quelle heure rentres-tu de l'école ?"},{"k":"in","id":"p34m2","p":34,"f":1,"t":"Je m'entraîne 2. Que fais-tu en arrivant à la maison ?"},{"fs":1,"k":"in","id":"p34n1","p":34,"x":11.1,"y":71,"w":46.6,"h":5.8,"ml":1},{"k":"in","id":"p35o","p":35,"f":1,"t":"Compréhension orale. Le numéro de l'image convenable"},{"k":"in","id":"p35v1","p":35,"f":1,"t":"1. Je dois regarder des deux côtés avant de traverser la rue. (vrai / faux)","a":["vrai"]},{"k":"in","id":"p35v2","p":35,"f":1,"t":"2. Je peux jouer avec les prises électriques à la maison. (vrai / faux)","a":["faux"]},{"k":"in","id":"p35v3","p":35,"f":1,"t":"3. À l'école, je dois courir dans les couloirs. (vrai / faux)","a":["faux"]},{"k":"in","id":"p35v4","p":35,"f":1,"t":"4. Quand je vois un danger, je dois en parler à un adulte. (vrai / faux)","a":["vrai"]},{"k":"in","id":"p35v5","p":35,"f":1,"t":"5. Avoir les bons réflexes, c'est se protéger et protéger les autres. (vrai / faux)","a":["vrai"]},{"k":"in","id":"p35po","p":35,"f":1,"ml":1,"t":"Production orale. Le danger présenté par l'image choisie et mon conseil."},{"k":"in","id":"p35pe","p":35,"f":1,"ml":1,"t":"Production écrite. Mon message à l'association « Les petits bénévoles »."}];
+  var byPage = {}; EXO.forEach(function (it) { (byPage[it.p] = byPage[it.p] || []).push(it); });
+  var ST = {};
+  try { ST = JSON.parse(localStorage.getItem("lv-ce2u3") || "{}") || {}; } catch (e) { ST = {}; }
+  function save() { try { localStorage.setItem("lv-ce2u3", JSON.stringify(ST)); } catch (e) {} }
+  function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.\s]+$/g, "").replace(/\s+/g, " ").replace(/^\s+/, ""); }
+  function stop(e) { e.stopPropagation(); }
+  function allEls(id) { return book.querySelectorAll('[data-id="' + id + '"]'); }
+  function paintItem(it) {
+    var els = allEls(it.id);
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (it.k === "in") { if (el.value !== (ST[it.id] || "")) el.value = ST[it.id] || ""; }
+      else { var on = ST["g:" + it.g] === it.id; el.classList.toggle("sel", on); }
+    }
+  }
+  function mark(it, cls) {
+    var els = allEls(it.id);
+    for (var i = 0; i < els.length; i++) { els[i].classList.remove("ok", "bad", "sol"); if (cls) els[i].classList.add(cls); }
+  }
+
+  /* ====== AUDIO (voix du navigateur) ====== */
+  var AUD = [{"id": "a3", "p": 3, "k": "dlg", "shape": "ico", "title": "Écouter le dialogue", "lines": [["Sofia", "Bonjour ! Aujourd'hui, nous parlons des dangers avec Monsieur Rami, un expert."], ["Expert", "Je suis ravi de répondre à vos questions."], ["Jad", "Tout d'abord, qu'est-ce qu'on entend par danger ?"], ["Expert", "Les dangers sont partout : la route, le feu, les gaz."], ["Jad", "Que faire pour éviter ces dangers ?"], ["Expert", "Faire attention et prendre des précautions."], ["Sofia", "Et quoi encore, monsieur ?"], ["Expert", "Suivre les conseils des adultes."], ["Sofia", "Merci, monsieur, pour vos conseils !"]], "x": 40.634, "y": 11.901, "w": 6.145, "h": 4.064}, {"id": "a21", "p": 21, "k": "dlg", "shape": "ico", "title": "Écouter le dialogue", "lines": [["Spécialiste", "Bonjour madame. Que puis-je pour vous ?"], ["Maman de Jad", "Jad mange trop de bonbons et de chips."], ["Spécialiste", "La malnutrition peut rendre malade."], ["Jad", "Mais madame, j'aime beaucoup les bonbons et les chips."], ["Spécialiste", "Oui, mais il faut les manger modérément."], ["Maman de Jad", "Qu'est-ce que vous lui conseillez, docteur ?"], ["Spécialiste", "Éviter cette habitude et prendre à la place des fruits, des yaourts, des jus."], ["Maman de Jad", "Tu es d'accord, Jad ?"], ["Jad", "Oui, maman ! Ma santé passe avant tout."]], "x": 40.634, "y": 11.466, "w": 6.343, "h": 4.209}, {"id": "a16", "p": 16, "k": "poem", "shape": "pill", "lab": "Écouter le poème", "title": "Écouter le poème", "strophes": [["On ne veut pas la fin du monde", "On se rejoint pour faire la ronde.", "Ce que l'on veut, c'est encore pouvoir s'aimer", "Pour tous les enfants de la Terre", "Une chanson comme prière."], ["Protégez le bleu des océans", "Les nuages sont faits pour être blancs.", "La nature a besoin de nos cœurs", "Pour que les rêves s'écrivent en couleur", "Donnons de l'espoir et de l'amitié."], ["Et réunir l'amour de l'humanité.", "Les étoiles brillent dans le ciel", "Une planète bleue dans l'univers", "Des milliards d'années pour être belle", "Et semer la vie sans frontière."]], "x": 67.458, "y": 36.538, "w": 20.306, "h": 3.15}, {"id": "a13", "p": 13, "k": "dic", "shape": "pill", "lab": "Écouter", "title": "Écouter la dictée", "text": "Les enfants sont attentifs lorsqu'ils traversent la rue. Chacun tient son sac pour éviter de le perdre. Les panneaux de signalisation sont là pour leur indiquer les passages protégés.", "x": 51.626, "y": 93.738, "w": 13.767, "h": 2.52}, {"id": "a13g", "p": 13, "k": "dicg", "shape": "pill", "lab": "Dictée guidée", "title": "Dictée guidée, phrase par phrase", "text": "Les enfants sont attentifs lorsqu'ils traversent la rue. Chacun tient son sac pour éviter de le perdre. Les panneaux de signalisation sont là pour leur indiquer les passages protégés.", "x": 66.77, "y": 93.738, "w": 16.52, "h": 2.52}, {"id": "a31", "p": 31, "k": "dic", "shape": "pill", "lab": "Écouter", "title": "Écouter la dictée", "text": "Tu as bien regardé avant de traverser la rue ? Le policier a rappelé aux enfants l'importance de respecter les feux. Il faut toujours être attentif à la circulation pour éviter les accidents.", "x": 51.626, "y": 93.738, "w": 13.767, "h": 2.52}, {"id": "a31g", "p": 31, "k": "dicg", "shape": "pill", "lab": "Dictée guidée", "title": "Dictée guidée, phrase par phrase", "text": "Tu as bien regardé avant de traverser la rue ? Le policier a rappelé aux enfants l'importance de respecter les feux. Il faut toujours être attentif à la circulation pour éviter les accidents.", "x": 66.77, "y": 93.738, "w": 16.52, "h": 2.52}];
+  var byPageA = {}; AUD.forEach(function (a) { (byPageA[a.p] = byPageA[a.p] || []).push(a); });
+  var VO = [], AU = { tok: 0, cur: null }, toastT = null;
+  var SPK = { "Sofia": { p: 1.3, r: 0.95, v: 0 }, "Jad": { p: 1.12, r: 0.95, v: 1 }, "Expert": { p: 0.72, r: 0.9, v: 1 }, "Sp\u00e9cialiste": { p: 1.0, r: 0.92, v: 0 }, "Maman de Jad": { p: 0.92, r: 0.92, v: 2 } };
+  function loadVoices() {
+    try {
+      var all = window.speechSynthesis.getVoices() || [];
+      var fr = all.filter(function (v) { return /^fr/i.test(v.lang); });
+      fr.sort(function (a, b) { return (/^fr[-_]FR/i.test(b.lang) ? 1 : 0) - (/^fr[-_]FR/i.test(a.lang) ? 1 : 0); });
+      VO = fr;
+    } catch (e) {}
+  }
+  try { loadVoices(); if (window.speechSynthesis && window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener("voiceschanged", loadVoices); } catch (e) {}
+  function toast(msg) {
+    var t = $("lv-toast"); if (!t) { t = document.createElement("div"); t.id = "lv-toast"; app.appendChild(t); }
+    t.textContent = msg; t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = "none"; }, 3500);
+  }
+  function paintAud() {
+    var els = book ? book.querySelectorAll("[data-aid]") : [];
+    for (var i = 0; i < els.length; i++) els[i].classList.toggle("on", AU.cur === els[i].getAttribute("data-aid"));
+  }
+  function stopAud() { AU.tok++; AU.cur = null; if (AU.el) { try { AU.el.pause(); } catch (e) {} AU.el = null; } try { window.speechSynthesis.cancel(); } catch (e) {} paintAud(); }
+  function say(s, tok, next) {
+    if (tok !== AU.tok) return;
+    if (s.pause) { setTimeout(function () { if (tok === AU.tok) next(); }, s.pause); return; }
+    var u = new SpeechSynthesisUtterance(s.t); u.lang = "fr-FR";
+    if (VO.length) u.voice = VO[(s.v || 0) % VO.length];
+    u.rate = s.r || 0.95; u.pitch = s.p || 1;
+    var done = false; function fin() { if (done) return; done = true; if (tok === AU.tok) next(); }
+    u.onend = fin; u.onerror = fin; window.speechSynthesis.speak(u);
+  }
+  function runAud(steps, id) {
+    stopAud();
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") { toast("La lecture audio n'est pas disponible sur ce navigateur."); return; }
+    loadVoices();
+    if (!VO.length) toast("Aucune voix fran\u00e7aise d\u00e9tect\u00e9e : la lecture peut utiliser la voix par d\u00e9faut.");
+    var tok = ++AU.tok; AU.cur = id; paintAud(); var i = 0;
+    setTimeout(function () {
+      (function nxt() { if (tok !== AU.tok) return; if (i >= steps.length) { AU.cur = null; paintAud(); return; } say(steps[i++], tok, nxt); })();
+    }, 80);
+  }
+  function words(s) { return s.split(/\s+/).length; }
+  function buildSteps(a) {
+    var st = [];
+    if (a.k === "dlg") {
+      a.lines.forEach(function (l) { var c = SPK[l[0]] || { p: 1, r: 0.95, v: 0 }; st.push({ t: l[1], p: c.p, r: c.r, v: c.v }); st.push({ pause: 550 }); });
+    } else if (a.k === "poem") {
+      a.strophes.forEach(function (sx) { sx.forEach(function (l) { st.push({ t: l, r: 0.82 }); st.push({ pause: 450 }); }); st.push({ pause: 900 }); });
+    } else if (a.k === "dic") {
+      st.push({ t: a.text, r: 0.88 });
+    } else if (a.k === "dicg") {
+      var segs = a.text.match(/[^.?!,]+[.?!,]?/g) || [a.text];
+      st.push({ t: a.text, r: 0.85 }); st.push({ pause: 3000 });
+      segs.forEach(function (sg) {
+        sg = sg.replace(/^\s+|\s+$/g, ""); var w = 1800 + words(sg) * 750;
+        st.push({ t: sg, r: 0.8 }); st.push({ pause: w }); st.push({ t: sg, r: 0.8 }); st.push({ pause: w });
+      });
+      st.push({ pause: 2000 }); st.push({ t: a.text, r: 0.85 });
+    }
+    return st;
+  }
+  function addAud(a, pageDiv) {
+    var el = document.createElement("div");
+    el.className = "ex-el au " + (a.shape === "ico" ? "ico" : "pill");
+    el.setAttribute("data-aid", a.id); el.setAttribute("role", "button"); el.setAttribute("tabindex", "0");
+    el.setAttribute("title", a.title || "Écouter"); el.setAttribute("aria-label", a.title || "Écouter");
+    if (a.shape !== "ico") el.textContent = (a.k === "dicg" ? "\u270D " : "\uD83D\uDD0A ") + a.lab;
+    el.style.left = a.x + "%"; el.style.top = a.y + "%"; el.style.width = a.w + "%"; el.style.height = a.h + "%";
+    function act(e) {
+      e.stopPropagation();
+      if (AU.cur === a.id) { stopAud(); return; }
+      stopAud(); var tok = ++AU.tok; AU.cur = a.id; paintAud();
+      function fb() { if (tok !== AU.tok) return; AU.el = null; runAud(buildSteps(a), a.id); }
+      try {
+        var au = new Audio(BASE + "ce2-u3-" + a.id + ".mp3"); AU.el = au;
+        au.onended = function () { if (tok === AU.tok) { AU.cur = null; AU.el = null; paintAud(); } };
+        au.onerror = fb;
+        var pr = au.play(); if (pr && pr.catch) pr.catch(fb);
+      } catch (er) { fb(); }
+    }
+    el.addEventListener("click", act);
+    el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(e); } });
+    ["mousedown", "touchstart", "pointerdown", "dblclick", "mouseup", "touchend"].forEach(function (n) { el.addEventListener(n, function (e) { e.stopPropagation(); }); });
+    if (AU.cur === a.id) el.classList.add("on");
+    pageDiv.appendChild(el);
+  }
+  function addActs(pageDiv, p) {
+    var items = [];
+    ["act", "gam"].forEach(function (kind) { GM[kind].forEach(function (g) { if (g.p === p) items.push({ kind: kind, g: g }); }); });
+    if (!items.length) return;
+    var box = document.createElement("div"); box.className = "ex-acts";
+    items.forEach(function (o) {
+      var b = document.createElement("div"); b.className = "ex-actb " + o.kind; b.setAttribute("role", "button"); b.tabIndex = 0;
+      b.title = o.g.t;
+      var ai = document.createElement("span"); ai.className = "ai"; ai.textContent = o.g.ic; b.appendChild(ai);
+      var at = document.createElement("span"); at.className = "at"; at.textContent = o.g.t;
+      var sm = document.createElement("small"); sm.textContent = o.kind === "act" ? "Activité interactive" : "Jeu"; at.insertBefore(sm, at.firstChild); b.appendChild(at);
+      function go(e) { e.stopPropagation(); stopAud(); gmKind = o.kind; gmPage = p; gmEl.classList.add("on"); launch(o.g); }
+      b.addEventListener("click", go);
+      b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
+      ["mousedown", "touchstart", "pointerdown", "dblclick", "mouseup", "touchend"].forEach(function (n) { b.addEventListener(n, function (e) { e.stopPropagation(); }); });
+      box.appendChild(b);
+    });
+    pageDiv.appendChild(box);
+  }
+  function decorate(pageDiv, idx) {
+    var list = byPage[OFF + idx + 1] || [], al = byPageA[OFF + idx + 1] || [];
+    addActs(pageDiv, OFF + idx + 1);
+    if (!list.length && !al.length) return;
+    var tag = document.createElement("div"); tag.className = "ex-tag"; tag.textContent = (list.length ? "\u270E Exercices interactifs" : "") + (list.length && al.length ? "  \u00B7  " : "") + (al.length ? "\uD83D\uDD0A Audio" : ""); pageDiv.appendChild(tag);
+    al.forEach(function (a) { addAud(a, pageDiv); });
+    list.forEach(function (it) {
+      if (it.f) return;
+      var el;
+      if (it.k === "in") {
+        el = document.createElement(it.ml ? "textarea" : "input"); if (!it.ml) el.type = "text"; el.className = "ex-el ex-in" + (it.ctr ? " ctr" : "") + (it.ml ? " ml" : "");
+        el.setAttribute("autocomplete", "off"); el.setAttribute("autocapitalize", "off"); el.setAttribute("spellcheck", "false");
+        el.value = ST[it.id] || "";
+        el.addEventListener("input", function () { ST[it.id] = el.value; save(); mark(it, null); var s = pageDiv.querySelector(".ex-score"); if (s) s.remove(); });
+      } else {
+        el = document.createElement("div"); el.className = "ex-el ex-ch" + (it.mark ? " vf" : "");
+        el.addEventListener("click", function () {
+          ST["g:" + it.g] = it.id; save();
+          EXO.forEach(function (o) { if (o.g === it.g) { paintItem(o); mark(o, null); } });
+          var s = pageDiv.querySelector(".ex-score"); if (s) s.remove();
+        });
+      }
+      el.setAttribute("data-id", it.id);
+      el.style.left = it.x + "%"; el.style.top = it.y + "%"; el.style.width = it.w + "%"; el.style.height = it.h + "%";
+      ["mousedown", "touchstart", "pointerdown", "dblclick", "mouseup", "touchend"].forEach(function (n) { el.addEventListener(n, stop); });
+      if (it.k === "ch") { var sel = ST["g:" + it.g] === it.id; if (sel) el.classList.add("sel"); }
+      pageDiv.appendChild(el);
+    });
+    var fl = list.filter(function (it) { return it.f; });
+    if (fl.length) {
+      var rb = document.createElement("button"); rb.type = "button"; rb.className = "ex-rep";
+      rb.textContent = "\uD83D\uDCDD R\u00e9pondre (" + fl.length + ")";
+      rb.addEventListener("click", function (e) { e.stopPropagation(); ouvrirFiche(OFF + idx + 1, rb); });
+      ["mousedown", "touchstart", "pointerdown", "dblclick", "mouseup", "touchend"].forEach(function (n) { rb.addEventListener(n, stop); });
+      pageDiv.appendChild(rb);
+    }
+  }
+
+  /* LMS-FICHE : fiche reponses (questions sans place sur la page) */
+  var fiche = null, ficheRetour = null;
+  function fermerFiche() { if (!fiche) return; fiche.classList.remove("on"); if (ficheRetour) { try { ficheRetour.focus(); } catch (e) {} } }
+  function ouvrirFiche(p, depuis) {
+    ficheRetour = depuis || null;
+    if (!fiche) {
+      fiche = document.createElement("div"); fiche.id = "lv-fiche";
+      fiche.addEventListener("click", function (e) { if (e.target === fiche) fermerFiche(); });
+      fiche.addEventListener("keydown", function (e) { if (e.key === "Escape") fermerFiche(); e.stopPropagation(); });
+      ["mousedown", "touchstart", "pointerdown", "dblclick"].forEach(function (n) { fiche.addEventListener(n, stop); });
+      app.appendChild(fiche);
+    }
+    var items = (byPage[p] || []).filter(function (it) { return it.f; });
+    fiche.innerHTML = "";
+    var c = document.createElement("div"); c.className = "fc"; c.setAttribute("role", "dialog"); c.setAttribute("aria-modal", "true"); c.setAttribute("aria-labelledby", "lv-fiche-t");
+    var h = document.createElement("div"); h.className = "fh";
+    var t = document.createElement("span"); t.id = "lv-fiche-t"; t.textContent = "\uD83D\uDCDD Mes r\u00e9ponses"; h.appendChild(t);
+    var x = document.createElement("button"); x.type = "button"; x.className = "fx"; x.textContent = "\u2715"; x.setAttribute("aria-label", "Fermer"); x.onclick = fermerFiche; h.appendChild(x);
+    var b = document.createElement("div"); b.className = "fb";
+    var n = document.createElement("p"); n.className = "fn"; n.textContent = "\u00c9cris ta r\u00e9ponse sous chaque question : elle est enregistr\u00e9e automatiquement."; b.appendChild(n);
+    items.forEach(function (it, k) {
+      var id = "lv-f-" + it.id;
+      var l = document.createElement("label"); l.htmlFor = id; l.textContent = it.t || ("Question " + (k + 1)); b.appendChild(l);
+      var ta = document.createElement("textarea"); ta.id = id; ta.rows = it.ml ? 4 : 2; ta.setAttribute("data-id", it.id); ta.setAttribute("spellcheck", "false");
+      ta.value = ST[it.id] || "";
+      ta.addEventListener("input", function () { ST[it.id] = ta.value; save(); });
+      b.appendChild(ta);
+    });
+    c.appendChild(h); c.appendChild(b); fiche.appendChild(c);
+    fiche.classList.add("on");
+    var first = b.querySelector("textarea"); if (first) first.focus();
+  }
+  function visPages() {
+    var i = flip.getCurrentPageIndex(), port = flip.getOrientation() === "portrait", r = [OFF + i + 1];
+    if (!port && i + 1 < TOTAL) r.push(OFF + i + 2);
+    return r;
+  }
+  function exUi() {
+    var has = visPages().some(function (p) { return byPage[p]; });
+    $("lv-exgrp").classList.toggle("on", has);
+  }
+  function units(p) {
+    var u = [], seen = {};
+    (byPage[p] || []).forEach(function (it) { if (it.k === "in") u.push({ k: "in", items: [it] }); else if (!seen[it.g]) { seen[it.g] = 1; u.push({ k: "ch", items: byPage[p].filter(function (o) { return o.g === it.g; }) }); } });
+    return u;
+  }
+  function chip(p, good, total) {
+    var pd = book.querySelector('.lv-page[data-i="' + (p - 1 - OFF) + '"]'); if (!pd) return;
+    var old = pd.querySelector(".ex-score"); if (old) old.remove();
+    var s = document.createElement("div"); s.className = "ex-score" + (good === total ? " full" : ""); s.textContent = (good === total ? "\u2605 " : "") + "Score : " + good + " / " + total; pd.appendChild(s);
+  }
+  function check() {
+    visPages().forEach(function (p) {
+      var good = 0, tot = 0;
+      units(p).forEach(function (u) {
+        if (u.k === "in" ? !(u.items[0].a && u.items[0].a.length) : !u.items.some(function (o) { return o.ok; })) return; /* LMS-CHOIX */
+        tot++;
+        if (u.k === "in") {
+          var it = u.items[0], v = norm(ST[it.id]), okk = false;
+          if (v) okk = it.a.some(function (a) { return norm(a) === v; });
+          if (okk) good++; mark(it, v ? (okk ? "ok" : "bad") : null);
+        } else {
+          var sel = null; u.items.forEach(function (o) { if (ST["g:" + o.g] === o.id) sel = o; mark(o, null); });
+          if (sel) { if (sel.ok) good++; mark(sel, sel.ok ? "ok" : "bad"); }
+        }
+      });
+      if (tot) chip(p, good, tot);
+    });
+  }
+  function solutions() {
+    visPages().forEach(function (p) {
+      (byPage[p] || []).forEach(function (it) {
+        if (it.k === "in") { if (it.a && it.a.length) { ST[it.id] = it.a[0]; paintItem(it); mark(it, "sol"); } }
+        else { if (it.ok) { ST["g:" + it.g] = it.id; mark(it, "sol"); } else mark(it, null); }
+      });
+      (byPage[p] || []).forEach(paintItem);
+      var s = book.querySelector('.lv-page[data-i="' + (p - 1 - OFF) + '"] .ex-score'); if (s) s.remove();
+    }); save();
+  }
+  function clearEx() {
+    visPages().forEach(function (p) {
+      (byPage[p] || []).forEach(function (it) { if (it.k === "in") delete ST[it.id]; else delete ST["g:" + it.g]; });
+      (byPage[p] || []).forEach(function (it) { paintItem(it); mark(it, null); });
+      var s = book.querySelector('.lv-page[data-i="' + (p - 1 - OFF) + '"] .ex-score'); if (s) s.remove();
+    }); save();
+  }
+
+  function size() {
+    var port = app.clientWidth < 700;
+    var w = stage.clientWidth - (port ? 8 : 76), h = stage.clientHeight - 2;
+    var ph = Math.min(h, (port ? w : w / 2) / RATIO);
+    return { w: Math.floor(ph * RATIO), h: Math.floor(ph), port: port };
+  }
+  function ensure(c) {
+    for (var k = Math.max(0, c - 4); k <= Math.min(TOTAL - 1, c + 8); k++) {
+      if (!imgs[k].getAttribute("src")) imgs[k].setAttribute("src", imgs[k].getAttribute("data-src"));
+    }
+  }
+  function upd() {
+    var i = flip.getCurrentPageIndex();
+    var port = flip.getOrientation() === "portrait";
+    $("lv-ind").textContent = (port || i + 2 > TOTAL) ? ("Page " + (i + 1) + " / " + TOTAL) : ("Pages " + (i + 1) + "-" + (i + 2) + " / " + TOTAL);
+    $("lv-zbR").style.display = (port || i + 1 >= TOTAL) ? "none" : "";
+    $("lv-zbLt").textContent = port ? "Zoom" : "Zoom gauche";
+    exUi();
+    $("lv-sec").textContent = secLabel();
+  }
+
+  function edges(d, i) {
+    ["l", "r"].forEach(function (sd) {
+      var e = document.createElement("div"); e.className = "lv-edge " + sd; e.title = sd === "l" ? "Page pr\u00e9c\u00e9dente" : "Page suivante";
+      e.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var port = flip.getOrientation() === "portrait";
+        if (!port) { if (sd === "l" && i % 2 === 1) return; if (sd === "r" && i % 2 === 0) return; }
+        if (sd === "l") flip.flipPrev(); else flip.flipNext();
+      });
+      ["mousedown", "touchstart", "pointerdown"].forEach(function (n) { e.addEventListener(n, function (ev) { ev.stopPropagation(); }); });
+      d.appendChild(e);
+    });
+  }
+  app.addEventListener("keydown", function (e) {
+    var t = e.target, tg = t && t.tagName ? t.tagName.toLowerCase() : "";
+    if (tg === "input" || tg === "textarea") return;
+    if (gmEl.classList.contains("on")) return; if (e.key === "ArrowRight") { flip.flipNext(); } else if (e.key === "ArrowLeft") { flip.flipPrev(); }
+  });
+
+  /* ====== ACTIVITES + JEUX (popups) ====== */
+  var GM = {"act": [{"id": "ha", "p": 4, "ic": "📖", "t": "Lecture 1 – Hansel et Gretel", "sub": "Quiz de compréhension · 5 questions", "k": "qcm", "items": [{"q": "Où la sorcière attire-t-elle Hansel et Gretel ?", "o": ["Dans un café Internet", "Dans une maison en pain d'épice", "Dans un château"]}, {"q": "Que fait la vilaine sorcière avec le temps ?", "o": ["Elle transforme les heures en années", "Elle arrête le temps", "Elle fait revenir les années en arrière"]}, {"q": "Pourquoi Hansel et Gretel sont-ils très tristes à la fin ?", "o": ["Ils n'ont pas écouté leurs parents", "Ils ont perdu leur maison", "Ils n'ont plus de livres"]}, {"q": "À la fin, qu'est-ce que les enfants n'ont plus envie de faire ?", "o": ["Chatter, jouer et surfer", "Aller à l'école", "Manger des bonbons"]}, {"q": "Hansel et Gretel ont bien écouté les conseils de leurs parents.", "v": false}]}, {"id": "pn", "p": 6, "ic": "🐜", "t": "Lecture 2 – Le Petit Nigaud", "sub": "Quiz de compréhension · 8 questions", "k": "qcm", "items": [{"q": "Comment appelle-t-on le plus jeune frère ?", "o": ["Le Petit Nigaud", "Hansel", "Le Petit Prince"]}, {"q": "Que voulaient faire les princes avec la fourmilière ?", "o": ["La détruire pour s'amuser", "La protéger", "La photographier"]}, {"q": "Que voulaient faire les princes avec les canards ?", "o": ["Les attraper pour les manger", "Les nourrir", "Les compter"]}, {"q": "Que voulaient faire les princes avec le nid d'abeilles ?", "o": ["Brûler le nid pour prendre le miel", "Planter un arbre", "Chanter une chanson"]}, {"q": "Combien d'épreuves le vieil homme propose-t-il ?", "o": ["Trois", "Deux", "Cinq"]}, {"q": "Que devait trouver le premier frère ?", "o": ["Mille perles dans la mousse", "Une clef au fond du lac", "Un trésor dans la forêt"]}, {"q": "Que devait prendre le deuxième frère ?", "o": ["Une clef au fond du lac", "Mille perles", "Un nid d'abeilles"]}, {"q": "Le Petit Nigaud dit : « Ne touchez pas aux fourmis ! ».", "v": true}]}, {"id": "su", "p": 8, "ic": "🔎", "t": "Grammaire – Le sujet du verbe", "sub": "Trouve le sujet · 6 phrases", "k": "qcm", "items": [{"q": "Salim fait attention en traversant la rue. Quel est le sujet ?", "o": ["Salim", "la rue", "attention"]}, {"q": "Les accidents domestiques sont fréquents. Quel est le sujet ?", "o": ["Les accidents domestiques", "fréquents", "domestiques sont"]}, {"q": "À midi, mes amis jouent un match. Quel est le sujet ?", "o": ["mes amis", "À midi", "un match"]}, {"q": "C'est la maîtresse qui explique la règle. Quel est le sujet ?", "o": ["la maîtresse", "la règle", "qui"]}, {"q": "Tu traverses avec prudence. Quel est le sujet ?", "o": ["Tu", "prudence", "traverses"]}, {"q": "Jad et Fati lisent un conte. Quel est le sujet ?", "o": ["Jad et Fati", "un conte", "lisent"]}]}, {"id": "cj", "p": 10, "ic": "✍️", "t": "Conjugaison – Présent du 3e groupe", "sub": "Choisis le bon verbe · 6 phrases", "k": "qcm", "items": [{"q": "Je (prendre) mon sac.", "o": ["prends", "prend", "prenons"]}, {"q": "Nous (partir) en vacances.", "o": ["partons", "partez", "partent"]}, {"q": "Ils (venir) de Rabat.", "o": ["viennent", "vient", "venent"]}, {"q": "Vous (mettre) votre casque.", "o": ["mettez", "mettes", "mettent"]}, {"q": "Tu (pouvoir) m'aider.", "o": ["peux", "peut", "peuvent"]}, {"q": "Elle (prendre) son temps.", "o": ["prend", "prends", "prent"]}]}, {"id": "ss", "p": 12, "ic": "🔤", "t": "Orthographe – son / sont", "sub": "Complète les phrases · 6 phrases", "k": "qcm", "items": [{"q": "Les enfants … attentifs.", "o": ["sont", "son"]}, {"q": "Il range … sac.", "o": ["son", "sont"]}, {"q": "Ses livres … sur la table.", "o": ["sont", "son"]}, {"q": "Karim cherche … cahier.", "o": ["son", "sont"]}, {"q": "Les panneaux … bien visibles.", "o": ["sont", "son"]}, {"q": "Elle ferme … cartable.", "o": ["son", "sont"]}]}, {"id": "sy", "p": 15, "ic": "🧩", "t": "Vocabulaire – Les synonymes", "sub": "Trouve le synonyme · 5 questions", "k": "qcm", "items": [{"q": "Quel mot est un synonyme de « vigilant » ?", "o": ["attentif", "imprudent", "distrait"]}, {"q": "Quel mot est un synonyme de « bruyantes » (rues bruyantes) ?", "o": ["animées", "calmes", "silencieuses"]}, {"q": "Quel mot est un synonyme de « protéger » ?", "o": ["défendre", "blesser", "encourager"]}, {"q": "Quel mot est un synonyme de « danger » ?", "o": ["risque", "sécurité", "calme"]}, {"q": "Quel mot est un synonyme de « livre » (familier) ?", "o": ["bouquin", "ballon", "bureau"]}]}, {"id": "po", "p": 16, "ic": "🌍", "t": "Poésie – Les enfants de la Terre", "sub": "Quiz sur le poème · 5 questions", "k": "qcm", "items": [{"q": "Qui est l'auteur du poème ?", "o": ["Guy Perron", "Victor Hugo", "Jacques Prévert"]}, {"q": "Que doit-on protéger selon le poème ?", "o": ["Le bleu des océans", "Les routes", "Les écrans"]}, {"q": "De quoi la nature a-t-elle besoin ?", "o": ["De nos cœurs", "De nos voitures", "De nos jeux"]}, {"q": "Que signifie « frontière » ?", "o": ["Limite d'un territoire qui sépare deux pays", "Ensemble des êtres humains", "Une chanson"]}, {"q": "Combien de strophes compte le poème ?", "o": ["3", "2", "5"]}]}, {"id": "af", "p": 18, "ic": "🏊", "t": "Affiche de sécurité – La piscine", "sub": "Vrai ou faux · 6 règles", "k": "qcm", "items": [{"q": "Je viens accompagné d'un adulte si j'ai moins de 8 ans.", "v": true}, {"q": "Je me baigne même si j'ai des plaies.", "v": false}, {"q": "Je jette mon chewing-gum avant la baignade.", "v": true}, {"q": "Je me baigne juste après avoir trop mangé.", "v": false}, {"q": "J'ai un bonnet dans mon sac.", "v": true}, {"q": "J'apporte mes objets de valeur à la piscine.", "v": false}]}, {"id": "ec", "p": 19, "ic": "📱", "t": "Bons gestes – Les écrans", "sub": "Vrai ou faux · 5 questions", "k": "qcm", "items": [{"q": "Je regarde les écrans avant d'aller à l'école.", "v": false}, {"q": "Je regarde un seul écran à la fois.", "v": true}, {"q": "J'utilise les écrans plutôt pour apprendre et créer.", "v": true}, {"q": "Si on se moque de moi par messages, j'en parle à un adulte.", "v": true}, {"q": "Je peux rester seul très longtemps devant les écrans.", "v": false}]}, {"id": "ro", "p": 20, "ic": "🚸", "t": "Compétences de vie – La route", "sub": "Vrai ou faux · 5 questions", "k": "qcm", "items": [{"q": "Sur le trottoir, je dois rester attentif aux vélos et aux trottinettes.", "v": true}, {"q": "Je peux écouter de la musique avec un casque en traversant la rue.", "v": false}, {"q": "Je regarde des deux côtés avant de traverser.", "v": true}, {"q": "Je traverse en courant sans regarder.", "v": false}, {"q": "Les écouteurs m'empêchent d'entendre les voitures.", "v": true}]}, {"id": "ol", "p": 21, "ic": "🥗", "t": "Oral – Le repas équilibré", "sub": "Quiz sur le dialogue · 4 questions", "k": "qcm", "items": [{"q": "Quels aliments Jad mange-t-il trop ?", "o": ["Des bonbons et des chips", "Des fruits et des légumes", "Du poisson et du riz"]}, {"q": "Que peut provoquer la malnutrition ?", "o": ["Rendre malade", "Rendre plus fort", "Faire grandir plus vite"]}, {"q": "Que conseille la spécialiste à la place des bonbons ?", "o": ["Des fruits, des yaourts, des jus", "Des gâteaux", "Des sodas"]}, {"q": "Il faut manger les bonbons et les chips sans modération.", "v": false}]}, {"id": "l3", "p": 23, "ic": "🌡️", "t": "Lecture 3 – Le réchauffement climatique", "sub": "Quiz de compréhension · 5 questions", "k": "qcm", "items": [{"q": "Quel est le problème principal du texte ?", "o": ["Le réchauffement climatique", "Le travail des enfants", "La malnutrition"]}, {"q": "Quelle est la première solution pour limiter le réchauffement ?", "o": ["Agir sur ses causes", "Attendre", "Ne rien changer"]}, {"q": "Comment limiter le réchauffement climatique ?", "o": ["En diminuant nos émissions de gaz à effet de serre", "En construisant plus de routes", "En brûlant plus de charbon"]}, {"q": "Il faut protéger les forêts.", "v": true}, {"q": "On peut produire de l'électricité sans pétrole et sans charbon.", "v": true}]}, {"id": "l4", "p": 24, "ic": "🏫", "t": "Lecture 4 – Le travail des enfants", "sub": "Quiz de compréhension · 5 questions", "k": "qcm", "items": [{"q": "Quelle est la principale cause du travail des enfants ?", "o": ["La pauvreté", "La paresse", "Les vacances"]}, {"q": "Combien d'enfants travaillent dans le monde ?", "o": ["168 millions", "72 millions", "10 millions"]}, {"q": "Combien d'enfants en âge d'aller à l'école primaire n'y vont pas ?", "o": ["72 millions", "168 millions", "5 millions"]}, {"q": "Quel est l'objectif de la Journée mondiale contre le travail des enfants ?", "o": ["Offrir une école gratuite à un maximum d'enfants", "Fermer les écoles", "Organiser des jeux"]}, {"q": "Pourquoi certains enfants travaillent-ils ?", "o": ["Pour aider leur famille", "Pour s'amuser", "Pour gagner des jeux"]}]}, {"id": "co", "p": 26, "ic": "🧠", "t": "Grammaire – COD et COI", "sub": "COD ou COI ? · 5 phrases", "k": "qcm", "items": [{"q": "« Elle mange une pomme. » : « une pomme » est un…", "o": ["COD", "COI"]}, {"q": "« Il rêve de son voyage. » : « de son voyage » est un…", "o": ["COI", "COD"]}, {"q": "« Les élèves lisent les règles. » : « les règles » est un…", "o": ["COD", "COI"]}, {"q": "« On pense à notre famille. » : « à notre famille » est un…", "o": ["COI", "COD"]}, {"q": "« Les filles parlent au directeur. » : « au directeur » est un…", "o": ["COI", "COD"]}]}, {"id": "im", "p": 29, "ic": "⏳", "t": "Conjugaison – L’imparfait", "sub": "Choisis le bon verbe · 6 phrases", "k": "qcm", "items": [{"q": "Nous (manger) dans la cuisine.", "o": ["mangions", "mangeons", "mangiez"]}, {"q": "Je (marcher) lentement.", "o": ["marchais", "marchait", "marchions"]}, {"q": "Les enfants (jouer) près de la route.", "o": ["jouaient", "jouait", "jouaient-ils"]}, {"q": "Tu (regarder) un film.", "o": ["regardais", "regardait", "regardions"]}, {"q": "Vous (parler) doucement.", "o": ["parliez", "parlais", "parlaient"]}, {"q": "La maîtresse (expliquer) la règle.", "o": ["expliquait", "expliquais", "expliquaient"]}]}, {"id": "aa", "p": 31, "ic": "🔤", "t": "Orthographe – a / as / à", "sub": "Complète les phrases · 6 phrases", "k": "qcm", "items": [{"q": "Tu … bien attaché ton casque.", "o": ["as", "a", "à"]}, {"q": "Il … une trottinette neuve.", "o": ["a", "as", "à"]}, {"q": "Nous allons … la bibliothèque.", "o": ["à", "a", "as"]}, {"q": "Maman … besoin de farine.", "o": ["a", "as", "à"]}, {"q": "Le pompier parle … l'enfant.", "o": ["à", "a", "as"]}, {"q": "… -tu compris les règles ?", "o": ["As", "A", "À"]}]}], "gam": [{"id": "gm1", "p": 15, "ic": "🃏", "t": "Memory des synonymes", "sub": "Retrouve les paires de synonymes", "k": "memory", "pairs": [["danger", "risque"], ["navire", "bateau"], ["ami", "camarade"], ["calmement", "tranquillement"], ["livre", "bouquin"], ["écolier", "élève"]]}, {"id": "gx1", "p": 15, "ic": "🔗", "t": "Relie les synonymes", "sub": "Associe chaque mot à son synonyme", "k": "match", "pairs": [["nutrition", "alimentation"], ["effroyable", "épouvantable"], ["vigilant", "attentif"], ["protéger", "défendre"], ["peur", "crainte"], ["conseil", "avis"]]}, {"id": "gs1", "p": 20, "ic": "🔡", "t": "Mots mélangés – Sécurité", "sub": "Remets les lettres dans l’ordre", "k": "scramble", "items": [{"w": "danger", "h": "Un risque qu'il faut éviter."}, {"w": "prudence", "h": "Faire attention pour éviter un accident."}, {"w": "trottoir", "h": "On y marche, à côté de la route."}, {"w": "casque", "h": "On le porte sur la tête à vélo."}, {"w": "piéton", "h": "Personne qui marche dans la rue."}, {"w": "sécurité", "h": "Elle nous protège contre les dangers."}]}, {"id": "go1", "p": 8, "ic": "🧱", "t": "Phrases en désordre", "sub": "Remets les mots dans le bon ordre", "k": "order", "items": ["Les enfants traversent la rue avec prudence.", "Le Petit Nigaud protège les fourmis.", "Salim fait attention en traversant la rue.", "Mes amis jouent un match à midi."]}, {"id": "gc1", "p": 12, "ic": "🎯", "t": "Son ou sont ?", "sub": "Classe chaque phrase", "k": "classer", "buckets": ["son", "sont"], "items": [{"t": "Les enfants ___ attentifs.", "b": 1}, {"t": "Il range ___ cartable.", "b": 0}, {"t": "Ses amis ___ prêts.", "b": 1}, {"t": "Karim cherche ___ stylo.", "b": 0}, {"t": "Les pompiers ___ courageux.", "b": 1}, {"t": "Elle ferme ___ cahier.", "b": 0}, {"t": "Mon frère et ma sœur ___ à l'école.", "b": 1}, {"t": "Le chat boit ___ lait.", "b": 0}]}, {"id": "gc2", "p": 21, "ic": "🍎", "t": "Le bon repas", "sub": "Classe chaque aliment dans son groupe", "k": "classer", "buckets": ["Légumes", "Fruits", "Protéines", "Produits laitiers", "Féculents"], "items": [{"t": "carotte", "b": 0}, {"t": "pomme", "b": 1}, {"t": "poulet", "b": 2}, {"t": "lait", "b": 3}, {"t": "riz", "b": 4}, {"t": "courgette", "b": 0}, {"t": "orange", "b": 1}, {"t": "poisson", "b": 2}, {"t": "yaourt", "b": 3}, {"t": "pain", "b": 4}, {"t": "œuf", "b": 2}, {"t": "fromage", "b": 3}, {"t": "pâtes", "b": 4}]}, {"id": "gc3", "p": 26, "ic": "🎯", "t": "COD ou COI ?", "sub": "Classe le complément en couleur", "k": "classer", "buckets": ["COD", "COI"], "items": [{"t": "Elle mange *une pomme*.", "b": 0}, {"t": "Il parle *à son ami*.", "b": 1}, {"t": "Il aime *son fils*.", "b": 0}, {"t": "Il rêve *de son voyage*.", "b": 1}, {"t": "Les élèves lisent *les règles*.", "b": 0}, {"t": "On pense *à notre famille*.", "b": 1}, {"t": "Le policier regarde *les voitures*.", "b": 0}, {"t": "Les filles parlent *au directeur*.", "b": 1}]}, {"id": "gs2", "p": 21, "ic": "🔡", "t": "Mots mélangés – Planète", "sub": "Remets les lettres dans l’ordre", "k": "scramble", "items": [{"w": "légumes", "h": "Carottes, courgettes… ce sont des …"}, {"w": "fruits", "h": "Pommes, oranges… ce sont des …"}, {"w": "pauvreté", "h": "Manque d'argent pour bien vivre."}, {"w": "climat", "h": "Le temps qu'il fait sur une longue période."}, {"w": "forêt", "h": "Elle abrite les arbres : il faut la protéger."}, {"w": "énergie", "h": "On l'économise en éteignant la lumière."}]}, {"id": "gc4", "p": 31, "ic": "🎯", "t": "a, as ou à ?", "sub": "Classe chaque phrase", "k": "classer", "buckets": ["a", "as", "à"], "items": [{"t": "Il ___ une trottinette neuve.", "b": 0}, {"t": "Tu ___ bien révisé.", "b": 1}, {"t": "Nous allons ___ la piscine.", "b": 2}, {"t": "Maman ___ besoin de farine.", "b": 0}, {"t": "___-tu compris la règle ?", "b": 1}, {"t": "Il parle ___ son ami.", "b": 2}, {"t": "Karim ___ mangé de la viande.", "b": 0}, {"t": "Tu ___ attaché ton casque.", "b": 1}]}, {"id": "gm2", "p": 33, "ic": "🃏", "t": "Memory des contraires", "sub": "Retrouve les paires d’antonymes", "k": "memory", "pairs": [["jeune", "vieux"], ["propre", "sale"], ["acheter", "vendre"], ["légal", "illégal"], ["petit", "grand"], ["lourd", "léger"]]}, {"id": "gx2", "p": 33, "ic": "🔗", "t": "Relie les contraires", "sub": "Associe chaque mot à son contraire", "k": "match", "pairs": [["refuser", "accepter"], ["reculer", "avancer"], ["inconvénient", "avantage"], ["lentement", "vite"], ["présent", "absent"], ["riche", "pauvre"]]}, {"id": "go2", "p": 29, "ic": "🧱", "t": "Phrases à l’imparfait", "sub": "Remets les mots dans le bon ordre", "k": "order", "items": ["Hier, nous mangions dans la cuisine.", "Les enfants jouaient près de la route.", "Chaque matin, la maîtresse rappelait les consignes.", "Il faut manger des fruits et des légumes."]}]};
+  (function () {
+    var ids = ["su", "cj", "ss", "sy", "co", "im", "aa", "ol"], items = [], pg = 0;
+    GM.act.forEach(function (a) { if (ids.indexOf(a.id) >= 0 && a.p >= FROM && a.p <= TO) { items = items.concat(a.items); if (!pg) pg = a.p; } });
+    if (items.length) GM.gam.unshift({ id: "gr1", p: pg, ic: "\uD83C\uDFC3", t: "Runner \u2013 Cours et choisis !", sub: "3 voies, 1 bonne r\u00e9ponse. Une erreur et tu es K.O. !", k: "runner", items: items });
+  })();
+  var gmEl = $("lv-game"), gmBody = $("lv-gbody"), gmTitle = $("lv-gtitle"), gmKind = "act", gmPage = 0;
+  function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function gbtn(txt, cls, fn) {
+    var e = h("div", "gb " + (cls || ""), txt); e.setAttribute("role", "button"); e.tabIndex = 0; e.onclick = fn;
+    e.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } };
+    return e;
+  }
+  function rich(el, text) {
+    var parts = text.split("*");
+    parts.forEach(function (p, i) { if (!p) return; if (i % 2) el.appendChild(h("span", "hl", p)); else el.appendChild(document.createTextNode(p)); });
+    return el;
+  }
+  function gTop(i, n) {
+    var top = h("div", "gtop"); top.appendChild(gbtn("← Menu", "", function () { openMenu(gmKind); }));
+    var pr = h("div", "gprog"); var b = h("i"); b.style.width = Math.round(100 * i / n) + "%"; pr.appendChild(b); top.appendChild(pr);
+    top.appendChild(h("div", "gcount", Math.min(i + 1, n) + " / " + n)); gmBody.appendChild(top);
+  }
+  function openMenu(kind) {
+    rnStop(); stopAud(); gmKind = kind; gmEl.classList.add("on");
+    gmTitle.textContent = kind === "act" ? "🧠 Activités interactives" : "🎮 Jeux";
+    gmBody.innerHTML = "";
+    var list = GM[kind].filter(function (g) { return gmPage ? g.p === gmPage : (g.p >= FROM && g.p <= TO); });
+    if (!list.length) { gmBody.appendChild(h("div", "gempty", "Pas d'activité pour cette partie du livre.")); return; }
+    var grid = h("div", "gmenu");
+    list.forEach(function (g) {
+      var c = h("div", "gb gcard"); c.setAttribute("role", "button"); c.tabIndex = 0;
+      c.appendChild(h("div", "gic", g.ic)); c.appendChild(h("div", "gtt", g.t)); c.appendChild(h("div", "gsub", g.sub));
+      c.onclick = function () { launch(g); };
+      c.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); launch(g); } };
+      grid.appendChild(c);
+    });
+    gmBody.appendChild(grid);
+  }
+  function closeGame() { rnStop(); gmEl.classList.remove("on"); }
+  function launch(g) {
+    rnStop(); gmTitle.textContent = g.ic + " " + g.t; gmBody.innerHTML = "";
+    ({ qcm: runQcm, match: runMatch, memory: runMemory, scramble: runScramble, order: runOrder, classer: runClasser, runner: runRunner })[g.k](g);
+  }
+  function endScreen(g, sc, total, extra) {
+    gmBody.innerHTML = ""; var r = h("div", "gres"), ratio = total ? sc / total : 1;
+    r.appendChild(h("div", "big", ratio >= 1 ? "🏆" : ratio >= 0.7 ? "🎉" : ratio >= 0.4 ? "👍" : "💪"));
+    r.appendChild(h("div", "sc", extra ? extra : "Score : " + sc + " / " + total));
+    r.appendChild(h("div", "ms", ratio >= 1 ? "Parfait, bravo !" : ratio >= 0.7 ? "Très bien !" : ratio >= 0.4 ? "Bien, continue !" : "Courage, réessaie !"));
+    var nav = h("div", "gnav"); nav.style.justifyContent = "center";
+    nav.appendChild(gbtn("↻ Rejouer", "pri", function () { launch(g); })); nav.appendChild(gbtn("☰ Menu", "", function () { openMenu(gmKind); }));
+    r.appendChild(nav); gmBody.appendChild(r);
+  }
+  function fbOk(fb, msg) { fb.className = "gfb ok"; fb.textContent = msg; }
+  function fbKo(fb, msg) { fb.className = "gfb ko"; fb.textContent = msg; }
+
+  function runQcm(g) {
+    var items = g.items, i = 0, sc = 0;
+    (function show() {
+      if (i >= items.length) return endScreen(g, sc, items.length);
+      gmBody.innerHTML = ""; gTop(i, items.length);
+      var it = items[i]; gmBody.appendChild(h("div", "gq", it.q));
+      var opts = it.v !== undefined ? [{ t: "Vrai", ok: it.v === true }, { t: "Faux", ok: it.v === false }] : shuf(it.o.map(function (t, k) { return { t: t, ok: k === 0 }; }));
+      var box = h("div", "gopts"), fb = h("div", "gfb"), nav = h("div", "gnav"), done = false;
+      opts.forEach(function (o) {
+        var b = h("div", "gopt", o.t); b.setAttribute("role", "button"); b.tabIndex = 0;
+        function pick() {
+          if (done) return; done = true;
+          var all = box.children;
+          for (var k = 0; k < all.length; k++) { all[k].classList.add("lock"); if (opts[k].ok) all[k].classList.add("ok"); }
+          if (o.ok) { sc++; fbOk(fb, "✔ Bravo !"); } else { b.classList.add("ko"); fbKo(fb, "✖ Ce n'est pas la bonne réponse."); }
+          nav.appendChild(gbtn(i + 1 >= items.length ? "Voir mon score →" : "Suivant →", "pri", function () { i++; show(); }));
+        }
+        b.onclick = pick; b.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } };
+        box.appendChild(b);
+      });
+      gmBody.appendChild(box); gmBody.appendChild(fb); gmBody.appendChild(nav);
+    })();
+  }
+
+  function runMatch(g) {
+    gmBody.innerHTML = ""; var n = g.pairs.length, found = 0, errs = 0, sel = null;
+    var top = h("div", "gtop"); top.appendChild(gbtn("← Menu", "", function () { openMenu(gmKind); }));
+    var cnt = h("div", "gcount", "0 / " + n); top.appendChild(h("div", "gprog")); top.appendChild(cnt); gmBody.appendChild(top);
+    gmBody.appendChild(h("div", "gsub", "Clique sur un mot de gauche, puis sur son partenaire de droite."));
+    var cols = h("div", "gcols"); cols.style.marginTop = "12px";
+    var L = h("div", "gcol"), R = h("div", "gcol");
+    var left = shuf(g.pairs.map(function (p, k) { return { t: p[0], k: k }; })), right = shuf(g.pairs.map(function (p, k) { return { t: p[1], k: k }; }));
+    function mk(o, side) {
+      var e = h("div", "gm", o.t); e.setAttribute("role", "button"); e.tabIndex = 0; o.el = e;
+      e.onclick = function () {
+        if (side === "L") { if (sel) sel.el.classList.remove("sel"); sel = o; e.classList.add("sel"); return; }
+        if (!sel) return;
+        if (sel.k === o.k) { sel.el.classList.remove("sel"); sel.el.classList.add("done"); e.classList.add("done"); sel = null; found++; cnt.textContent = found + " / " + n;
+          if (found === n) setTimeout(function () { endScreen(g, n, n + errs, errs === 0 ? "Sans aucune erreur !" : n + " paires, " + errs + " erreur" + (errs > 1 ? "s" : "")); }, 500); }
+        else { errs++; e.classList.add("shake"); setTimeout(function () { e.classList.remove("shake"); }, 400); }
+      };
+      return e;
+    }
+    left.forEach(function (o) { L.appendChild(mk(o, "L")); }); right.forEach(function (o) { R.appendChild(mk(o, "R")); });
+    cols.appendChild(L); cols.appendChild(R); gmBody.appendChild(cols);
+  }
+
+  function runMemory(g) {
+    gmBody.innerHTML = ""; var cards = [];
+    g.pairs.forEach(function (p, k) { cards.push({ t: p[0], k: k }); cards.push({ t: p[1], k: k }); }); cards = shuf(cards);
+    var moves = 0, found = 0, open = [], lock = false;
+    var top = h("div", "gtop"); top.appendChild(gbtn("← Menu", "", function () { openMenu(gmKind); }));
+    var cnt = h("div", "gcount", "Coups : 0"); top.appendChild(h("div", "gprog")); top.appendChild(cnt); gmBody.appendChild(top);
+    var grid = h("div", "gmem");
+    cards.forEach(function (c) {
+      var e = h("div", "gcd", "?"); e.setAttribute("role", "button"); e.tabIndex = 0;
+      e.onclick = function () {
+        if (lock || e.classList.contains("up") || e.classList.contains("ok")) return;
+        e.classList.add("up"); e.textContent = c.t; open.push({ c: c, e: e });
+        if (open.length === 2) {
+          moves++; cnt.textContent = "Coups : " + moves; lock = true;
+          var a = open[0], b = open[1];
+          if (a.c.k === b.c.k) { setTimeout(function () { a.e.className = "gcd ok"; b.e.className = "gcd ok"; open = []; lock = false; found++;
+              if (found === g.pairs.length) setTimeout(function () { endScreen(g, g.pairs.length, g.pairs.length, "Trouvé en " + moves + " coups !"); }, 500); }, 350); }
+          else { setTimeout(function () { a.e.className = "gcd"; a.e.textContent = "?"; b.e.className = "gcd"; b.e.textContent = "?"; open = []; lock = false; }, 900); }
+        }
+      };
+      grid.appendChild(e);
+    });
+    gmBody.appendChild(grid);
+  }
+
+  function runScramble(g) {
+    var items = g.items, i = 0, sc = 0;
+    (function show() {
+      if (i >= items.length) return endScreen(g, sc, items.length);
+      gmBody.innerHTML = ""; gTop(i, items.length);
+      var it = items[i], word = it.w.toLowerCase(), letters = word.split(""), hinted = false;
+      gmBody.appendChild(h("div", "gq", "Indice : " + it.h));
+      var slots = h("div", "gline"), pool = h("div", "gchips"), fb = h("div", "gfb"), nav = h("div", "gnav"), cur = [];
+      var tiles = shuf(letters.map(function (c, k) { return { c: c, k: k, used: false }; }));
+      function redraw() {
+        slots.innerHTML = ""; pool.innerHTML = "";
+        cur.forEach(function (t, pos) { var s = h("div", "gslot", t.c); s.onclick = function () { if (slots.classList.contains("ok")) return; t.used = false; cur.splice(pos, 1); redraw(); }; slots.appendChild(s); });
+        tiles.forEach(function (t) { if (t.used) return; var b = h("div", "gchip gtile", t.c); b.style.display = "flex"; b.style.alignItems = "center"; b.style.justifyContent = "center"; b.style.textTransform = "uppercase";
+          b.onclick = function () { t.used = true; cur.push(t); redraw(); check(); }; pool.appendChild(b); });
+      }
+      function check() {
+        if (cur.length !== letters.length) return;
+        if (cur.map(function (t) { return t.c; }).join("") === word) { slots.classList.add("ok"); fbOk(fb, "✔ Bravo !"); if (!hinted) sc++; pool.innerHTML = "";
+          nav.appendChild(gbtn(i + 1 >= items.length ? "Voir mon score →" : "Suivant →", "pri", function () { i++; show(); })); }
+        else { slots.classList.add("shake"); fbKo(fb, "Ce n'est pas le bon mot, essaie encore."); setTimeout(function () { slots.classList.remove("shake"); }, 400); }
+      }
+      gmBody.appendChild(slots); gmBody.appendChild(pool); gmBody.appendChild(fb);
+      nav.appendChild(gbtn("Effacer", "", function () { if (slots.classList.contains("ok")) return; tiles.forEach(function (t) { t.used = false; }); cur = []; fb.textContent = ""; redraw(); }));
+      nav.appendChild(gbtn("💡 Première lettre", "", function () { if (slots.classList.contains("ok")) return; hinted = true; fbOk(fb, "La première lettre est : " + word.charAt(0).toUpperCase()); }));
+      gmBody.appendChild(nav); redraw();
+    })();
+  }
+
+  function runOrder(g) {
+    var items = g.items, i = 0, sc = 0;
+    (function show() {
+      if (i >= items.length) return endScreen(g, sc, items.length);
+      gmBody.innerHTML = ""; gTop(i, items.length);
+      var s = items[i], words = s.split(" "); gmBody.appendChild(h("div", "gq", "Remets les mots dans l'ordre pour former une phrase :"));
+      var line = h("div", "gline"), pool = h("div", "gchips"), fb = h("div", "gfb"), nav = h("div", "gnav"), cur = [], tries = 0, solved = false;
+      var chips = shuf(words.map(function (w, k) { return { w: w, used: false }; }));
+      if (chips.map(function (c) { return c.w; }).join(" ") === s) chips.reverse();
+      function redraw() {
+        line.innerHTML = ""; pool.innerHTML = "";
+        cur.forEach(function (c, pos) { var e = h("div", "gchip", c.w); e.onclick = function () { if (solved) return; c.used = false; cur.splice(pos, 1); line.className = "gline"; fb.textContent = ""; redraw(); }; line.appendChild(e); });
+        chips.forEach(function (c) { if (c.used) return; var e = h("div", "gchip", c.w); e.onclick = function () { if (solved) return; c.used = true; cur.push(c); redraw(); }; pool.appendChild(e); });
+      }
+      gmBody.appendChild(line); gmBody.appendChild(pool); gmBody.appendChild(fb);
+      nav.appendChild(gbtn("✔ Vérifier", "pri", function () {
+        if (solved) return;
+        if (cur.map(function (c) { return c.w; }).join(" ") === s) { solved = true; line.className = "gline ok"; fbOk(fb, "✔ Bravo, la phrase est correcte !"); if (tries === 0) sc++;
+          nav.innerHTML = ""; nav.appendChild(gbtn(i + 1 >= items.length ? "Voir mon score →" : "Suivant →", "pri", function () { i++; show(); })); }
+        else { tries++; line.className = "gline ko shake"; fbKo(fb, "Ce n'est pas encore ça, essaie encore."); setTimeout(function () { line.classList.remove("shake"); }, 400); }
+      }));
+      nav.appendChild(gbtn("Effacer", "", function () { if (solved) return; chips.forEach(function (c) { c.used = false; }); cur = []; line.className = "gline"; fb.textContent = ""; redraw(); }));
+      gmBody.appendChild(nav); redraw();
+    })();
+  }
+
+  function runClasser(g) {
+    var items = shuf(g.items), i = 0, sc = 0;
+    (function show() {
+      if (i >= items.length) return endScreen(g, sc, items.length);
+      gmBody.innerHTML = ""; gTop(i, items.length);
+      var it = items[i]; gmBody.appendChild(rich(h("div", "gitem"), it.t));
+      var bk = h("div", "gbk"), fb = h("div", "gfb"), done = false; fb.style.textAlign = "center";
+      g.buckets.forEach(function (name, k) {
+        bk.appendChild(gbtn(name, "", function () {
+          if (done) return; done = true;
+          if (k === it.b) { sc++; fbOk(fb, "✔ Bravo !"); } else { fbKo(fb, "✖ La bonne réponse : " + g.buckets[it.b]); }
+          setTimeout(function () { i++; show(); }, k === it.b ? 650 : 1500);
+        }));
+      });
+      gmBody.appendChild(bk); gmBody.appendChild(fb);
+    })();
+  }
+  $("lv-gclose").onclick = closeGame; $("lv-gclose").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeGame(); } };
+  gmEl.addEventListener("mousedown", function (e) { if (e.target === gmEl) closeGame(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && gmEl.classList.contains("on")) closeGame(); });
+  /* ====== JEU RUNNER (style Subway Surfers) ====== */
+  var rn = null;
+  function rnStop() { if (rn) { cancelAnimationFrame(rn.raf); window.removeEventListener("keydown", rn.key, true); rn = null; } }
+  function runRunner(g) {
+    rnStop();
+    var pool = shuf(g.items).slice(0, 8), n = pool.length, qi = 0, sc = 0;
+    var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    gmBody.innerHTML = "";
+    var top = h("div", "gtop"); top.appendChild(gbtn("← Menu", "", function () { rnStop(); openMenu(gmKind); }));
+    var pr = h("div", "gprog"), pb = h("i"); pr.appendChild(pb); top.appendChild(pr);
+    var cnt = h("div", "gcount"); top.appendChild(cnt); gmBody.appendChild(top);
+    var qEl = h("div", "gq rq"); gmBody.appendChild(qEl);
+    var wrap = h("div", "rwrap"), cv = document.createElement("canvas"); cv.width = 800; cv.height = 420; wrap.appendChild(cv); gmBody.appendChild(wrap);
+    var ctl = h("div", "rctl");
+    ctl.appendChild(gbtn("◀", "rarr", function () { move(-1); }));
+    ctl.appendChild(h("div", "rhint", "Clique sur ◀ ▶ ou utilise les flèches du clavier"));
+    ctl.appendChild(gbtn("▶", "rarr", function () { move(1); }));
+    gmBody.appendChild(ctl);
+    var fb = h("div", "gfb"); fb.style.textAlign = "center"; gmBody.appendChild(fb);
+    var ctx = cv.getContext("2d"), W = 800, H = 420, HOR = 120, PY = 350, CX = 400, LS = 250, COL = ["#3b82f6", "#f59e0b", "#ec4899"];
+    var S = { lane: 1, x: 1, state: "run", t: 0, dist: 0, shake: 0, flash: 0, squash: 0, freeze: 0, dead: 0, last: 0, gates: [], fx: [], T: 6.5 };
+    rn = { raf: 0, key: null };
+    function sx(s) { return 0.45 + 0.55 * s; }
+    function yy(s) { return HOR + (PY - HOR) * s; }
+    function setQ() {
+      var it = pool[qi]; qEl.textContent = it.q; cnt.textContent = (qi + 1) + " / " + n; pb.style.width = Math.round(100 * qi / n) + "%";
+      var o = it.v !== undefined ? [{ t: "Vrai", ok: it.v === true }, { t: "Faux", ok: it.v === false }] : shuf(it.o.map(function (t, k) { return { t: t, ok: k === 0 }; }));
+      S.gates = o.length === 3 ? o : (Math.random() < 0.5 ? [o[0], { t: "🚧", ok: false, bar: true }, o[1]] : [o[1], { t: "🚧", ok: false, bar: true }, o[0]]);
+      S.t = 0; S.T = Math.max(4.6, 6.6 - qi * 0.25); fb.className = "gfb"; fb.textContent = "";
+    }
+    function move(d) {
+      if (S.state !== "run") return;
+      var nl = Math.max(0, Math.min(2, S.lane + d)); if (nl !== S.lane) { S.lane = nl; S.squash = 1; }
+    }
+    rn.key = function (e) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "a" || e.key === "d" || e.key === "q") {
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); move(e.key === "ArrowRight" || e.key === "d" ? 1 : -1);
+      }
+    };
+    window.addEventListener("keydown", rn.key, true);
+    cv.addEventListener("pointerdown", function (e) { var r = cv.getBoundingClientRect(); move(e.clientX - r.left < r.width / 2 ? -1 : 1); });
+    function prog() { var u = (S.t - 1.4) / S.T; return Math.max(0, Math.min(1, u)); }
+    function gs() { return S.t < 1.4 ? 0.22 + 0.16 * (S.t / 1.4) : 0.38 + 0.62 * Math.pow(prog(), 1.5); }
+    function fx(txt, x, y, col) { S.fx.push({ t: txt, x: x, y: y, life: 1, c: col }); }
+    function resolve() {
+      var gt = S.gates[S.lane], px = CX + (S.lane - 1) * LS;
+      if (gt.ok) {
+        sc++; S.squash = 1; fx("✔ +1", px, PY - 120, "#16a34a"); fbOk(fb, "✔ Bravo !"); qi++;
+        if (qi >= n) { S.state = "won"; pb.style.width = "100%"; setTimeout(function () { if (rn) { rnStop(); endScreen(g, sc, n, "🏆 Tout réussi ! " + sc + " / " + n); } }, 900); }
+        else setQ();
+      } else {
+        S.state = "dead"; S.freeze = 0.12; S.dead = 0; if (!calm) S.shake = 1; S.flash = 1;
+        var good = S.gates.filter(function (x) { return x.ok; })[0];
+        fbKo(fb, "💀 Raté ! La bonne réponse : " + good.t);
+        setTimeout(function () { if (rn) { rnStop(); endScreen(g, sc, n, "💀 Perdu ! Score : " + sc + " / " + n); } }, 2000);
+      }
+    }
+    function update(dt) {
+      S.x += (S.lane - S.x) * Math.min(1, dt * 14); S.squash = Math.max(0, S.squash - dt * 5); S.shake = Math.max(0, S.shake - dt * 1.8); S.flash = Math.max(0, S.flash - dt * 2.2);
+      S.fx.forEach(function (f) { f.life -= dt * 1.2; f.y -= dt * 50; }); S.fx = S.fx.filter(function (f) { return f.life > 0; });
+      if (S.freeze > 0) { S.freeze -= dt; return; }
+      if (S.state === "run") {
+        S.t += dt; S.dist += dt * (S.t > 1.4 ? 1.6 : 0.5);
+        if (S.t > 1.4 && prog() >= 1) resolve();
+      } else if (S.state === "dead") { S.dead += dt; }
+      else S.dist += dt * 0.8;
+    }
+    function rr(x, y, w, hh, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, hh, r); else ctx.rect(x, y, w, hh); }
+    function wrapTxt(txt, maxW) {
+      var ws = txt.split(" "), ls = [], cur = "";
+      ws.forEach(function (w) { var tt = cur ? cur + " " + w : w; if (ctx.measureText(tt).width > maxW && cur) { ls.push(cur); cur = w; } else cur = tt; });
+      if (cur) ls.push(cur); return ls;
+    }
+    function drawGate(gt, l, s) {
+      var sxs = sx(s), x = CX + (l - 1) * LS * sxs, y = yy(s), bw = LS * sxs * 0.92, bh = 118 * sxs, by = y - bh - 34 * sxs;
+      ctx.fillStyle = "#475569"; ctx.fillRect(x - bw / 2 + 6, by + bh, 8 * sxs, 34 * sxs); ctx.fillRect(x + bw / 2 - 14 * sxs, by + bh, 8 * sxs, 34 * sxs);
+      if (gt.bar) {
+        ctx.save(); rr(x - bw / 2, by + bh * 0.35, bw, bh * 0.5, 8); ctx.clip();
+        for (var k = -4; k < 14; k++) { ctx.fillStyle = k % 2 ? "#facc15" : "#1f2937"; ctx.beginPath(); ctx.moveTo(x - bw / 2 + k * 22 * sxs, by + bh * 0.85); ctx.lineTo(x - bw / 2 + k * 22 * sxs + 22 * sxs, by + bh * 0.85); ctx.lineTo(x - bw / 2 + k * 22 * sxs + 44 * sxs, by + bh * 0.35); ctx.lineTo(x - bw / 2 + k * 22 * sxs + 22 * sxs, by + bh * 0.35); ctx.fill(); }
+        ctx.restore(); return;
+      }
+      var show = S.state === "dead" && gt.ok;
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.3)"; ctx.shadowBlur = 8; rr(x - bw / 2, by, bw, bh, 14 * sxs); ctx.fillStyle = show ? "#16a34a" : COL[l]; ctx.fill(); ctx.restore();
+      ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+      var fs = Math.round(25 * sxs), ls;
+      for (; fs > 9; fs--) { ctx.font = "800 " + fs + "px system-ui, sans-serif"; ls = wrapTxt(gt.t, bw - 14); if (ls.length * fs * 1.15 <= bh - 10) break; }
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ls.forEach(function (ln, i) { ctx.fillText(ln, x, by + bh / 2 + (i - (ls.length - 1) / 2) * fs * 1.15); });
+    }
+    function draw() {
+      ctx.save();
+      if (S.shake > 0) ctx.translate((Math.random() - 0.5) * 18 * S.shake * S.shake, (Math.random() - 0.5) * 12 * S.shake * S.shake);
+      var sky = ctx.createLinearGradient(0, 0, 0, HOR); sky.addColorStop(0, "#7dd3fc"); sky.addColorStop(1, "#e0f2fe"); ctx.fillStyle = sky; ctx.fillRect(-20, -20, W + 40, HOR + 20);
+      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(650, 60, 30, 0, 7); ctx.fill();
+      ctx.fillStyle = "#86efac"; ctx.beginPath(); ctx.moveTo(-20, HOR); ctx.lineTo(120, 60); ctx.lineTo(260, HOR); ctx.lineTo(420, 75); ctx.lineTo(580, HOR); ctx.fill();
+      ctx.fillStyle = "#4ade80"; ctx.fillRect(-20, HOR, W + 40, H - HOR + 20);
+      var s0 = 0, s1 = (H - HOR) / (PY - HOR), w0 = 1.5 * LS * sx(s0), w1 = 1.5 * LS * sx(s1);
+      ctx.fillStyle = "#64748b"; ctx.beginPath(); ctx.moveTo(CX - w0 - 8, HOR); ctx.lineTo(CX + w0 + 8, HOR); ctx.lineTo(CX + w1 + 8, H); ctx.lineTo(CX - w1 - 8, H); ctx.fill();
+      ctx.fillStyle = "#334155"; ctx.beginPath(); ctx.moveTo(CX - w0, HOR); ctx.lineTo(CX + w0, HOR); ctx.lineTo(CX + w1, H); ctx.lineTo(CX - w1, H); ctx.fill();
+      var off = S.dist % 1, i;
+      ctx.fillStyle = "rgba(255,255,255,.85)";
+      for (i = 0; i < 12; i++) {
+        var f0 = (i + off) / 12, f1 = f0 + 0.5 / 12, a = s1 * f0 * f0, b = s1 * f1 * f1;
+        [-0.5, 0.5].forEach(function (lo) {
+          var xa = CX + lo * LS * sx(a), xb = CX + lo * LS * sx(b), wa = 6 * sx(a), wb = 6 * sx(b);
+          ctx.beginPath(); ctx.moveTo(xa - wa, yy(a)); ctx.lineTo(xa + wa, yy(a)); ctx.lineTo(xb + wb, yy(b)); ctx.lineTo(xb - wb, yy(b)); ctx.fill();
+        });
+      }
+      var s = gs(); if (S.state === "run" || S.state === "dead") { S.gates.forEach(function (gt, l) { drawGate(gt, l, s); }); }
+      var px = CX + (S.x - 1) * LS, bob = S.state === "run" ? Math.abs(Math.sin(S.dist * 9)) * 12 : 0;
+      ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(px, PY + 4, 34 - bob * 0.5, 9, 0, 0, 7); ctx.fill();
+      ctx.save(); ctx.translate(px, PY - bob);
+      if (S.state === "dead") { ctx.translate(0, Math.min(S.dead * 40, 18)); ctx.rotate(Math.min(S.dead * 4, 1.5)); }
+      else { ctx.rotate((S.lane - S.x) * 0.25); ctx.scale(1 + 0.25 * S.squash, 1 - 0.2 * S.squash); }
+      ctx.font = "72px 'Segoe UI Emoji','Apple Color Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText(S.state === "dead" ? "💀" : (S.state === "won" ? "🥳" : "🏃"), 0, 0); ctx.restore();
+      if (S.state === "dead") { ctx.font = "34px 'Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.fillText("💫", px + Math.sin(S.dead * 8) * 20, PY - 80); }
+      S.fx.forEach(function (f) { ctx.globalAlpha = Math.max(0, f.life); ctx.font = "800 30px system-ui, sans-serif"; ctx.fillStyle = f.c; ctx.textAlign = "center"; ctx.fillText(f.t, f.x, f.y); ctx.globalAlpha = 1; });
+      ctx.restore();
+      if (S.flash > 0) { ctx.fillStyle = "rgba(220,38,38," + (calm ? S.flash * 0.25 : S.flash * 0.5) + ")"; ctx.fillRect(0, 0, W, H); }
+      if (S.state === "run" && S.t < 1.4) { ctx.fillStyle = "rgba(0,0,0,.45)"; rr(CX - 190, 14, 380, 40, 20); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "800 24px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Lis bien, puis choisis ta voie !", CX, 35); }
+    }
+    function frame(ts) {
+      if (!rn) return; if (!gmEl.classList.contains("on")) { rnStop(); return; }
+      var dt = Math.min(0.05, (ts - (S.last || ts)) / 1000); S.last = ts; update(dt); if (rn) { draw(); rn.raf = requestAnimationFrame(frame); }
+    }
+    setQ(); rn.raf = requestAnimationFrame(frame);
+  }
+  function init(start) {
+    if (flip) { try { flip.destroy(); } catch (e) {} flip = null; }
+    var old = $("lv-book"); if (old && old.parentNode) old.parentNode.removeChild(old);
+    book = document.createElement("div"); book.id = "lv-book";
+    stage.insertBefore(book, $("lv-next"));
+    imgs = [];
+    for (var i = 0; i < TOTAL; i++) {
+      var d = document.createElement("div"); d.className = "lv-page"; d.setAttribute("data-i", i);
+      var im = document.createElement("img"); im.alt = "Page " + (i + 1); im.setAttribute("data-src", url(i));
+      d.appendChild(im); book.appendChild(d); imgs.push(im); decorate(d, i);
+    }
+    var s = size();
+    book.style.setProperty("--pw", s.w);
+    book.style.width = (s.port ? s.w : 2 * s.w) + "px"; book.style.height = s.h + "px";
+    flip = new St.PageFlip(book, { width: s.w, height: s.h, size: "fixed", showCover: false, disableFlipByClick: true, showPageCorners: false,
+      maxShadowOpacity: 0.5, mobileScrollSupport: false, flippingTime: 800, usePortrait: true, autoSize: false, drawShadow: true });
+    flip.loadFromHTML(book.querySelectorAll(".lv-page"));
+    ensure(start || 0);
+    if (start) flip.turnToPage(start);
+    flip.on("flip", function (e) { stopAud(); ensure(e.data); upd(); });
+    flip.on("changeOrientation", function () { ensure(flip.getCurrentPageIndex()); upd(); });
+    book.addEventListener("dblclick", function (e) {
+      var p = e.target.closest ? e.target.closest(".lv-page") : null;
+      if (p) openZoom(parseInt(p.getAttribute("data-i"), 10));
+    });
+    upd();
+  }
+
+  /* ---- navigation ---- */
+  $("lv-check").onclick = check; $("lv-sol").onclick = solutions; $("lv-clear").onclick = clearEx;
+  $("lv-prev").onclick = function () { flip.flipPrev(); };
+  $("lv-next").onclick = function () { flip.flipNext(); };
+  $("lv-first").onclick = function () { flip.flip(0); };
+  $("lv-go").onclick = function () { var v = parseInt($("lv-goto").value, 10); if (v >= 1 && v <= TOTAL) flip.flip(v - 1); };
+  $("lv-goto").onkeydown = function (e) { if (e.key === "Enter") $("lv-go").click(); };
+  $("lv-fullbtn").onclick = function () {
+    try { if (document.fullscreenElement) document.exitFullscreen(); else app.requestFullscreen(); } catch (e) {}
+  };
+  /* boutons personnalises : activation clavier (Entree / Espace) */
+  app.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if ((e.key === "Enter" || e.key === " ") && t && t.tagName && t.tagName.toLowerCase() === "button3") { e.preventDefault(); t.click(); }
+  });
+
+  /* ---- zoom sur une page ---- */
+  var zoomEl = $("lv-zoom"), zs = $("lv-zstage"), zi = $("lv-zimg");
+  var zIdx = 0, S = 1, TX = 0, TY = 0, bw = 0, bh = 0;
+  function fitBase() {
+    var r = zs.getBoundingClientRect(); var h = r.height, w = h * RATIO;
+    if (w > r.width) { w = r.width; h = w / RATIO; }
+    bw = w; bh = h; zi.style.width = w + "px"; zi.style.height = h + "px";
+  }
+  function clampT() {
+    var r = zs.getBoundingClientRect(), w = bw * S, h = bh * S;
+    TX = w <= r.width ? (r.width - w) / 2 : Math.min(0, Math.max(r.width - w, TX));
+    TY = h <= r.height ? (r.height - h) / 2 : Math.min(0, Math.max(r.height - h, TY));
+  }
+  function apply() { clampT(); zi.style.transform = "translate(" + TX + "px," + TY + "px) scale(" + S + ")"; $("lv-zl").textContent = Math.round(S * 100) + "%"; }
+  function zoomAt(f, cx, cy) { var ns = Math.min(6, Math.max(1, S * f)), k = ns / S; TX = cx - (cx - TX) * k; TY = cy - (cy - TY) * k; S = ns; apply(); }
+  function center(f) { var r = zs.getBoundingClientRect(); zoomAt(f, r.width / 2, r.height / 2); }
+  function openZoom(i) {
+    zIdx = Math.max(0, Math.min(TOTAL - 1, i)); zoomEl.classList.add("on");
+    zi.src = url(zIdx); fitBase(); S = 1; apply(); $("lv-zp").textContent = "Page " + (zIdx + 1) + " / " + TOTAL;
+  }
+  function closeZoom() { zoomEl.classList.remove("on"); }
+  $("lv-zbL").onclick = function () { openZoom(flip.getCurrentPageIndex()); };
+  $("lv-zbR").onclick = function () { openZoom(flip.getCurrentPageIndex() + 1); };
+  $("lv-zprev").onclick = function () { openZoom(zIdx - 1); };
+  $("lv-znext").onclick = function () { openZoom(zIdx + 1); };
+  $("lv-zin").onclick = function () { center(1.5); };
+  $("lv-zout").onclick = function () { center(1 / 1.5); };
+  $("lv-zfit").onclick = function () { S = 1; apply(); };
+  $("lv-zclose").onclick = closeZoom;
+  zs.addEventListener("wheel", function (e) { e.preventDefault(); var r = zs.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  zs.addEventListener("dblclick", function (e) { var r = zs.getBoundingClientRect(); if (S > 1.05) { S = 1; apply(); } else zoomAt(2.5, e.clientX - r.left, e.clientY - r.top); });
+  var ptrs = {}, nptr = 0, lastD = 0;
+  function ids() { return Object.keys(ptrs); }
+  zs.addEventListener("pointerdown", function (e) { try { zs.setPointerCapture(e.pointerId); } catch (x) {} if (!ptrs[e.pointerId]) nptr++; ptrs[e.pointerId] = [e.clientX, e.clientY]; zs.classList.add("drag"); lastD = 0; });
+  zs.addEventListener("pointermove", function (e) {
+    var o = ptrs[e.pointerId]; if (!o) return; ptrs[e.pointerId] = [e.clientX, e.clientY];
+    if (nptr === 1) { TX += e.clientX - o[0]; TY += e.clientY - o[1]; apply(); }
+    else if (nptr === 2) {
+      var k = ids(), a = ptrs[k[0]], b = ptrs[k[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (lastD) { var r = zs.getBoundingClientRect(); zoomAt(d / lastD, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); }
+      lastD = d;
+    }
+  });
+  function endP(e) { if (ptrs[e.pointerId]) { delete ptrs[e.pointerId]; nptr--; } lastD = 0; if (nptr <= 0) { nptr = 0; zs.classList.remove("drag"); } }
+  zs.addEventListener("pointerup", endP); zs.addEventListener("pointercancel", endP);
+
+  /* ---- clavier (actif seulement quand le curseur est sur le livre) ---- */
+  var hover = false;
+  app.addEventListener("mouseenter", function () { hover = true; });
+  app.addEventListener("mouseleave", function () { hover = false; });
+  document.addEventListener("keydown", function (e) {
+    if (!hover) return;
+    var tg = e.target && e.target.tagName; if (tg === "INPUT" || tg === "TEXTAREA") return;
+    if (zoomEl.classList.contains("on")) {
+      if (e.key === "Escape") closeZoom();
+      else if (e.key === "ArrowRight") openZoom(zIdx + 1);
+      else if (e.key === "ArrowLeft") openZoom(zIdx - 1);
+      else if (e.key === "+" || e.key === "=") center(1.5);
+      else if (e.key === "-") center(1 / 1.5);
+    } else if (flip) {
+      if (e.key === "ArrowRight") flip.flipNext();
+      else if (e.key === "ArrowLeft") flip.flipPrev();
+    }
+  });
+  var rt; window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () {
+      if (zoomEl.classList.contains("on")) { fitBase(); apply(); }
+      if (flip) init(flip.getCurrentPageIndex());
+    }, 350);
+  });
+
+  /* Demarrage differe : dans un iframe, la zone peut ne pas encore avoir de taille ; PageFlip echouerait. */
+  (function demarrer() { if (stage.clientWidth > 120 && stage.clientHeight > 80) init(0); else requestAnimationFrame(demarrer); })();
+})();
+</script>
+</body></html>
+</body></html>

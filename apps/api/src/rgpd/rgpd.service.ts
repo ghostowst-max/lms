@@ -24,53 +24,85 @@ export class RgpdService {
   async export(actor: AuthUser, targetId: string, ip: string | null) {
     const t = await this.resolveTarget(actor, targetId);
     const db = this.prisma.tenant(actor.etablissementId);
-    const [inscriptions, affectations, consentements, journal, groupes, enfants, traces, lectures] =
-      await Promise.all([
-        db.inscription.findMany({
-          where: { eleveId: t.id },
-          include: { classe: { select: { nom: true, anneeScolaire: true } } },
-        }),
-        db.affectation.findMany({
-          where: { enseignantId: t.id },
-          include: { classe: { select: { nom: true } }, matiere: { select: { nom: true } } },
-        }),
-        db.consentementParental.findMany({
-          where: { OR: [{ eleveId: t.id }, { parentId: t.id }] },
-        }),
-        db.journalAudit.findMany({
-          where: { acteurId: t.id },
-          orderBy: { createdAt: 'asc' },
-          select: { action: true, createdAt: true, cibleType: true },
-        }),
-        this.prisma.groupeMembre.findMany({
-          where: { eleveId: t.id },
-          include: { groupe: { select: { nom: true } } },
-        }),
-        this.prisma.lienParentEleve.findMany({
-          where: { parentId: t.id },
-          select: { eleveId: true },
-        }),
-        db.traceApprentissage.findMany({
-          where: { eleveId: t.id },
-          orderBy: { repondueLe: 'asc' },
-          select: {
-            id: true,
-            exerciceId: true,
-            devoirId: true,
-            reponse: true,
-            resultat: true,
-            score: true,
-            dureeMs: true,
-            tentative: true,
-            indicesUtilises: true,
-            repondueLe: true,
-          },
-        }),
-        db.progressionLecture.findMany({
-          where: { eleveId: t.id },
-          select: { leconId: true, position: true, termine: true, tempsSec: true, updatedAt: true },
-        }),
-      ]);
+    const [
+      inscriptions,
+      affectations,
+      consentements,
+      journal,
+      groupes,
+      enfants,
+      traces,
+      lectures,
+      reponsesActivites,
+      visionnagesVideo,
+      activiteParJour,
+    ] = await Promise.all([
+      db.inscription.findMany({
+        where: { eleveId: t.id },
+        include: { classe: { select: { nom: true, anneeScolaire: true } } },
+      }),
+      db.affectation.findMany({
+        where: { enseignantId: t.id },
+        include: { classe: { select: { nom: true } }, matiere: { select: { nom: true } } },
+      }),
+      db.consentementParental.findMany({
+        where: { OR: [{ eleveId: t.id }, { parentId: t.id }] },
+      }),
+      db.journalAudit.findMany({
+        where: { acteurId: t.id },
+        orderBy: { createdAt: 'asc' },
+        select: { action: true, createdAt: true, cibleType: true },
+      }),
+      this.prisma.groupeMembre.findMany({
+        where: { eleveId: t.id },
+        include: { groupe: { select: { nom: true } } },
+      }),
+      this.prisma.lienParentEleve.findMany({
+        where: { parentId: t.id },
+        select: { eleveId: true },
+      }),
+      db.traceApprentissage.findMany({
+        where: { eleveId: t.id },
+        orderBy: { repondueLe: 'asc' },
+        select: {
+          id: true,
+          exerciceId: true,
+          devoirId: true,
+          reponse: true,
+          resultat: true,
+          score: true,
+          dureeMs: true,
+          tentative: true,
+          indicesUtilises: true,
+          repondueLe: true,
+        },
+      }),
+      db.progressionLecture.findMany({
+        where: { eleveId: t.id },
+        select: { leconId: true, position: true, termine: true, tempsSec: true, updatedAt: true },
+      }),
+      db.reponseActivite.findMany({
+        where: { eleveId: t.id },
+        select: { jeuId: true, etat: true, tentatives: true, updatedAt: true },
+      }),
+      db.visionnageVideo.findMany({
+        where: { eleveId: t.id },
+        select: {
+          leconId: true,
+          index: true,
+          secondesVues: true,
+          positionMax: true,
+          dureeSec: true,
+          termine: true,
+          updatedAt: true,
+        },
+      }),
+      db.activiteJour.findMany({
+        where: { eleveId: t.id },
+        orderBy: { jour: 'asc' },
+        select: { jour: true, lectureSec: true, videoSec: true },
+      }),
+    ]);
     await this.audit.log({
       etablissementId: actor.etablissementId,
       acteurId: actor.id,
@@ -100,6 +132,9 @@ export class RgpdService {
       journalActivite: journal,
       tracesApprentissage: traces,
       progressionLecture: lectures,
+      reponsesActivites,
+      visionnagesVideo,
+      activiteParJour,
     };
   }
 

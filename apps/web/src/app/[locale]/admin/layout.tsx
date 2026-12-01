@@ -2,46 +2,50 @@
 
 import { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { AppShell, RequireAuth } from '@/components/app-shell';
-import { Link, usePathname } from '@/i18n/navigation';
+import { RequireAuth } from '@/components/app-shell';
+import { ICONS, SidebarShell } from '@/components/sidebar-shell';
 import { useAuth } from '@/lib/auth-context';
 
-const ITEMS = [
-  { href: '/admin/structure', key: 'structure', adminOnly: true },
-  { href: '/admin/users', key: 'users', adminOnly: true },
-  { href: '/admin/competences', key: 'competences', adminOnly: false },
-  { href: '/admin/year', key: 'year', adminOnly: true },
-  { href: '/admin/audit', key: 'audit', adminOnly: true },
-] as const;
-
-function AdminNav() {
+function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations('admin');
-  const pathname = usePathname();
   const { user } = useAuth();
-  const items = ITEMS.filter((i) => !i.adminOnly || user?.role === 'ADMINISTRATEUR');
+  const isAdmin = user?.role === 'ADMINISTRATEUR';
   return (
-    <nav aria-label={t('title')} className="border-t border-border">
-      <ul className="mx-auto flex max-w-6xl flex-wrap gap-1 px-4">
-        {items.map((i) => (
-          <li key={i.href}>
-            <Link
-              href={i.href}
-              aria-current={pathname === i.href ? 'page' : undefined}
-              className={`inline-flex min-h-11 items-center px-3 ${pathname === i.href ? 'border-b-4 border-primary font-semibold' : 'hover:underline'}`}
-            >
-              {t(`nav.${i.key}`)}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <SidebarShell
+      homeHref="/admin"
+      ariaLabel={t('title')}
+      moreLabel={t('side.more')}
+      items={
+        isAdmin
+          ? [
+              { href: '/admin', label: t('side.dashboard'), icon: ICONS.dashboard, exact: true },
+              { href: '/admin/eleves', label: t('side.students'), icon: ICONS.student },
+              { href: '/admin/classes', label: t('nav.classes'), icon: ICONS.classes },
+              { href: '/admin/cours', label: t('side.courses'), icon: ICONS.book },
+            ]
+          : [{ href: '/admin/competences', label: t('nav.competences'), icon: ICONS.target }]
+      }
+      more={
+        isAdmin
+          ? [
+              { href: '/admin/users', label: t('nav.users') },
+              { href: '/admin/structure', label: t('nav.structure') },
+              { href: '/admin/competences', label: t('nav.competences') },
+              { href: '/admin/year', label: t('nav.year') },
+              { href: '/admin/audit', label: t('nav.audit') },
+            ]
+          : undefined
+      }
+    >
+      {children}
+    </SidebarShell>
   );
 }
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <RequireAuth roles={['ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE']}>
-      <AppShell nav={<AdminNav />}>{children}</AppShell>
+      <AdminShell>{children}</AdminShell>
     </RequireAuth>
   );
 }

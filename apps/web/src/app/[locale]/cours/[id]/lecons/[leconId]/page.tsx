@@ -11,13 +11,13 @@ function Content() {
   const { user } = useAuth();
   return (
     <AppShell>
-      <div className="max-w-4xl">
-        {user?.role === 'ELEVE' ? (
-          <LeconReader key={leconId} coursId={id} leconId={leconId} />
-        ) : (
+      {user?.role === 'ELEVE' ? (
+        <LeconReader key={leconId} coursId={id} leconId={leconId} />
+      ) : (
+        <div className="max-w-5xl">
           <LeconStaff key={leconId} coursId={id} leconId={leconId} />
-        )}
-      </div>
+        </div>
+      )}
     </AppShell>
   );
 }

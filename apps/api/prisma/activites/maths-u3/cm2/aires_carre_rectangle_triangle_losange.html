@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculer l'aire du carré, du rectangle, du triangle et du losange — CM2 · Cours de maths</title>
+<style>
+  body{margin:0;background:#FFFFFF}
+
+  /* ===== Variables (portée : le conteneur uniquement) ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur{
+    --paper:#EAF4FC;
+    --page:#FFFFFF;
+    --ink:#1D3F73;
+    --ink-soft:rgba(29,63,115,.62);
+    --coral:#D8ECFA;
+    --salmon:#4A90D9;
+    --sage:#A9D6F5;
+    --sage-deep:#5B8DB8;
+    --yellow:#8FC8F2;
+    --blue:#4A6FA5;
+    --white:#FFFFFF;
+    --shadow:0 10px 24px rgba(29,63,115,.14);
+    --radius:28px;
+    --bounce:cubic-bezier(.215,.61,.355,1);
+    --f-body:'Manrope',system-ui,sans-serif;
+    --f-display:'Dela Gothic One',cursive;
+    --f-mono:'DM Mono',monospace;
+
+    /* réglages par défaut des titres / paragraphes / boutons (surchargés par composant) */
+    --h-size:22px; --h-align:left; --h-mb:0px; --h-color:var(--ink);
+    --p-color:var(--ink); --p-size:16px; --p-align:left; --p-m:0; --p-font:var(--f-body); --p-weight:700;
+    --b-bg:#FFFFFF; --b-fg:var(--ink); --b-bd:var(--ink); --b-bw:3px; --b-y:4px; --b-sc:var(--ink);
+    --b-font:var(--f-body); --b-weight:800; --b-size:15px; --b-pad:10px 22px; --b-rad:999px; --b-op:1;
+
+    font-family:var(--f-body);
+    font-size:16px;
+    background:var(--page);
+    color:var(--ink);
+    line-height:1.5;
+    overflow-x:hidden;
+    position:relative;
+    text-align:left;
+    -webkit-tap-highlight-color:transparent;
+  }
+  :where(#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur, #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur *){margin:0;padding:0;box-sizing:border-box}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur ::selection{background:var(--salmon);color:#fff}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur [hidden]{display:none !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mono{font-family:var(--f-mono)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur strong{font-weight:800 !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur svg{max-width:none}
+
+  /* ===== Anti-surcharge Open edX =====
+     La plateforme applique ses styles globaux sur h1-h4, p et button (couleur,
+     alignement, casse, degrade, halo gris apres clic). On reverrouille ici,
+     uniquement a l'interieur du conteneur. Les valeurs variables
+     (taille, couleur, alignement) se reglent par composant plus bas. */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur h1, #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur h2, #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur h3, #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur h4{
+    font-family:var(--f-display) !important; font-weight:400 !important; line-height:1.15 !important;
+    font-size:var(--h-size) !important; color:var(--h-color) !important; text-align:var(--h-align) !important;
+    margin:0 0 var(--h-mb) !important; padding:0 !important;
+    background:none !important; border:none !important; text-shadow:none !important;
+    text-transform:none !important; letter-spacing:normal !important;
+    font-style:normal !important; float:none !important;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur p{
+    font-family:var(--p-font) !important; font-weight:var(--p-weight) !important;
+    font-size:var(--p-size) !important; color:var(--p-color) !important; text-align:var(--p-align) !important;
+    margin:var(--p-m) !important; padding:0 !important; line-height:1.5 !important;
+    background:none !important; border:none !important; text-shadow:none !important;
+    text-transform:none !important; letter-spacing:normal !important;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur button{
+    -webkit-appearance:none !important; appearance:none !important;
+    font-family:var(--b-font) !important; font-weight:var(--b-weight) !important; font-size:var(--b-size) !important;
+    padding:var(--b-pad) !important; border-radius:var(--b-rad) !important;
+    line-height:1.2 !important; min-height:0 !important; margin:0;
+    text-transform:none !important; letter-spacing:normal !important; text-shadow:none !important;
+    text-decoration:none !important; background-image:none !important; cursor:pointer;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur button,
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur button:is(:hover,:focus,:active){
+    background-color:var(--b-bg) !important; color:var(--b-fg) !important;
+    border:var(--b-bw) solid var(--b-bd) !important;
+    box-shadow:0 var(--b-y) 0 var(--b-sc) !important;
+    opacity:var(--b-op) !important; filter:none !important;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur button:active:not(:disabled){box-shadow:0 calc(var(--b-y) / 4) 0 var(--b-sc) !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur button:disabled{cursor:default !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur button:focus:not(:focus-visible){outline:none !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur button:focus-visible{outline:3px solid var(--ink) !important; outline-offset:3px !important}
+
+  /* variantes de boutons (variables lues par le verrou ci-dessus) */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mini-btn{--b-bg:var(--blue); --b-fg:#fff}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mini-btn:disabled{--b-op:.55}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mini-btn:hover:not(:disabled){--b-y:6px; transform:translateY(-2px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mini-btn:active:not(:disabled){transform:translateY(2px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mini-btn.alt{--b-bg:#fff; --b-fg:var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mini-btn.alt.on{--b-bg:var(--yellow)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cta{--b-bg:var(--yellow); --b-fg:var(--ink); --b-y:6px; --b-font:var(--f-display); --b-weight:400; --b-size:19px; --b-pad:16px 34px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cta:hover:not(:disabled){--b-y:9px; transform:translateY(-3px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cta:active:not(:disabled){transform:translateY(3px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .opt{--b-bg:#fff; --b-fg:var(--ink); --b-sc:rgba(29,63,115,.18); --b-y:5px; --b-font:var(--f-mono); --b-weight:500; --b-size:26px; --b-pad:16px 8px; --b-rad:18px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .opt:hover:not(:disabled){transform:translateY(-3px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .opt.good{--b-bg:var(--sage); animation:nbPopGood .5s var(--bounce)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .opt.bad{--b-bg:var(--salmon); --b-fg:#fff; animation:nbShake .45s var(--bounce)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .chip{--b-bg:#fff; --b-fg:var(--ink); --b-sc:rgba(29,63,115,.18); --b-font:var(--f-mono); --b-weight:500; --b-size:17px; --b-pad:9px 14px; --b-rad:14px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .chip:hover{transform:translateY(-3px) rotate(-2deg)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .chip.solved{--b-bg:var(--yellow); animation:nbWiggle .5s var(--bounce)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .chip.on{--b-bg:var(--yellow)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .step{--b-bg:var(--salmon); --b-fg:#fff; --b-font:var(--f-display); --b-weight:400; --b-size:24px; --b-pad:0; --b-rad:50%; width:46px; height:46px; display:grid; place-items:center}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .step.minus{--b-bg:var(--sage); --b-fg:var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .step:disabled{--b-op:.4}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .step:hover:not(:disabled){transform:translateY(-2px)}
+
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.q-input{
+    font-family:var(--f-mono) !important; font-size:28px !important; text-align:center !important; color:var(--ink) !important;
+    width:130px; height:auto !important; padding:12px !important; background:#fff !important;
+    border:3px solid var(--ink) !important; border-radius:18px !important; box-shadow:none !important; outline:none !important;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.q-input:focus{border-color:var(--blue) !important; box-shadow:0 0 0 4px rgba(74,111,165,.25) !important}
+
+  /* ===== Briques communes ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .block{max-width:960px;margin:0 auto;padding:48px 20px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .center{text-align:center;margin-top:18px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .btn-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:18px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .lesson-card{
+    background:#fff;border:3px solid var(--ink);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:30px 30px 34px;margin-bottom:28px;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .lesson-card h3{--h-size:22px; --h-mb:6px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .lesson-card p.lead{--p-color:var(--ink-soft); --p-m:0 0 22px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .rule-card{
+    position:relative;background:var(--yellow);border:3px solid var(--ink);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:34px 30px 26px;margin-bottom:28px;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .rule-card h3{--h-size:22px; --h-mb:10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .rule-card p{--p-m:0 0 8px; max-width:660px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .rule-tag{
+    position:absolute;top:-18px;left:24px;background:var(--salmon);color:#fff;
+    font-family:var(--f-display);font-size:15px;padding:6px 18px;border-radius:999px;
+    border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);transform:rotate(-3deg);
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .rule-ex{
+    display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:20px;background:#fff;
+    border:3px dashed var(--ink);border-radius:14px;padding:10px 16px;font-family:var(--f-mono);
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .sec-num{
+    flex:0 0 auto;width:58px;height:58px;border-radius:50%;
+    display:grid;place-items:center;background:var(--salmon);color:#fff;
+    border:3px solid var(--ink);font-size:26px;box-shadow:0 5px 0 var(--ink);
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .sec-num.g{background:var(--sage);color:var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .sec-title{--h-size:clamp(26px,4vw,40px); --h-mb:30px; display:flex; align-items:center; gap:16px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mascot-wrap{width:190px;margin:30px auto 0;animation:nbFloaty 5s ease-in-out infinite .5s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mascot-wrap svg{width:100%;height:auto;display:block}
+  @keyframes nbFloaty{0%,100%{translate:0 0}50%{translate:0 -14px}}
+
+  /* reveal (actif seulement si le JS a tourné) */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur.js .reveal{opacity:0;transform:translateY(26px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur.js .reveal.in{opacity:1;transform:none;transition:opacity .6s var(--bounce),transform .6s var(--bounce)}
+
+  /* ---------- quiz ---------- */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur #quizStage{position:relative}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .quiz-head{display:flex;align-items:center;gap:18px;margin-bottom:20px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .progress{flex:1;height:16px;background:var(--paper);border:3px solid var(--ink);border-radius:999px;overflow:hidden}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .progress-fill{height:100%;width:0;background:var(--yellow);border-radius:999px;transition:width .5s var(--bounce)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .quiz-count{font-family:var(--f-mono);font-size:14px;font-weight:500;white-space:nowrap}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cat-line{display:flex;align-items:flex-end;gap:12px;margin-bottom:22px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cat-mini{width:56px;flex:0 0 auto}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cat-mini svg{width:100%;display:block}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cat-mini.cheer{animation:nbWiggle .6s var(--bounce)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .bubble{
+    background:var(--coral);border:3px solid var(--ink);border-radius:18px 18px 18px 4px;
+    padding:10px 16px;font-weight:800;font-size:15px;max-width:540px;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-text{--p-font:var(--f-display); --p-weight:400; --p-size:clamp(20px,4vw,30px); --p-align:center; --p-m:8px 0 22px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-text.mono{--p-font:var(--f-mono)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-text.small{--p-font:var(--f-body); --p-weight:800; --p-size:clamp(17px,3vw,21px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-text .blank{display:inline-block;min-width:1.4em;border-bottom:5px solid var(--salmon);color:var(--blue)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-visual{display:flex;justify-content:center;margin:0 0 22px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:560px;margin:0 auto}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-opts.words .opt{--b-font:var(--f-body); --b-weight:800; --b-size:16px; --b-pad:14px 10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-input-row{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .next-row{text-align:center;margin-top:22px;min-height:52px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hint{--p-size:14.5px; --p-color:var(--ink-soft); --p-align:center; --p-m:14px auto 0; max-width:520px; min-height:22px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .burst-star{position:absolute;pointer-events:none;z-index:5;animation:nbBurst .8s var(--bounce) forwards}
+  @keyframes nbBurst{
+    0%{transform:translate(0,0) scale(.4);opacity:1}
+    100%{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(160deg);opacity:0}
+  }
+  @keyframes nbPopGood{0%{transform:scale(1)}50%{transform:scale(1.12) rotate(-3deg)}100%{transform:scale(1)}}
+  @keyframes nbShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  @keyframes nbWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+  @keyframes nbPopIn{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+  /* ---------- final ---------- */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .final-card{text-align:center;background:var(--coral);--p-align:center}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .final-stars{display:flex;justify-content:center;gap:10px;margin-bottom:18px;min-height:60px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .final-stars svg{width:56px;height:56px;transform:scale(0);animation:nbStarIn .5s var(--bounce) forwards}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .final-stars svg:nth-child(2){animation-delay:.15s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .final-stars svg:nth-child(3){animation-delay:.3s}
+  @keyframes nbStarIn{to{transform:scale(1)}}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .final-title{--h-size:clamp(28px,5vw,44px); --h-align:center; --h-mb:10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .final-text{--p-font:var(--f-mono); --p-size:24px; --p-m:0 0 8px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .final-msg{--p-color:var(--ink-soft); --p-weight:800; --p-m:0 auto; max-width:480px}
+
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .site-foot{text-align:center;padding:30px 20px 44px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .site-foot p{--p-color:var(--ink-soft); --p-size:14px; --p-align:center}
+
+  @media (max-width:640px){
+    #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .lesson-card{padding:22px 16px 26px}
+    #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-opts{gap:10px}
+    #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .opt{--b-size:22px}
+  }
+
+  /* ---------- hero (squelette du modèle) ---------- */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero{max-width:1060px;margin:56px auto 24px;padding:0 20px 72px;position:relative;text-align:center}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero h1{--h-size:clamp(34px,6.4vw,72px); --h-align:center}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero h1 .hl{background:linear-gradient(transparent 62%, var(--yellow) 62%) !important;padding:0 .08em !important;border-radius:6px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero p.sub{--p-m:22px auto 0; --p-size:18px; --p-color:var(--ink-soft); --p-align:center; max-width:580px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge{
+    position:absolute;font-family:var(--f-mono);font-weight:500;font-size:clamp(15px,2.2vw,22px);
+    padding:12px 18px;border-radius:18px;color:var(--ink);
+    border:4px solid var(--white);outline:3px solid var(--ink);
+    box-shadow:0 8px 0 rgba(29,63,115,.18);
+    animation:nbFloaty 4.5s ease-in-out infinite;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b1{background:var(--coral);top:6%;left:2%;transform:rotate(-10deg)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b2{background:var(--sage);top:-2%;right:4%;transform:rotate(8deg);animation-delay:.7s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b3{background:var(--yellow);bottom:16%;left:5%;transform:rotate(6deg);animation-delay:1.3s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b4{background:var(--salmon);color:#fff;bottom:8%;right:3%;transform:rotate(-7deg);animation-delay:.4s}
+  @media (max-width:640px){
+    #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b3,#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b4{display:none}
+    #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero{padding-bottom:48px}
+  }
+
+
+  /* ===== Briques partagées par les cours CM1 ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mono.sm{font-size:13px;color:var(--ink-soft)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .ctrl-line{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .btn-row.tight{margin-top:14px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .ctrl-line .btn-row{margin-top:0;justify-content:flex-start}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .k-box{display:flex;flex-direction:column;gap:4px;align-items:center}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .k-ctl{display:flex;align-items:center;gap:10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .k-val{font-family:var(--f-mono);font-size:34px;min-width:1em;text-align:center;line-height:1}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .narr{
+    background:var(--coral);border:3px solid var(--ink);border-radius:16px;padding:12px 16px;min-height:64px;
+    font-weight:800;font-size:15.5px;margin:16px 0 4px;display:block;text-align:center;line-height:1.7;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .narr b{font-family:var(--f-mono);font-weight:500;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:0 7px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .narr.good{background:var(--sage)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .narr.bad{background:#fff;border-style:dashed}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .tricks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .trick{border:3px solid var(--ink);border-radius:18px;padding:18px;background:var(--paper)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .trick h4{--h-size:17px; --h-mb:8px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .trick p{--p-size:14.5px; --p-color:var(--ink-soft)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .trick p strong{color:var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mono-ex{display:inline-block;margin-top:10px;font-family:var(--f-mono);font-size:16px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:6px 12px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .tile{font-family:var(--f-mono);font-size:24px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 16px;box-shadow:0 5px 0 rgba(29,63,115,.25);animation:nbPopIn .4s var(--bounce)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .tile.fin{background:var(--yellow)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .arrow{font-family:var(--f-body);font-size:14px;color:var(--blue);font-weight:800;text-align:center;line-height:1.2}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .trick-view{display:flex;flex-wrap:wrap;gap:10px 8px;justify-content:center;align-items:center;margin-top:16px;min-height:96px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .trick-note{flex-basis:100%;text-align:center;font-weight:800;font-size:14.5px;color:var(--ink-soft)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .digit{display:inline-grid;place-items:center;min-width:1.4em;height:1.5em;padding:0 .2em;border:3px solid var(--ink);border-radius:12px;font-family:var(--f-mono);font-weight:500;line-height:1}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .digit.m{background:#fff;color:var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .digit.c{background:var(--ink);color:#fff}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .digit.d{background:var(--salmon);color:#fff}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .digit.u{background:var(--yellow);color:var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .result-line{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;align-items:center;margin-top:14px;font-family:var(--f-mono);font-size:22px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .streak{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:15px;background:var(--paper);border:3px solid var(--ink);border-radius:999px;padding:4px 14px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.cell-in{
+    font-family:var(--f-mono) !important;font-size:clamp(22px,5.4vw,30px) !important;text-align:center !important;color:var(--blue) !important;
+    width:80% !important;height:84% !important;padding:0 !important;margin:0 !important;background:#fff !important;
+    border:3px solid var(--ink) !important;border-radius:10px !important;box-shadow:none !important;outline:none !important;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.cell-in:focus{border-color:var(--blue) !important;box-shadow:0 0 0 4px rgba(74,111,165,.28) !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.cell-in.ok{background:var(--sage) !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.cell-in.nope{animation:nbShake .45s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.cell-in:disabled{opacity:1 !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.q-input.wide{width:200px}
+
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .sl{display:grid;grid-template-columns:96px 1fr 70px;align-items:center;gap:10px;font-weight:800;font-size:14.5px;max-width:560px;margin:16px auto 0}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .sl b{font-family:var(--f-mono);font-weight:500;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:2px 0;text-align:center;font-size:15px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:12px;border-radius:999px;background:var(--paper);border:3px solid var(--ink);outline:none;padding:0;margin:0;box-shadow:none}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:var(--salmon);border:3px solid var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--salmon);border:3px solid var(--ink);cursor:pointer}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input[type=range]:focus-visible{box-shadow:0 0 0 4px rgba(74,111,165,.3)}
+  /* ---------- hero (squelette du modèle) ---------- */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero{max-width:1060px;margin:56px auto 24px;padding:0 20px 72px;position:relative;text-align:center}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero h1{--h-size:clamp(34px,6.4vw,72px); --h-align:center}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero h1 .hl{background:linear-gradient(transparent 62%, var(--yellow) 62%) !important;padding:0 .08em !important;border-radius:6px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero p.sub{--p-m:22px auto 0; --p-size:18px; --p-color:var(--ink-soft); --p-align:center; max-width:580px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge{
+    position:absolute;font-family:var(--f-mono);font-weight:500;font-size:clamp(15px,2.2vw,22px);
+    padding:12px 18px;border-radius:18px;color:var(--ink);
+    border:4px solid var(--white);outline:3px solid var(--ink);
+    box-shadow:0 8px 0 rgba(29,63,115,.18);
+    animation:nbFloaty 4.5s ease-in-out infinite;
+  }
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b1{background:var(--coral);top:6%;left:2%;transform:rotate(-10deg)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b2{background:var(--sage);top:-2%;right:4%;transform:rotate(8deg);animation-delay:.7s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b3{background:var(--yellow);bottom:16%;left:5%;transform:rotate(6deg);animation-delay:1.3s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b4{background:var(--salmon);color:#fff;bottom:8%;right:3%;transform:rotate(-7deg);animation-delay:.4s}
+  @media (max-width:640px){
+    #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b3,#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .badge.b4{display:none}
+    #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero{padding-bottom:48px}
+  }
+  /* ===== Briques géométriques / utilitaires partagés (unité 2) ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .geo-box{background:var(--paper);border:3px dashed var(--ink);border-radius:20px;padding:12px;display:grid;place-items:center}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-visual .geo-box{width:min(580px,100%)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-opts.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-opts.words .opt{--b-font:var(--f-body); --b-weight:800; --b-size:16px; --b-pad:14px 10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .nudges{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .nudge{--b-bg:#fff; --b-fg:var(--ink); --b-sc:rgba(29,63,115,.18); --b-font:var(--f-mono); --b-weight:500; --b-size:16px; --b-pad:8px 14px; --b-rad:14px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .nudge:hover:not(:disabled){transform:translateY(-2px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .mini-btn.sm{--b-size:13.5px; --b-pad:7px 14px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .opt.on{--b-bg:var(--yellow)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .opt.sel{--b-bg:var(--yellow)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur svg text{user-select:none}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .stack{display:flex;flex-direction:column;gap:14px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:640px){#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .two-col{grid-template-columns:1fr}}
+
+
+  /* ===== Briques partagées unité 3 ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .big-eq{font-family:var(--f-mono);font-size:clamp(28px,6.4vw,50px);text-align:center;line-height:1.15;margin:14px 0 4px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .big-eq .sg{display:inline-block;color:var(--salmon);font-family:var(--f-display);padding:0 .15em}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .narr b{white-space:nowrap}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .bal-side{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:14px 12px 16px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .side-t{font-family:var(--f-mono);font-size:13px;color:var(--ink-soft);text-align:center}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .nw{display:block;font-weight:800;font-size:13.5px;color:var(--ink-soft);text-align:center;min-height:21px;margin-bottom:8px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .plc{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:9px;border:3px solid var(--ink);font-family:var(--f-mono);font-size:14px;vertical-align:middle;line-height:1}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .plc.p0{background:var(--ink);color:#fff}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .plc.p1{background:var(--salmon);color:#fff}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .plc.p2{background:var(--yellow);color:var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .plc.p3{background:var(--sage);color:var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .legend-p{margin-top:16px;text-align:center;font-weight:800;font-size:13.5px;color:var(--ink-soft);line-height:2}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:6px;min-height:40px;margin-top:10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks .bk{display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px;padding:4px 6px;border-radius:10px;background:#fff;border:2px solid rgba(29,63,115,.25)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks i{display:block;border:2px solid var(--ink);border-radius:4px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks .pl{width:24px;height:24px;background:var(--ink)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks .ba{width:8px;height:24px;background:var(--salmon)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks .cu{width:9px;height:9px;background:var(--yellow);border-radius:2px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks.big .pl{width:28px;height:28px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks.big .ba{width:9px;height:28px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks.big .cu{width:11px;height:11px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:580px;margin:0 auto 14px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .slot{position:relative;min-height:62px;border:3px dashed var(--ink);border-radius:16px;display:grid;place-items:center;font-family:var(--f-mono);font-size:clamp(18px,4.6vw,26px);background:var(--paper)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .slot.full{border-style:solid;background:#fff}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .slot.ok{background:var(--sage)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .slot.ko{background:#fff;border-color:var(--salmon)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .slot .rk{position:absolute;top:-11px;left:8px;font-family:var(--f-body);font-weight:800;font-size:11px;background:var(--yellow);border:2px solid var(--ink);border-radius:8px;padding:0 6px;line-height:1.5}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .slots.pool .opt{--b-size:clamp(18px,4.6vw,24px); --b-pad:14px 4px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .slots.pool .opt:disabled{--b-op:.25}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .digit.ghost{background:transparent;border-style:dashed;color:var(--ink-soft)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .svgbox{display:block;width:100%;height:auto;margin:0 auto}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.mini-in{font-family:var(--f-mono) !important;font-size:22px !important;text-align:center !important;color:var(--ink) !important;width:96px;height:auto !important;padding:8px !important;background:#fff !important;border:3px solid var(--ink) !important;border-radius:14px !important;box-shadow:none !important;outline:none !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.mini-in:focus{border-color:var(--blue) !important;box-shadow:0 0 0 4px rgba(74,111,165,.25) !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.mini-in.ok{background:var(--sage) !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur input.mini-in.nope{animation:nbShake .45s}
+
+  /* ===== Opération posée (colonnes) ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op-host{display:flex;justify-content:center;margin:20px 0 6px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op{display:grid;grid-template-columns:repeat(var(--n,4),var(--cw));gap:0;--cw:clamp(44px,11.5vw,66px);font-family:var(--f-mono);background:#fff;border:3px solid var(--ink);border-radius:18px;padding:8px 14px 10px;box-shadow:0 6px 0 rgba(29,63,115,.2);max-width:100%}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc{display:grid;place-items:center;height:clamp(40px,10.5vw,56px);font-size:clamp(24px,6vw,35px);position:relative;border-radius:10px;transition:background .25s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.head{height:26px;font-family:var(--f-display);font-size:13px;color:var(--ink-soft)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.carry{height:30px;font-size:18px;color:var(--salmon);font-weight:700}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.carry b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px dashed var(--salmon);font-weight:500;background:#fff}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.act{background:rgba(143,200,242,.5)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.sign{color:var(--blue)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.res{color:var(--blue)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.res.new{animation:nbPopIn .4s var(--bounce)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.ask i{display:block;width:60%;height:62%;border:3px dashed var(--ink-soft);border-radius:10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.wrongd{outline:3px solid var(--salmon);outline-offset:-3px;color:var(--salmon)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.strike{text-decoration:line-through;opacity:.55}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc .bor{position:absolute;left:2px;top:0;font-size:13px;color:var(--salmon);font-weight:700}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op-line{grid-column:1 / -1;height:4px;background:var(--ink);border-radius:2px;margin:4px 0}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .q-visual .op{margin:0}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .tw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+
+  /* ===== Boutons de choix partagés ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .sign-opts{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));max-width:440px;margin:0 auto;gap:14px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .sign-opts .opt{--b-size:32px; --b-pad:10px 8px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cls-opts{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:12px;max-width:520px;margin:16px auto 0}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cls-opts .opt{--b-font:var(--f-body); --b-weight:800; --b-size:clamp(14px,3.4vw,17px); --b-pad:14px 6px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cls-opts .opt.num{--b-font:var(--f-mono); --b-weight:500; --b-size:clamp(20px,5vw,26px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .duel{display:grid;align-items:center;gap:10px;margin:6px auto 16px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .duel-n{font-family:var(--f-mono);text-align:center;background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:16px 12px;transition:background .3s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .duel-n.big{background:var(--sage)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blk-tap i{cursor:pointer;transition:transform .15s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blk-tap i:hover{transform:translateY(-2px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blk-tap i:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .blocks i.cut{background:linear-gradient(45deg,transparent 42%,var(--salmon) 42%,var(--salmon) 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,var(--salmon) 42%,var(--salmon) 58%,transparent 58%),#fff;border-style:dashed;opacity:.65}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .pill{display:inline-block;font-family:var(--f-mono);font-size:14px;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:1px 12px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .pill.ok{background:var(--sage)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .pill.over{background:var(--salmon);color:#fff}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op[style*="--n:7"]{--cw:clamp(34px,10vw,56px);padding:8px 8px 10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op[style*="--n:6"]{--cw:clamp(38px,10.5vw,60px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op[style*="--n:7"] .oc{font-size:clamp(20px,5.2vw,32px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.gap{margin-left:12px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc .bor.r{left:auto;right:1px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc .bor{font-size:12px}
+
+  /* ===== Escalier des unités ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .stair{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;margin:6px 0 4px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .st-box{font-family:var(--f-display);font-size:clamp(18px,4.4vw,26px);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:12px 16px;min-width:64px;text-align:center;transition:background .3s,transform .3s}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .st-box.on{background:var(--yellow);transform:translateY(-4px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .st-arr{font-family:var(--f-mono);font-size:13px;color:var(--ink-soft);text-align:center;line-height:1.1;min-width:46px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .st-arr b{display:block;font-size:17px;color:var(--ink-soft);font-weight:500}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .st-arr.on b{color:var(--salmon)}
+
+  /* ===== Fractions ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 .14em;font-family:var(--f-mono)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .frac i{font-style:normal;padding:0 .22em}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .frac i:first-child{border-bottom:.11em solid currentColor}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op[style*="--n:8"]{--cw:clamp(30px,9.2vw,50px);padding:8px 6px 10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op[style*="--n:8"] .oc{font-size:clamp(18px,4.8vw,30px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op[style*="--n:9"]{--cw:clamp(26px,8.2vw,44px);padding:8px 4px 10px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .op[style*="--n:9"] .oc{font-size:clamp(16px,4.4vw,27px)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.ghost{color:var(--ink-soft);opacity:.45}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .oc.cm{color:var(--salmon);font-weight:700}
+
+  /* ===== Unité 3 : cartes générées ===== */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .stage{display:flex;flex-direction:column;align-items:center;gap:10px;margin:8px 0}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .stage:empty{display:none}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .stage > .geo-box{width:min(580px,100%)}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .stage > .op{margin:6px auto}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .stage > .tb-wrap{margin:4px auto}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .drill-q{font-weight:800;font-size:clamp(17px,3.6vw,22px);text-align:center;margin:0 0 8px;line-height:1.7}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .ins-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 18px;margin-top:12px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .ins{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .big-line{font-family:var(--f-mono);font-size:clamp(20px,5vw,34px);text-align:center;line-height:1.8}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .tb-wrap{max-width:100%;overflow-x:auto;margin:8px auto}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb{border-collapse:collapse !important;margin:0 auto !important;font-family:var(--f-mono);background:#fff !important;width:auto !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb th,#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb td{border:2px solid var(--ink) !important;padding:7px 12px !important;text-align:center !important;font-size:17px !important;color:var(--ink) !important;line-height:1.3 !important;vertical-align:middle !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb th{background:var(--yellow) !important;font-weight:500 !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb td{background:#fff !important;height:38px}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb.conv th,#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb.conv td{min-width:44px;padding:6px 6px !important}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .cm-v{color:var(--salmon);font-weight:700}
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .sl input[type=range]{width:100%;accent-color:var(--blue)}
+  @media (max-width:640px){#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .sl{grid-template-columns:80px 1fr 58px}#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb th,#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb td{font-size:14px !important;padding:5px 5px !important}#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb.conv th,#u3-cm2-aires-carre-rectangle-triangle-losange-conteneur table.tb.conv td{min-width:30px;padding:5px 3px !important}}
+
+  /* titre sous les etiquettes flottantes du haut */
+  #u3-cm2-aires-carre-rectangle-triangle-losange-conteneur .hero{margin-top:24px;padding-top:104px}
+
+
+
+</style>
+</head>
+<body>
+
+<div id="u3-cm2-aires-carre-rectangle-triangle-losange-conteneur">
+  <!-- HERO -->
+  <div class="hero">
+    <span class="badge b1">c × c</span>
+    <span class="badge b2">L × l</span>
+    <span class="badge b3">(b × h) ÷ 2</span>
+    <span class="badge b4">(D × d) ÷ 2</span>
+    <h1>Les quatre<br><span class="hl">formules d'aire</span></h1>
+    <p class="sub">Un cours pour calculer avec assurance l'aire du carré, du rectangle, du triangle et du losange : quadrillage, formules, unités d'aire, longueur inconnue et figures composées.</p>
+    <div class="mascot-wrap" aria-hidden="true"><svg viewBox="0 0 200 180">
+        <path d="M60 60 L48 14 L92 40 Z" fill="#4A6FA5" stroke="#1D3F73" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M140 60 L152 14 L108 40 Z" fill="#4A6FA5" stroke="#1D3F73" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M63 48 L56 26 L78 40 Z" fill="#D8ECFA"/>
+        <path d="M137 48 L144 26 L122 40 Z" fill="#D8ECFA"/>
+        <circle cx="100" cy="105" r="62" fill="#4A6FA5" stroke="#1D3F73" stroke-width="6"/>
+        <circle cx="78" cy="98" r="11" fill="#fff"/>
+        <circle cx="122" cy="98" r="11" fill="#fff"/>
+        <circle cx="80" cy="100" r="5" fill="#1D3F73"/>
+        <circle cx="124" cy="100" r="5" fill="#1D3F73"/>
+        <path d="M92 122 Q100 130 108 122" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M100 112 L95 118 L105 118 Z" fill="#4A90D9"/>
+        <line x1="18" y1="96" x2="46" y2="100" stroke="#1D3F73" stroke-width="4" stroke-linecap="round"/>
+        <line x1="18" y1="116" x2="46" y2="112" stroke="#1D3F73" stroke-width="4" stroke-linecap="round"/>
+        <line x1="182" y1="96" x2="154" y2="100" stroke="#1D3F73" stroke-width="4" stroke-linecap="round"/>
+        <line x1="182" y1="116" x2="154" y2="112" stroke="#1D3F73" stroke-width="4" stroke-linecap="round"/>
+        <path d="M52 168 Q100 182 148 168" stroke="#1D3F73" stroke-width="6" fill="none" stroke-linecap="round" opacity=".25"/>
+      </svg></div>
+  </div>
+
+  <!-- LEÇON -->
+  <div class="block" id="lecon">
+    <h2 class="sec-title reveal"><span class="sec-num">1</span> Je découvre</h2>
+
+    <div class="rule-card reveal">
+      <div class="rule-tag">La règle</div>
+      <h3>Je retiens</h3>
+      <p><strong>Carré</strong> : A = côté × côté</p>
+      <p><strong>Rectangle</strong> : A = Longueur × largeur</p>
+      <p><strong>Triangle</strong> : A = (base × hauteur) ÷ 2</p>
+      <p><strong>Losange</strong> : A = (D × d) ÷ 2</p>
+      <p>Les longueurs sont dans la <strong>même unité</strong> ; l'aire s'exprime en <strong>unité carrée</strong> (cm², m²). 1 m² = 100 dm² = 10 000 cm².</p>
+      <div class="rule-ex">Rectangle 8 m × 5 m = 40 m²</div>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="block" id="quiz">
+    <h2 class="sec-title reveal"><span class="sec-num g">2</span> Je m'entraîne</h2>
+    <div class="lesson-card quiz-card reveal" id="quizCard">
+      <div class="quiz-head">
+        <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="quiz-count" id="quizCount">Question 1 / 10</div>
+      </div>
+      <div class="cat-line">
+        <div class="cat-mini" aria-hidden="true"><svg viewBox="0 0 60 60">
+            <circle cx="30" cy="34" r="20" fill="#4A6FA5" stroke="#1D3F73" stroke-width="4"/>
+            <path d="M14 24 L18 8 L30 18 Z" fill="#4A6FA5" stroke="#1D3F73" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M46 24 L42 8 L30 18 Z" fill="#4A6FA5" stroke="#1D3F73" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="23" cy="32" r="3" fill="#fff"/><circle cx="37" cy="32" r="3" fill="#fff"/>
+            <circle cx="23" cy="32" r="1.3" fill="#1D3F73"/><circle cx="37" cy="32" r="1.3" fill="#1D3F73"/>
+            <path d="M27 41 Q30 44 33 41" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </svg></div>
+        <div class="bubble" id="catBubble" aria-live="polite">Quatre figures, quatre formules. Minou compte les carreaux !</div>
+      </div>
+      <div id="quizStage"></div>
+    </div>
+  </div>
+
+  <div class="block" id="final" hidden>
+    <div class="lesson-card final-card">
+      <div class="final-stars" id="finalStars" aria-hidden="true"></div>
+      <h3 class="final-title" id="finalTitle">Bravo !</h3>
+      <p class="final-text" id="finalScore">Score : 0 / 100</p>
+      <p class="final-msg" id="finalMsg"></p>
+      <div class="center">
+        <button class="cta" id="restartBtn" type="button">Rejouer</button>
+      </div>
+    </div>
+  </div>
+  <div class="site-foot"><p>Cours de mathématiques · CM2 · Calculer l'aire du carré, du rectangle, du triangle et du losange</p></div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* ---------- helpers ---------- */
+  var ROOT=document.getElementById('u3-cm2-aires-carre-rectangle-triangle-losange-conteneur');
+  ROOT.classList.add('js');
+  function $(s){return ROOT.querySelector(s);}
+  function $$(s){return Array.prototype.slice.call(ROOT.querySelectorAll(s));}
+  function shuffle(arr){
+    for(var i=arr.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1));
+      var t=arr[i];arr[i]=arr[j];arr[j]=t;
+    }
+    return arr;
+  }
+  function normDec(s){
+    s=String(s).replace(/\s/g,'').replace('.',',');
+    if(!/^\d*,?\d*$/.test(s)||s===''||s===',')return null;
+    var p=s.split(','),ip=(p[0]||'0').replace(/^0+(?=\d)/,''),fp=(p[1]||'').replace(/0+$/,'');
+    return fp?ip+','+fp:ip;
+  }
+  function rand(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+  function starSVG(fill){
+    return '<svg viewBox="0 0 24 24" fill="'+fill+'"><path d="M12 1.8l3.2 6.5 7.1 1-5.1 5 1.2 7.1L12 18l-6.4 3.4 1.2-7.1-5.1-5 7.1-1z"/></svg>';
+  }
+  function setOn(list,target){list.forEach(function(b){b.classList.toggle('on',b===target);});}
+
+  /* nombre en lettres, de 0 à 999 */
+  var WU=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];
+  var WT=['','','vingt','trente','quarante','cinquante','soixante'];
+  function w99(n){
+    if(n<20)return WU[n];
+    var t=Math.floor(n/10),u=n%10;
+    if(t<7){return u===0?WT[t]:WT[t]+(u===1?' et un':'-'+WU[u]);}
+    if(t===7){return 'soixante'+(u===1?' et onze':'-'+WU[10+u]);}
+    if(t===8){return u===0?'quatre-vingts':'quatre-vingt-'+WU[u];}
+    return 'quatre-vingt-'+WU[10+u];
+  }
+  function words(n){
+    var h=Math.floor(n/100),r=n%100,s='';
+    if(h>0){s=(h===1?'cent':WU[h]+' cent'+(r===0?'s':''));if(r>0)s+=' ';}
+    if(r>0||h===0)s+=w99(r);
+    return s;
+  }
+
+  /* ---------- reveal on scroll ---------- */
+  (function(){
+    var reveals=$$('.reveal');
+    if('IntersectionObserver' in window){
+      var io=new IntersectionObserver(function(entries){
+        entries.forEach(function(e){
+          if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+        });
+      },{threshold:.12});
+      reveals.forEach(function(el){io.observe(el);});
+    }else{
+      reveals.forEach(function(el){el.classList.add('in');});
+    }
+  })();
+  /* ---------- moteur de quiz (10 questions, 100 points) ----------
+     question = { text, textCls, visual, opts, optCls, answer, input, hint, custom(stage, api) }  */
+  function runQuiz(cfg){
+    var QUESTIONS=cfg.questions;
+    var stage=$('#quizStage'),bubble=$('#catBubble'),catMini=$('.cat-mini'),
+        fill=$('#progressFill'),count=$('#quizCount'),finalSec=$('#final');
+    var idx=0,score=0,firstTry=true,locked=false,wrongCount=0;
+    var PRAISE=cfg.praise||['Bravo, super calculateur !','Excellent, tu es une star !','Génial, continue comme ça !','Miaou-velous, c\'est juste !','Fantastique, tu assures !'];
+    var OOPS=cfg.oops||['Presque ! Regarde bien et réessaie.','Petite erreur, tu peux y arriver !','Prends ton temps et recommence.'];
+
+    function burst(host){
+      for(var i=0;i<8;i++){
+        var s=document.createElement('span');
+        s.className='burst-star';
+        s.innerHTML=starSVG(i%2?'#8FC8F2':'#4A90D9');
+        var ang=(Math.PI*2*i)/8;
+        s.style.setProperty('--dx',Math.cos(ang)*90+'px');
+        s.style.setProperty('--dy',Math.sin(ang)*90+'px');
+        s.style.left='50%';s.style.top='40%';
+        s.style.width='26px';s.style.height='26px';
+        host.appendChild(s);
+        setTimeout(function(el){el.remove();}.bind(null,s),850);
+      }
+    }
+    function cheer(good){
+      bubble.textContent=good?pick(PRAISE):pick(OOPS);
+      catMini.classList.remove('cheer');void catMini.offsetWidth;catMini.classList.add('cheer');
+    }
+    function nextButton(){
+      var row=document.createElement('div');
+      row.className='next-row';
+      var b=document.createElement('button');
+      b.className='mini-btn';b.type='button';
+      b.textContent=(idx>=QUESTIONS.length-1)?'Voir mon score':'Question suivante';
+      b.addEventListener('click',function(){
+        idx++;firstTry=true;wrongCount=0;
+        if(idx>=QUESTIONS.length){showFinal();}else{renderQuestion();}
+      });
+      row.appendChild(b);
+      stage.appendChild(row);
+    }
+    var api={
+      win:function(){
+        if(locked)return;
+        locked=true;
+        score+=firstTry?10:5;
+        fill.style.width=((idx+1)/QUESTIONS.length*100)+'%';
+        cheer(true);burst(stage);nextButton();
+      },
+      wrong:function(){
+        firstTry=false;wrongCount++;cheer(false);
+        var h=stage.querySelector('.hint');
+        var q=QUESTIONS[idx];
+        if(h&&q.hint&&wrongCount>=1)h.textContent=q.hint;
+      },
+      isLocked:function(){return locked;}
+    };
+
+    function renderQuestion(noFocus){
+      locked=false;
+      var q=QUESTIONS[idx];
+      count.textContent='Question '+(idx+1)+' / '+QUESTIONS.length;
+      var html='';
+      html+='<p class="q-text '+(q.textCls||'')+'">'+q.text+'</p>';
+      if(q.visual)html+='<div class="q-visual">'+q.visual+'</div>';
+      if(q.opts){
+        html+='<div class="q-opts '+(q.optCls||'')+'">'+q.opts.map(function(v,i){
+          return '<button class="opt" type="button" data-i="'+i+'">'+v+'</button>';
+        }).join('')+'</div>';
+      }else if(q.input){
+        html+='<div class="q-input-row"><input class="q-input" id="qInput" type="text" inputmode="'+(q.dec?'decimal':'numeric')+'" autocomplete="off" maxlength="16" aria-label="Ta réponse">'+
+              '<button class="mini-btn" id="qCheck" type="button">Vérifier</button></div>';
+      }else{
+        html+='<div id="customHost"></div>';
+      }
+      html+='<p class="hint"></p>';
+      stage.innerHTML=html;
+
+      if(q.opts){
+        var btns=$$('#quizStage .opt');
+        btns.forEach(function(btn){
+          btn.addEventListener('click',function(){
+            if(locked)return;
+            var v=q.opts[parseInt(btn.dataset.i,10)];
+            if(String(v)===String(q.answer)){
+              btn.classList.add('good');
+              btns.forEach(function(o){o.disabled=true;});
+              api.win();
+            }else{
+              btn.classList.add('bad');btn.disabled=true;
+              api.wrong();
+              setTimeout(function(){btn.classList.remove('bad');},500);
+            }
+          });
+        });
+      }else if(q.input){
+        var input=$('#qInput'),check=$('#qCheck');
+        var verify=function(){
+          if(locked||input.value==='')return;
+          var ok=false;
+          if(q.dec){ok=(normDec(input.value)===q.answer);}
+          else{ok=(parseInt(input.value.replace(/\s/g,''),10)===q.answer);}
+          if(ok){
+            input.disabled=true;check.disabled=true;
+            api.win();
+          }else{
+            api.wrong();
+            input.style.animation='nbShake .45s';
+            setTimeout(function(){input.style.animation='';},500);
+            input.select();
+          }
+        };
+        check.addEventListener('click',verify);
+        input.addEventListener('keydown',function(e){if(e.key==='Enter')verify();});
+        if(!noFocus)input.focus();
+      }else if(q.custom){
+        q.custom($('#customHost'),api);
+      }
+    }
+
+    function showFinal(){
+      finalSec.hidden=false;
+      var stars=score>=90?3:(score>=60?2:1);
+      var wrap=$('#finalStars');wrap.innerHTML='';
+      for(var i=0;i<3;i++){
+        var s=document.createElement('span');
+        s.innerHTML=starSVG(i<stars?'#8FC8F2':'rgba(29,63,115,.18)');
+        wrap.appendChild(s.firstChild);
+      }
+      $('#finalTitle').textContent=cfg.finalTitles[3-stars];
+      $('#finalScore').textContent='Score : '+score+' / 100';
+      $('#finalMsg').textContent=cfg.finalMsgs[3-stars];
+      finalSec.scrollIntoView({behavior:'smooth'});
+    }
+    $('#restartBtn').addEventListener('click',function(){
+      idx=0;score=0;firstTry=true;wrongCount=0;locked=false;
+      fill.style.width='0%';
+      finalSec.hidden=true;
+      bubble.textContent=cfg.intro||'À toi de jouer !';
+      if(cfg.reshuffle)cfg.reshuffle();
+      renderQuestion();
+      $('#quiz').scrollIntoView({behavior:'smooth'});
+    });
+    renderQuestion(true);
+  }
+
+  /* ---------- briques communes unité 3 ---------- */
+  function r1(x){return Math.round(x*10)/10;}
+  function r2(x){return Math.round(x*100)/100;}
+  function sgn(a,b){return a<b?'<':(a>b?'>':'=');}
+  function S(a,b){return sgn(a,b).replace('<','&lt;').replace('>','&gt;');}
+  /* nombre avec séparateur de milliers (espace fine insécable) et virgule décimale */
+  function fmt(n){
+    var s=String(n).replace('.',','),p=s.split(',');
+    p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+    return p.join(',');
+  }
+  /* décimal JS -> texte français */
+  function dec(x){return String(Math.round(x*1000000)/1000000).replace('.',',');}
+  function pad(n,w){var s=String(n);while(s.length<w)s='0'+s;return s;}
+  function gcd(a,b){while(b){var t=a%b;a=b;b=t;}return a;}
+  function lcm(a,b){return a/gcd(a,b)*b;}
+  /* point SVG sous le pointeur (glisser-déposer) */
+  function svgPoint(svg,ev){var pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+
+  /* opération posée : rows = tableaux de cellules ('html' ou {h,c}) ou 'line' */
+  function opGrid(cols,rows){
+    var h='<div class="op" style="--n:'+cols+'">';
+    rows.forEach(function(r){
+      if(r==='line'){h+='<div class="op-line"></div>';return;}
+      r.forEach(function(c){
+        if(typeof c==='string')c={h:c};
+        h+='<div class="oc'+(c.c?' '+c.c:'')+'">'+(c.h===undefined?'':c.h)+'</div>';
+      });
+    });
+    return h+'</div>';
+  }
+  /* chiffres d'un entier sur w colonnes (poids fort d'abord, null = case vide) */
+  function digs(n,w){var s=String(n),a=[],i;for(i=0;i<w;i++){var k=s.length-w+i;a.push(k>=0?parseInt(s.charAt(k),10):null);}return a;}
+  /* addition colonne par colonne : renvoie la liste (unités d'abord) */
+  function addSteps(a,b){
+    var x=digs(a,6).reverse(),y=digs(b,6).reverse(),c=0,out=[],i,w=Math.max(String(a).length,String(b).length);
+    for(i=0;i<w+1;i++){
+      var p=x[i]||0,q=y[i]||0,s=p+q+c;
+      out.push({p:p,q:q,cin:c,sum:s,d:s%10,cout:s>=10?1:0,has:i<w});
+      c=s>=10?1:0;
+    }
+    return out;
+  }
+  /* soustraction colonne par colonne (a>=b) : emprunt */
+  function subSteps(a,b){
+    var x=digs(a,7).reverse(),y=digs(b,7).reverse(),br=0,out=[],i,w=String(a).length;
+    for(i=0;i<w;i++){
+      var p=x[i]||0,q=(y[i]||0)+br,bo=p<q?1:0;
+      out.push({p:p,q:y[i]||0,bin:br,top:p+(bo?10:0),sub:q,d:p+(bo?10:0)-q,bout:bo});
+      br=bo;
+    }
+    return out;
+  }
+
+  /* addition de 2 ou 3 nombres (somme <= 999) : retenues jusqu'à 2 */
+  function addStepsN(nums){
+    var D=nums.map(function(n){return digs(n,3).slice().reverse();}),c=0,out=[],s;
+    for(s=0;s<3;s++){
+      var ds=D.map(function(x){return x[s]||0;}),sum=ds.reduce(function(a,b){return a+b;},0)+c;
+      out.push({ds:ds,cin:c,sum:sum,d:sum%10,cout:Math.floor(sum/10)});
+      c=Math.floor(sum/10);
+    }
+    return out;
+  }
+  /* o = {act, fresh, ask (s|'all'), cellHTML{s}, carryHTML{s}, hide{'i_s':html}} ; st = colonnes calculées */
+  function addPosedN(nums,st,o){
+    o=o||{};
+    var S3=addStepsN(nums),total=nums.reduce(function(a,b){return a+b;},0),R=digs(total,3),n=nums.length,D=nums.map(function(x){return digs(x,3);}),
+        hd=[''],cr=[''],rows=[],rr=[''],g,s,i,act,res,hk,v;
+    for(i=0;i<n;i++)rows.push([i===n-1?{h:'+',c:'sign'}:'']);
+    for(g=1;g<=3;g++){
+      s=3-g;act=(o.act===s)?'act':'';
+      hd.push({h:'CDU'.charAt(g-1),c:'head'});
+      cr.push(o.carryHTML&&o.carryHTML[s]!==undefined?{c:'carry',h:o.carryHTML[s]}:{c:'carry',h:(s>=1&&st>=s&&S3[s].cin>0)?'<b>'+S3[s].cin+'</b>':''});
+      for(i=0;i<n;i++){
+        v=D[i][g-1];hk=o.hide&&o.hide[i+'_'+s];
+        rows[i].push(hk!==undefined?{h:hk,c:act+(hk==='<i></i>'?' ask':'')}:{h:v===null?'':v,c:act});
+      }
+      if(o.cellHTML&&o.cellHTML[s]!==undefined)res={h:o.cellHTML[s],c:'res '+act};
+      else if(o.ask===s||o.ask==='all')res={h:'<i></i>',c:'ask'};
+      else if(s<st)res={h:R[g-1]===null?'':R[g-1],c:'res '+act+(o.fresh===s?' new':'')};
+      else res={h:'',c:'res '+act};
+      rr.push(res);
+    }
+    return opGrid(4,[hd,cr].concat(rows,['line',rr]));
+  }
+  function addMsgN(nums,s){
+    var d=addStepsN(nums)[s],names=['unités','dizaines','centaines'],t=d.ds.join(' + ')+(d.cin?' + '+d.cin+' (retenue)':'');
+    return 'Colonne des <b>'+names[s]+'</b> : '+t+' = <b>'+d.sum+'</b>. '+(d.cout?'J\'écris <b>'+d.d+'</b> et je <b>retiens '+d.cout+'</b> pour la colonne suivante.':'J\'écris <b>'+d.d+'</b>.');
+  }
+  /* arrondi à la centaine / dizaine la plus proche (5 arrondit vers le haut) */
+  function rnd(n,p){return Math.floor((n+p/2)/p)*p;}
+
+  /* ===== opération posée large (jusqu'à 6 colonnes) : addition ou soustraction ===== */
+  var PLN=['unités','dizaines','centaines','unités de mille','dizaines de mille','centaines de mille'];
+  var PLH=['CM','DM','UM','C','D','U'];
+  function opW(type,a,b,w,st,o){
+    o=o||{};
+    var k=o.k||0,S=type==='add'?addSteps(a,b):subSteps(a,b),A=digs(a,w),B=digs(b,w),res=type==='add'?a+b:a-b,R=digs(res,w),
+        hd=[''],cr=[''],ra=[''],rb=[{h:type==='add'?'+':'−',c:'sign'}],rr=[''],g,s,act,gap,e,top,bot,rc,gh,ghA,ghB;
+    for(g=1;g<=w;g++){
+      s=w-g;act=(o.act===s)?'act':'';gap=(!k&&s===2&&w>3)?' gap':'';
+      hd.push({h:(o.heads?o.heads[g-1]:PLH[6-w+g-1]),c:'head'+gap});
+      e=S[s];
+      ghA=(k&&o.da!==undefined&&s<k-o.da)?' ghost':'';ghB=(k&&o.db!==undefined&&s<k-o.db)?' ghost':'';
+      if(type==='add'){
+        cr.push({c:'carry'+gap,h:(o.carryHTML&&o.carryHTML[s]!==undefined)?o.carryHTML[s]:((s>=1&&st>=s&&e&&e.cin)?'<b>1</b>':'')});
+        ra.push({h:A[g-1]===null?'':A[g-1],c:act+gap+ghA});rb.push({h:B[g-1]===null?'':B[g-1],c:act+gap+ghB});
+      }else{
+        top=A[g-1]===null?'':A[g-1];bot=B[g-1]===null?'':B[g-1];
+        if(top!==''&&s<st&&e&&e.bout)top='<span class="bor">1</span>'+top;
+        if(s>=1&&s<=st&&e&&e.bin)bot=(bot===''?0:bot)+'<span class="bor r">+1</span>';
+        ra.push({h:top,c:act+gap+ghA});rb.push({h:bot,c:act+gap+ghB});
+      }
+      if(o.cellHTML&&o.cellHTML[s]!==undefined)rc={h:o.cellHTML[s],c:'res '+act+gap};
+      else if(o.ask===s||o.ask==='all')rc={h:'<i></i>',c:'ask'+gap};
+      else if(s<st)rc={h:R[g-1]===null?'':R[g-1],c:'res '+act+gap+(o.fresh===s?' new':'')};
+      else rc={h:'',c:'res '+act+gap};
+      rr.push(rc);
+      if(k>0&&s===k){hd.push('');cr.push('');ra.push({h:',',c:'cm'});rb.push({h:',',c:'cm'});rr.push({h:(res>=0&&st>=k?',':''),c:'cm res'});}
+    }
+    return opGrid(w+1+(k>0?1:0),type==='add'?[hd,cr,ra,rb,'line',rr]:[hd,ra,rb,'line',rr]);
+  }
+  function addMsgW(a,b,s){
+    var e=addSteps(a,b)[s],t=e.p+' + '+e.q+(e.cin?' + 1 (retenue)':'');
+    return 'Colonne des <b>'+PLN[s]+'</b> : '+t+' = <b>'+e.sum+'</b>. '+(e.cout?'J\'écris <b>'+e.d+'</b> et je <b>retiens 1</b>.':'J\'écris <b>'+e.d+'</b>.');
+  }
+  function subMsgW(a,b,s){
+    var e=subSteps(a,b)[s];
+    if(e.bout)return 'Colonne des <b>'+PLN[s]+'</b> : '+e.p+' est plus petit que '+e.sub+(e.bin?' ('+e.q+' + 1 de retenue)':'')+'. J\'ajoute <b>10</b> en haut : <b>'+e.top+' − '+e.sub+' = '+e.d+'</b>, et j\'ajoute <b>1</b> au chiffre du bas de la colonne suivante.';
+    return 'Colonne des <b>'+PLN[s]+'</b> : <b>'+e.top+' − '+e.sub+' = '+e.d+'</b>'+(e.bin?' (le chiffre du bas '+e.q+' + 1 de retenue = '+e.sub+')':'')+'.';
+  }
+
+  /* fraction empilée */
+  function frac(n,d){return '<span class="frac"><i>'+n+'</i><i>'+d+'</i></span>';}
+
+  /* =====================================================================
+     Unité 3 : fabriques de cartes (cours) et d'exercices
+     ===================================================================== */
+  function el(html){var d=document.createElement('div');d.innerHTML=html;return d.firstElementChild;}
+  function kCard(title,lead,inner){
+    var c=el('<div class="lesson-card kc"><h3>'+title+'</h3>'+(lead?'<p class="lead">'+lead+'</p>':'')+(inner||'')+'</div>');
+    $('#lecon').appendChild(c);return c;
+  }
+  function R(c,k){return c.querySelector('[data-r="'+k+'"]');}
+  function say(m,html,cls){m.className='narr'+(cls?' '+cls:'');m.innerHTML=html;}
+  function btn(k,label,alt){return '<button class="mini-btn'+(alt?' alt':'')+'" type="button" data-r="'+k+'">'+label+'</button>';}
+
+  /* pas à pas : o = {title, lead, make(premier)->data, frames(data)->[{v,m}]} */
+  function cStep(o){
+    var c=kCard(o.title,o.lead,'<div class="stage" data-r="v"></div><div class="narr" data-r="m" aria-live="polite"></div><div class="btn-row tight">'+btn('next','Étape suivante')+btn('re','Recommencer',1)+btn('new','Autre exemple',1)+'</div>');
+    var F,t=0;
+    function draw(){R(c,'v').innerHTML=F[t].v;say(R(c,'m'),F[t].m,t===F.length-1?'good':'');R(c,'next').disabled=t>=F.length-1;}
+    function neu(first){F=o.frames(o.make(first));t=0;draw();}
+    R(c,'next').addEventListener('click',function(){if(t<F.length-1){t++;draw();}});
+    R(c,'re').addEventListener('click',function(){t=0;draw();});
+    R(c,'new').addEventListener('click',function(){neu(false);});
+    neu(true);
+  }
+
+  /* comparaison d'une saisie avec un nombre */
+  function sameVal(v,ans){var a=normDec(v);return a!==null&&a===normDec(dec(ans));}
+  /* entraînement : o = {title, lead, make()->q}
+     q = {text, v, hint, ok, opts:[..] + ans}  ou  {text, v, hint, ok, ins:[[avant, valeur, après]]} */
+  function cDrill(o){
+    var c=kCard(o.title,o.lead,'<div class="drill-q" data-r="q"></div><div class="stage" data-r="v"></div><div data-r="z"></div><div class="narr" data-r="m" aria-live="polite"></div><div class="btn-row tight"><span class="streak">Série : <b data-r="s">0</b></span>'+btn('help','Un indice',1)+btn('new','Autre question')+'</div>');
+    var q,done,streak=0;
+    function neu(){
+      q=o.make();done=false;R(c,'q').innerHTML=q.text;R(c,'v').innerHTML=q.v||'';
+      var z=R(c,'z');
+      if(q.opts)z.innerHTML='<div class="cls-opts" style="--cols:'+(q.cols||(q.opts.length>3?2:q.opts.length))+'">'+q.opts.map(function(x,i){return '<button class="opt" type="button" data-i="'+i+'">'+x+'</button>';}).join('')+'</div>';
+      else z.innerHTML='<div class="ins-row">'+q.ins.map(function(f){return '<label class="ins">'+(f[0]?'<span>'+f[0]+'</span>':'')+'<input class="mini-in" type="text" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="Réponse">'+(f[2]?'<span>'+f[2]+'</span>':'')+'</label>';}).join('')+btn('go','Je valide')+'</div>';
+      say(R(c,'m'),'À toi de jouer !');
+    }
+    function win(){done=true;streak++;R(c,'s').textContent=streak;say(R(c,'m'),'Bravo ! '+(q.ok||''),'good');}
+    function lose(){streak=0;R(c,'s').textContent=0;say(R(c,'m'),'Pas encore. '+(q.hint||''),'bad');}
+    function verify(){
+      if(done)return;
+      var ins=[].slice.call(c.querySelectorAll('[data-r="z"] input')),all=true;
+      if(ins.some(function(i){return i.value.trim()==='';}))return;
+      ins.forEach(function(i,k){var good=sameVal(i.value,q.ins[k][1]);i.classList.toggle('ok',good);if(!good){all=false;i.classList.add('nope');setTimeout(function(){i.classList.remove('nope');},500);}});
+      if(all){ins.forEach(function(i){i.disabled=true;});win();}else lose();
+    }
+    c.addEventListener('click',function(e){
+      var b=e.target.closest('button');if(!b)return;
+      if(b.dataset.r==='go'){verify();return;}
+      if(b.dataset.r==='help'){say(R(c,'m'),'Indice : '+(q.hint||'Relis la règle.'));return;}
+      if(b.dataset.r==='new'){neu();return;}
+      if(b.dataset.i!==undefined&&q.opts&&!done){
+        if(String(q.opts[+b.dataset.i])===String(q.ans)){b.classList.add('good');[].slice.call(c.querySelectorAll('[data-r="z"] .opt')).forEach(function(x){x.disabled=true;});win();}
+        else{b.classList.add('bad');b.disabled=true;lose();}
+      }
+    });
+    c.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT')verify();});
+    neu();
+  }
+
+  /* manipulation : o = {title, lead, ctrls:[{k,label,min,max,val,step,show(v)}], draw(vals)->{v,m,cls}} */
+  function cPlay(o){
+    var h=o.ctrls.map(function(x){return '<label class="sl"><span>'+x.label+'</span><input type="range" data-k="'+x.k+'" min="'+x.min+'" max="'+x.max+'" step="'+(x.step||1)+'" value="'+x.val+'"><b data-b="'+x.k+'"></b></label>';}).join('');
+    var c=kCard(o.title,o.lead,'<div class="stage" data-r="v"></div>'+h+'<div class="narr" data-r="m" aria-live="polite"></div>');
+    var ins=[].slice.call(c.querySelectorAll('input[type=range]'));
+    function draw(){
+      var V={};ins.forEach(function(i){V[i.dataset.k]=Number(i.value);});
+      o.ctrls.forEach(function(x){c.querySelector('[data-b="'+x.k+'"]').innerHTML=x.show?x.show(V[x.k]):dec(V[x.k]);});
+      var r=o.draw(V);R(c,'v').innerHTML=r.v;say(R(c,'m'),r.m,r.cls);
+    }
+    ins.forEach(function(i){i.addEventListener('input',draw);});
+    draw();
+  }
+
+  /* astuces : items = [[titre, texte, exemple]] */
+  function cTricks(items){
+    kCard('Mes astuces de champion','Trois secrets pour réussir à tous les coups.','<div class="tricks">'+items.map(function(t){return '<div class="trick"><h4>'+t[0]+'</h4><p>'+t[1]+'</p><span class="mono-ex">'+t[2]+'</span></div>';}).join('')+'</div>');
+  }
+
+  /* ---------- questions de contrôle ---------- */
+  function qIn(text,ans,hint,v){
+    var q={text:text,textCls:'small',input:true,hint:hint,visual:v||''};
+    if(Math.round(ans)===ans)q.answer=ans;else{q.dec=true;q.answer=normDec(dec(ans));}
+    return q;
+  }
+  /* choix : bonne réponse + distracteurs (doublons retirés, 4 choix au plus) */
+  function mkOpts(ans,wrong){
+    var seen={},out=[ans];seen[String(ans)]=1;
+    wrong.forEach(function(w){if(out.length<4&&!seen[String(w)]){seen[String(w)]=1;out.push(w);}});
+    return shuffle(out);
+  }
+  function qOpt(text,ans,wrong,hint,v){return {text:text,textCls:'small',opts:mkOpts(ans,wrong),optCls:'words two',answer:ans,hint:hint,visual:v||''};}
+  /* distracteurs numériques proches (positifs) */
+  function near(r,steps){return shuffle((steps||[1,-1,10,-10,2,100,-100,20]).slice()).map(function(d){return Math.round((r+d)*1000)/1000;}).filter(function(x){return x>=0&&x!==r;});}
+
+  /* ---------- exercices : listes de questions ----------
+     xN(texte, valeur, correction) saisie ; xC(texte, options, réponse, correction) choix.
+     « @ » marque la place de la réponse (sinon elle est ajoutée à la fin). */
+  function xN(q,a,c){return {q:q,a:a,c:c,t:Math.round(a)===a?'num':'dec'};}
+  function xC(q,o,a,c){return {q:q,a:a,c:c,o:o,t:'choice'};}
+  function xL(title,intro,items,tip,visual){
+    var text=intro?intro+'<br>':'',fields=[],corr=[];
+    items.forEach(function(it,i){
+      var tok='{{r'+i+'}}';
+      text+=(it.q.indexOf('@')>=0?it.q.replace('@',tok):it.q+' '+tok)+(i<items.length-1?'<br>':'');
+      if(it.t==='choice')fields.push({k:'r'+i,t:'choice',opts:it.o,ans:it.a});
+      else fields.push({k:'r'+i,t:it.t,ans:it.t==='num'?it.a:dec(it.a)});
+      corr.push((items.length>1?'• ':'')+it.c);
+    });
+    return {title:title,text:text,fields:fields,tip:tip,corr:corr.join('<br>'),visual:visual||''};
+  }
+  function times(n,fn){var a=[],i;for(i=0;i<n;i++)a.push(fn(i));return a;}
+  /* n valeurs différentes prises au hasard dans une liste */
+  function some(arr,n){return shuffle(arr.slice()).slice(0,n);}
+
+  /* contrôle final : fill(Q) ajoute les 10 questions */
+  function quiz(intro,champion,fill){
+    var QS=[];function b(){QS.length=0;fill(QS);}
+    b();
+    runQuiz({questions:QS,reshuffle:b,intro:intro,
+      finalTitles:[champion,'Très bien joué !','Bon effort !'],
+      finalMsgs:['Tu maîtrises cette leçon comme un vrai champion !','Encore un petit entraînement et tu auras les 3 étoiles !','Reprends les cartes du cours, puis rejoue : tu vas y arriver.']});
+  }
+  /* ===== multiplication posée =====
+     st : nombre de produits partiels affichés ; st = (nb de chiffres de b)+1 affiche le total.
+     o = {ca, cb, cr : chiffres après la virgule, askP : n° du partiel à trouver, ask : total à trouver} */
+  function mulParts(a,b){return String(b).split('').reverse().map(function(d,i){return {d:+d,i:i,v:a*Number(d)*Math.pow(10,i)};});}
+  function mulPosed(a,b,st,o){
+    o=o||{};
+    var P=mulParts(a,b),n=P.length,w=Math.max(String(a*b).length,String(a).length,String(b).length,(o.cr||0)+1,(o.ca||0)+1,(o.cb||0)+1);
+    function row(val,sign,k,cls,pk){
+      var s=val===null?'':String(val),r=[sign?{h:sign,c:'sign'}:''],g,pos,ch;
+      if(k&&s!=='')s=pad(s,k+1);
+      for(g=0;g<w;g++){
+        pos=w-1-g;ch=pos<s.length?s.charAt(s.length-1-pos):'';
+        if(k&&pos===k&&ch!=='')ch+='<span class="cm-v">,</span>';
+        r.push({h:ch,c:(cls||'')+(pk!==undefined&&pos<pk?' ghost':'')});
+      }
+      return r;
+    }
+    function hole(){var r=[''],g;for(g=0;g<w;g++)r.push(g===w-1?{h:'<i></i>',c:'ask'}:'');return r;}
+    var rows=[row(a,'',o.ca),row(b,'×',o.cb),'line'];
+    if(n>1){
+      P.forEach(function(p){rows.push(o.askP===p.i?hole():row(st>p.i?p.v:null,p.i>0?'+':'',0,'res',p.i));});
+      rows.push('line');
+    }
+    rows.push(o.ask?hole():row(st>=(n>1?n+1:1)?a*b:null,'',o.cr,'res'));
+    return '<div class="op-host">'+opGrid(w+1,rows)+'</div>';
+  }
+  /* explications des étapes d'une multiplication (une par produit partiel + le total) */
+  function mulFrames(a,b,o){
+    var P=mulParts(a,b),n=P.length,N=['unités','dizaines','centaines'],F=[{v:mulPosed(a,b,0,o),m:'Je pose <b>'+a+' × '+b+'</b>.'}];
+    P.forEach(function(p){F.push({v:mulPosed(a,b,p.i+1,o),m:'Je multiplie '+a+' par le chiffre des <b>'+N[p.i]+'</b> : '+a+' × '+p.d+' = <b>'+(a*p.d)+'</b>'+(p.i?', et je décale avec '+p.i+' zéro'+(p.i>1?'s':'')+' : <b>'+p.v+'</b>':'')+'.'});});
+    if(n>1)F.push({v:mulPosed(a,b,n+1,o),m:'J\'additionne les produits partiels : '+P.map(function(p){return p.v;}).join(' + ')+' = <b>'+(a*b)+'</b>.'});
+    return F;
+  }
+
+  /* ===== division posée à quotient décimal =====
+     dividende = N / 10^k (N entier), diviseur entier b, quotient exact supposé */
+  function divSteps(N,k,b){
+    var s=pad(N,k+1),ip=s.length-k,r=0,out=[],i=0,started=false,cur,q,comma=false;
+    while(i<ip||i<s.length||r!==0){
+      if(i>=s.length)s+='0';
+      cur=r*10+Number(s.charAt(i));q=Math.floor(cur/b);r=cur-q*b;
+      if(q>0||i>=ip-1)started=true;
+      if(started){out.push({i:i,cur:cur,q:q,r:r,comma:i===ip&&!comma});if(i===ip)comma=true;}
+      i++;if(i>12)break;
+    }
+    return {steps:out,ip:ip};
+  }
+  function divQuot(D,upto){var t='';D.steps.slice(0,upto).forEach(function(x){t+=(x.comma?',':'')+x.q;});return t;}
+  /* affichage « en potence » : n étapes révélées */
+  function divHTML(N,k,b,n){
+    var D=divSteps(N,k,b),rows=D.steps.slice(0,n).map(function(x){return [(x.comma?'virgule → ':'')+x.cur,x.cur+' ÷ '+b,x.q,x.q+' × '+b+' = '+(x.q*b),x.r];});
+    return '<div class="big-line">'+dec(N/Math.pow(10,k))+' ÷ '+b+' = '+(n?divQuot(D,n):'?')+(n<D.steps.length&&n?'…':'')+'</div>'+(n?tbl([['je partage','calcul','chiffre du quotient',"j'enlève",'reste']].concat(rows)):'');
+  }
+  function divFrames(N,k,b){
+    var D=divSteps(N,k,b),val=dec(N/Math.pow(10,k)),F=[{v:divHTML(N,k,b,0),m:'Je veux calculer <b>'+val+' ÷ '+b+'</b>. Je commence par la gauche du dividende.'}];
+    D.steps.forEach(function(x,j){F.push({v:divHTML(N,k,b,j+1),m:(x.comma?'Je passe aux <b>dixièmes</b> : je mets la <b>virgule</b> au quotient. ':'')+'Dans '+x.cur+', combien de fois '+b+' ? <b>'+x.q+'</b> fois, reste <b>'+x.r+'</b>.'+(j===D.steps.length-1?'<br>Quotient : <b>'+val+' ÷ '+b+' = '+divQuot(D,j+1)+'</b>':'')});});
+    return F;
+  }
+
+  /* ---------- dessins SVG communs ---------- */
+  function svg(w,h,inner,max,label){return '<div class="geo-box"><svg class="svgbox" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+(label||'Figure')+'" style="max-width:'+(max||420)+'px">'+inner+'</svg></div>';}
+  function tx(x,y,s,o){o=o||{};return '<text x="'+r1(x)+'" y="'+r1(y)+'" text-anchor="'+(o.a||'middle')+'" dominant-baseline="central" style="font-family:\'DM Mono\',monospace;font-size:'+(o.s||15)+'px;font-weight:500" fill="'+(o.c||'#1D3F73')+'">'+s+'</text>';}
+  function ln(x1,y1,x2,y2,o){o=o||{};return '<line x1="'+r1(x1)+'" y1="'+r1(y1)+'" x2="'+r1(x2)+'" y2="'+r1(y2)+'" stroke="'+(o.c||'#1D3F73')+'" stroke-width="'+(o.w||3)+'" stroke-linecap="round"'+(o.d?' stroke-dasharray="'+o.d+'"':'')+'/>';}
+  function poly(pts,o){o=o||{};return '<polygon points="'+pts.map(function(p){return r1(p[0])+','+r1(p[1]);}).join(' ')+'" fill="'+(o.f||'#D8ECFA')+'" stroke="'+(o.c||'#1D3F73')+'" stroke-width="'+(o.w===undefined?3:o.w)+'" stroke-linejoin="round"'+(o.d?' stroke-dasharray="'+o.d+'"':'')+(o.o!==undefined?' fill-opacity="'+o.o+'"':'')+'/>';}
+  function rc(x,y,w,h,o){return poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],o);}
+  function dot(x,y,r,f){return '<circle cx="'+r1(x)+'" cy="'+r1(y)+'" r="'+(r||5)+'" fill="'+(f||'#4A90D9')+'" stroke="#1D3F73" stroke-width="2"/>';}
+  /* tableau simple : la 1re ligne est l'en-tête */
+  function tbl(rows,cls){
+    return '<div class="tb-wrap"><table class="tb'+(cls?' '+cls:'')+'">'+rows.map(function(r,i){return '<tr>'+r.map(function(c){return i===0?'<th>'+c+'</th>':'<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</table></div>';
+  }
+  /* tableau de conversion : rowsData = [[valeur, indice de l'unité]], w = colonnes de chiffres par unité */
+  function convTable(units,rowsData,w){
+    w=w||1;
+    return tbl([units].concat(rowsData.map(function(d){
+      var u=d[1],s=String(Math.round(d[0]*1000)/1000).split('.'),ip=s[0],fp=s[1]||'',start=(u+1)*w-ip.length,all=ip+fp,cells=[],i,j,t,k;
+      for(i=0;i<units.length;i++){t='';for(j=0;j<w;j++){k=i*w+j-start;if(k>=0&&k<all.length)t+=all.charAt(k);}cells.push(t+(i===u&&fp?'<span class="cm-v">,</span>':''));}
+      return cells;
+    })),'conv');
+  }
+
+
+var N=['carré','rectangle','triangle','losange'],FM=['c × c','L × l','(b × h) ÷ 2','(D × d) ÷ 2'];
+  /* dessine la figure t (0..3) avec les dimensions a, b */
+  function fig(t,a,b,u){
+    u=u||'cm';
+    var k=Math.min(320/a,170/b),W=a*k,H=b*k,x=(480-W)/2,y=28,h='';
+    if(t<2){h+=rc(x,y,W,H)+tx(240,14,a+' '+u)+tx(x+W+8,y+H/2,b+' '+u,{a:'start'});}
+    else if(t===2){var s=x+W*.35;h+=poly([[x,y+H],[x+W,y+H],[s,y]])+ln(s,y,s,y+H,{d:'5 4',c:'#4A90D9'})+tx(240,y+H+18,a+' '+u)+tx(s+10,y+H/2,b+' '+u,{a:'start'});}
+    else{h+=poly([[x,y+H/2],[x+W/2,y],[x+W,y+H/2],[x+W/2,y+H]])+ln(x,y+H/2,x+W,y+H/2,{d:'5 4',c:'#4A90D9'})+ln(x+W/2,y,x+W/2,y+H,{d:'5 4'})+tx(x+W*.28,y+H/2+14,a+' '+u,{s:14})+tx(x+W/2+8,y+H*.28,b+' '+u,{a:'start',s:14});}
+    return svg(480,y+H+34,h,470,N[t]);
+  }
+  function area(t,a,b){return t<2?a*b:a*b/2;}
+  function mk(t){var a=rand(4,18),b=rand(3,12);if(t===0)b=a;if(t===1&&b>=a)a=b+rand(1,6);if(t>=2&&a*b%2)a++;return {t:t,a:a,b:b,A:area(t,a,b)};}
+  function calc(x){return (x.t<2?x.a+' × '+x.b:'('+x.a+' × '+x.b+') ÷ 2')+' = '+x.A;}
+  function composed(L,l,th){
+    var k=Math.min(300/L,180/(l+th)),x=(480-L*k)/2,y=18+th*k,h=rc(x,y,L*k,l*k)+poly([[x,y],[x+L*k,y],[x+L*k/2,y-th*k]],{f:'#8FC8F2'})+ln(x+L*k/2,y-th*k,x+L*k/2,y,{d:'5 4'})+tx(240,y+l*k+18,L+' m')+tx(x+L*k+8,y+l*k/2,l+' m',{a:'start'})+tx(x+L*k/2+8,y-th*k/2.6,th+' m',{a:'start',s:14});
+    return svg(480,y+l*k+34,h,440,'Pignon : rectangle surmonté d\'un triangle');
+  }
+
+  cPlay({title:'Je compte les carreaux',lead:'Chaque carreau mesure <strong>1 cm²</strong>. Lignes × colonnes donne l\'aire du rectangle.',
+    ctrls:[{k:'L',label:'Longueur',min:1,max:12,val:7},{k:'l',label:'Largeur',min:1,max:8,val:4}],
+    draw:function(V){var s=34,h='',i,j;for(i=0;i<V.l;i++)for(j=0;j<V.L;j++)h+=rc(10+j*s,10+i*s,s,s,{f:(i+j)%2?'#A9D6F5':'#D8ECFA',w:1.5});return {v:svg(V.L*s+20,V.l*s+20,h,Math.min(460,V.L*s+60),'Quadrillage'),m:V.l+' lignes de '+V.L+' carreaux : <b>'+V.L+' × '+V.l+' = '+(V.L*V.l)+' cm²</b>'+(V.L===V.l?' (c\'est un carré)':'')+'.'};}});
+
+  cDrill({title:'La bonne formule',lead:'Reconnais la figure et choisis la formule.',make:function(){
+    var x=mk(rand(0,3));return {text:'Quelle formule donne l\'aire de ce '+N[x.t]+' ?',v:fig(x.t,x.a,x.b),opts:FM,ans:FM[x.t],hint:'Le triangle et le losange sont la moitié d\'un rectangle.',ok:'Aire du '+N[x.t]+' : '+FM[x.t]+'.'};
+  }});
+
+  cDrill({title:'Je calcule l\'aire',lead:'Quatre figures au hasard.',make:function(){
+    var x=mk(rand(0,3));return {text:'Aire de ce <b>'+N[x.t]+'</b> ?',v:fig(x.t,x.a,x.b),ins:[['Aire =',x.A,'cm²']],hint:FM[x.t],ok:calc(x)+' cm².'};
+  }});
+
+  cDrill({title:'La longueur inconnue',lead:'Je connais l\'aire, je retrouve une dimension.',make:function(){
+    var t=pick([0,1,2]),x=mk(t);
+    if(t===0)return {text:'Un carré a une aire de <b>'+x.A+' cm²</b>. Son côté ?',ins:[['côté =',x.a,'cm']],hint:'Quel nombre multiplié par lui-même donne '+x.A+' ?',ok:x.a+' × '+x.a+' = '+x.A+'.'};
+    if(t===1)return {text:'Un rectangle d\'aire <b>'+x.A+' cm²</b> a une longueur de <b>'+x.a+' cm</b>. Sa largeur ?',ins:[['largeur =',x.b,'cm']],hint:'Aire ÷ longueur.',ok:x.A+' ÷ '+x.a+' = '+x.b+'.'};
+    return {text:'Un triangle d\'aire <b>'+x.A+' cm²</b> a une base de <b>'+x.a+' cm</b>. Sa hauteur ?',ins:[['hauteur =',x.b,'cm']],hint:'Double l\'aire, puis divise par la base.',ok:(2*x.A)+' ÷ '+x.a+' = '+x.b+'.'};
+  }});
+
+  cStep({title:'Une figure composée',lead:'Je découpe la figure en <strong>figures connues</strong>, puis j\'ajoute les aires.',
+    make:function(first){return first?[10,6,4]:[rand(3,7)*2,rand(4,8),rand(2,5)];},
+    frames:function(p){var L=p[0],l=p[1],h=p[2],v=composed(L,l,h);return [{v:v,m:'La façade est un <b>rectangle</b> surmonté d\'un <b>triangle</b>.'},{v:v,m:'Aire du rectangle : <b>'+L+' × '+l+' = '+(L*l)+' m²</b>.'},{v:v,m:'Aire du triangle : <b>('+L+' × '+h+') ÷ 2 = '+(L*h/2)+' m²</b>.'},{v:v,m:'Aire totale : <b>'+(L*l)+' + '+(L*h/2)+' = '+(L*l+L*h/2)+' m²</b>.'}];}});
+
+  cTricks([['Aire ≠ périmètre','L\'aire mesure l\'<strong>intérieur</strong>, le périmètre le <strong>tour</strong>.','cm² ≠ cm'],['× 100','Entre deux unités d\'aire voisines, le rapport est <strong>100</strong>.','1 m² = 100 dm²'],['Découper','Une figure compliquée = plusieurs figures simples.','A = A1 + A2']]);
+
+  quiz('Quatre figures, quatre formules. Minou compte les carreaux !','Champion des aires !',function(Q){
+    var x,i,a,L,l,h;
+    for(i=0;i<4;i++){x=mk(i);Q.push(qIn('Aire de ce '+N[i]+' (cm²) ?',x.A,FM[i],fig(i,x.a,x.b)));}
+    i=rand(0,3);Q.push(qOpt('Quelle est la formule de l\'aire du '+N[i]+' ?',FM[i],FM.filter(function(f){return f!==FM[i];}),'Réfléchis à la moitié du rectangle.'));
+    x=mk(1);Q.push(qIn('Aire '+x.A+' m², longueur '+x.a+' m. Largeur (m) ?',x.b,'Aire ÷ longueur.'));
+    a=rand(3,15);Q.push(qIn(a+' m² = … dm²',a*100,'1 m² = 100 dm².'));
+    L=rand(3,7)*2;l=rand(4,8);h=rand(2,5);Q.push(qIn('Aire totale de la façade (m²) ?',L*l+L*h/2,'Rectangle + triangle.',composed(L,l,h)));
+    L=rand(6,15);l=rand(3,5);Q.push(qIn('On carrelle une cuisine de <b>'+L+' m</b> sur <b>'+l+' m</b>. Combien de m² de carrelage ?',L*l,'L\'aire du rectangle.'));
+    a=rand(4,12);Q.push(qOpt('Un carré a un côté de '+a+' cm. Quelle réponse est son aire ?',(a*a)+' cm²',[(4*a)+' cm²',(a*a)+' cm',(2*a)+' cm²'],'côté × côté, en cm².'));
+  });
+
+
+})();
+</script>
+</body>
+</html>

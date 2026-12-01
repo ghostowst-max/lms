@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moustache, le chat pêcheur de mots</title>
+<style>
+/* =====================================================================
+   Moustache, le chat pêcheur de mots
+   Jeu vidéo éducatif de français : lettres, syllabes et mots.
+   Un seul fichier (HTML + CSS + JavaScript), tout est dessiné par le code.
+   ===================================================================== */
+:root {
+  --encre: #17325c;
+  --orange: #f47b20; --orange-fonce: #c25a0c;
+  --jaune: #ffd54a;
+  --vert: #1fa35c;
+  --police: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--police);
+  color: var(--encre);
+  background: #0c2545;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+button { font-family: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--jaune); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Le jeu garde un format 16/9 et remplit l'écran au maximum. */
+#jeu {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  background: #9bdcff;
+}
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+
+/* ---------- Bandeau du haut ---------- */
+#bandeau {
+  position: absolute; left: 0; right: 0; top: 0;
+  display: flex; align-items: flex-start; gap: 1cqw;
+  padding: 1cqw 1.2cqw;
+  font-size: 2cqw;
+  font-weight: bold;
+  pointer-events: none;
+}
+#bandeau > * { pointer-events: auto; }
+.pastille {
+  background: rgba(255, 255, 255, .93);
+  border-radius: 99px;
+  padding: .5cqw 1.3cqw;
+  white-space: nowrap;
+  box-shadow: 0 .4cqw 0 rgba(23, 50, 92, .25);
+}
+.pastille.niveau { background: #0e8f9e; color: #fff; }
+.vide { filter: grayscale(1); opacity: .35; }
+.espace { flex: 1; }
+.rond {
+  width: 5cqw; height: 5cqw; min-width: 34px; min-height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .93);
+  font-size: 2.3cqw;
+  box-shadow: 0 .4cqw 0 rgba(23, 50, 92, .25);
+}
+.rond:active { transform: translateY(2px); }
+
+/* ---------- Le mot à compléter ---------- */
+#mot {
+  display: flex; align-items: center; gap: 1cqw;
+  background: rgba(255, 255, 255, .95);
+  border-radius: 2cqw;
+  padding: .5cqw 1.6cqw;
+  box-shadow: 0 .5cqw 0 rgba(23, 50, 92, .25);
+}
+#mot.nouveau { animation: pop .45s ease; }
+@keyframes pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.1); } }
+#mot-image { font-size: 5.4cqw; line-height: 1; }
+#mot-tuiles { display: flex; gap: .45cqw; }
+.tuile {
+  min-width: 3.6cqw;
+  padding: 0 .7cqw;
+  border-radius: 1cqw;
+  background: #dcecff;
+  font-size: 3.6cqw;
+  line-height: 1.35;
+  text-align: center;
+}
+.tuile.trou { background: var(--orange); color: #fff; animation: battre 1.2s ease-in-out infinite; }
+.tuile.trouve { background: var(--vert); color: #fff; animation: pop .5s ease; }
+@keyframes battre { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+#consigne {
+  position: absolute; left: 50%; bottom: 1.2cqw; transform: translateX(-50%);
+  background: rgba(12, 37, 69, .78); color: #fff;
+  border-radius: 99px; padding: .4cqw 1.8cqw;
+  font-size: 2cqw; font-weight: bold; white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---------- Panneaux (accueil, victoire) ---------- */
+.voile {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(12, 37, 69, .4);
+}
+.panneau {
+  background: rgba(255, 255, 255, .96);
+  border-radius: 3cqw;
+  padding: 2.2cqw 3.4cqw;
+  text-align: center;
+  max-width: 84%;
+  box-shadow: 0 1cqw 0 rgba(23, 50, 92, .3);
+  animation: arrive .45s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+@keyframes arrive { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.panneau h1 { margin: 0; font-size: 4.8cqw; line-height: 1.1; }
+.panneau h1 span { color: #0e8f9e; }
+.panneau p { margin: 1cqw 0; font-size: 2.2cqw; }
+.panneau .aide { font-size: 1.9cqw; color: #45618c; }
+.bouton {
+  margin-top: 1cqw;
+  padding: 1.1cqw 4cqw;
+  min-height: 48px;
+  border-radius: 99px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 3cqw;
+  font-weight: bold;
+  box-shadow: 0 .8cqw 0 var(--orange-fonce);
+}
+.bouton:active { transform: translateY(.5cqw); box-shadow: 0 .3cqw 0 var(--orange-fonce); }
+.niveaux { display: flex; gap: 1cqw; justify-content: center; margin: 1cqw 0; }
+.niveaux button {
+  padding: .7cqw 1.2cqw;
+  min-height: 44px;
+  border-radius: 1.6cqw;
+  background: #d5f1f4;
+  font-size: 1.7cqw;
+  font-weight: bold;
+  border: .4cqw solid transparent;
+}
+.niveaux button b { display: block; font-size: 2.6cqw; }
+.niveaux button[aria-pressed="true"] { background: var(--jaune); border-color: var(--encre); }
+.grand { font-size: 6cqw; line-height: 1; margin: .6cqw 0; }
+
+#tourne {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: var(--jaune);
+  padding: 10px;
+  text-align: center;
+  font-weight: bold;
+}
+@media (orientation: portrait) and (max-width: 700px) { #tourne { display: block; } }
+</style>
+</head>
+<body>
+
+<div id="jeu">
+  <canvas id="toile" aria-label="Zone de jeu : un chat pêcheur en bateau et des poissons qui portent des lettres"></canvas>
+
+  <div id="bandeau" hidden>
+    <span class="pastille niveau">Niveau <span id="aff-niveau">1</span></span>
+    <span class="pastille" id="aff-etoiles" aria-label="Étoiles du niveau"></span>
+    <span class="espace"></span>
+    <button id="mot" type="button" aria-live="polite" title="Clique pour écouter le mot">
+      <span id="mot-image"></span>
+      <span id="mot-tuiles"></span>
+    </button>
+    <span class="espace"></span>
+    <button class="rond" id="btn-son" type="button" aria-label="Couper le son">🔊</button>
+    <button class="rond" id="btn-plein" type="button" aria-label="Plein écran">⛶</button>
+    <button class="rond" id="btn-accueil" type="button" aria-label="Retour à l'accueil">🏠</button>
+  </div>
+
+  <div id="consigne" hidden></div>
+
+  <!-- Accueil -->
+  <div id="ecran-accueil" class="voile">
+    <div class="panneau">
+      <h1>Moustache, <span>le chat pêcheur de mots</span></h1>
+      <p>Pêche le poisson qui porte <b>ce qui manque dans le mot</b> !</p>
+      <div class="niveaux" id="choix-niveau" role="group" aria-label="Niveau de départ"></div>
+      <button class="bouton" id="btn-jouer" type="button">▶ Jouer</button>
+      <p class="aide">🖱️ Touche un poisson : Moustache rame et lance sa ligne.<br>⌨️ Clavier : ← → pour ramer, Espace pour lancer la ligne.</p>
+    </div>
+  </div>
+
+  <!-- Victoire -->
+  <div id="ecran-gagne" class="voile" hidden>
+    <div class="panneau">
+      <div class="grand" id="fin-etoiles-grandes">⭐⭐⭐</div>
+      <h1>Bravo, <span>quelle pêche !</span></h1>
+      <p>🐟 <b id="fin-poissons">0</b> poissons pêchés · <b id="fin-erreurs">0</b> <span id="fin-erreurs-nom">erreurs</span></p>
+      <p id="fin-message"></p>
+      <button class="bouton" id="btn-rejouer" type="button">🔁 Rejouer</button>
+    </div>
+  </div>
+</div>
+
+<div id="tourne">📱 Tourne ton téléphone pour mieux jouer !</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   SOMMAIRE
+     1. Réglages et données (mots, niveaux)
+     2. État du jeu
+     3. Création des questions (lettre, syllabe ou mot manquant)
+     4. Déroulement : manche, lancer de ligne, prise, réussite, erreur
+     5. Mise à jour du monde (à chaque image)
+     6. Dessin (ciel, mer, bateau, chat, poissons, effets)
+     7. Sons et voix
+     8. Commandes et écrans
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. RÉGLAGES ET DONNÉES
+   --------------------------------------------------------------------- */
+const L = 960, H = 540;            // taille « logique » de la scène
+const SURFACE = 204;               // hauteur de la surface de l'eau
+const FOND = 500;                  // hauteur du fond de la mer
+const COULOIRS = [274, 331, 388, 445];   // profondeurs où nagent les poissons
+const CANNE_DX = 64;               // la ligne tombe à droite du bateau
+const HAMECON_REPOS = SURFACE + 24;
+const VITESSE_BATEAU = 430;
+const VITESSE_LIGNE = 400;
+const ETOILES_PAR_NIVEAU = 6;
+const POLICE = '"Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", sans-serif';
+
+/**
+ * Mots illustrés.
+ *  m : le mot           e : son image
+ *  trou : position de la lettre à retrouver (niveau 2), choisie pour
+ *         qu'une seule lettre donne un vrai mot ; non : lettres à éviter
+ *  s : découpage en syllabes écrites (niveau 3)
+ */
+const MOTS = [
+  { m: 'POMME', e: '🍎' },
+  { m: 'CHAT', e: '🐱', trou: 2, non: 'U' },
+  { m: 'CHIEN', e: '🐶' },
+  { m: 'LUNE', e: '🌙', trou: 1 },
+  { m: 'SOLEIL', e: '☀️' },
+  { m: 'MAISON', e: '🏠', s: ['MAI', 'SON'] },
+  { m: 'VÉLO', e: '🚲', trou: 3, s: ['VÉ', 'LO'] },
+  { m: 'LAPIN', e: '🐰', trou: 2, non: 'TD', s: ['LA', 'PIN'] },
+  { m: 'BANANE', e: '🍌', trou: 2, s: ['BA', 'NA', 'NE'] },
+  { m: 'FLEUR', e: '🌸', trou: 1 },
+  { m: 'ARBRE', e: '🌳' },
+  { m: 'POISSON', e: '🐟', s: ['POIS', 'SON'] },
+  { m: 'LIVRE', e: '📖', trou: 3 },
+  { m: 'BALLON', e: '🎈', s: ['BAL', 'LON'] },
+  { m: 'MOTO', e: '🏍️', trou: 1, s: ['MO', 'TO'] },
+  { m: 'ROBOT', e: '🤖', trou: 2, s: ['RO', 'BOT'] },
+  { m: 'TOMATE', e: '🍅', trou: 2, s: ['TO', 'MA', 'TE'] },
+  { m: 'VACHE', e: '🐮', trou: 1 },
+  { m: 'CAROTTE', e: '🥕', s: ['CA', 'ROT', 'TE'] },
+  { m: 'FRAISE', e: '🍓', trou: 1 },
+  { m: 'TORTUE', e: '🐢', trou: 2, s: ['TOR', 'TUE'] },
+  { m: 'GÂTEAU', e: '🎂', s: ['GÂ', 'TEAU'] },
+  { m: 'NUAGE', e: '☁️', trou: 1 },
+  { m: 'BATEAU', e: '⛵', s: ['BA', 'TEAU'] },
+  { m: 'LION', e: '🦁', trou: 3 },
+  { m: 'SOURIS', e: '🐭', trou: 2, s: ['SOU', 'RIS'] },
+  { m: 'CANARD', e: '🦆', trou: 4, s: ['CA', 'NARD'] },
+  { m: 'FUSÉE', e: '🚀', s: ['FU', 'SÉE'] },
+  { m: 'ZÈBRE', e: '🦓' },
+  { m: 'CHEVAL', e: '🐴', s: ['CHE', 'VAL'] },
+  { m: 'PAPILLON', e: '🦋', s: ['PA', 'PIL', 'LON'] },
+  { m: 'GIRAFE', e: '🦒', trou: 2, s: ['GI', 'RA', 'FE'] },
+  { m: 'KIWI', e: '🥝', trou: 2, s: ['KI', 'WI'] },
+];
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const VOYELLES = 'AEIOUY';
+
+/** Les niveaux : type d'exercice et vitesse des poissons (pixels/seconde). */
+const NIVEAUX = [
+  null,
+  { type: 'premiere', court: '1re lettre', titre: 'La première lettre',      consigne: 'Pêche la première lettre du mot !', vitesse: 52 },
+  { type: 'lettre',   court: 'Lettre',     titre: 'La lettre qui manque',    consigne: 'Pêche la lettre qui manque !',      vitesse: 60 },
+  { type: 'syllabe',  court: 'Syllabe',    titre: 'La syllabe qui manque',   consigne: 'Pêche la syllabe qui manque !',     vitesse: 66 },
+  { type: 'mot',      court: 'Mot',        titre: 'Le mot en entier',        consigne: 'Pêche le mot qui va avec l\'image !', vitesse: 60 },
+];
+const NB_NIVEAUX = NIVEAUX.length - 1;
+const COULEURS_POISSONS = ['#ff8c42', '#ff5d8f', '#ffd23f', '#9b5de5', '#2ec4b6', '#f15bb5', '#fb5607'];
+
+const alea = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const hasard = (min, max) => min + Math.random() * (max - min);
+const borner = (v, min, max) => Math.max(min, Math.min(max, v));
+const choisir = (t) => t[alea(0, t.length - 1)];
+function melanger(tableau) {
+  const copie = tableau.slice();
+  for (let i = copie.length - 1; i > 0; i--) { const j = alea(0, i); [copie[i], copie[j]] = [copie[j], copie[i]]; }
+  return copie;
+}
+
+/* ---------------------------------------------------------------------
+   2. ÉTAT DU JEU
+   --------------------------------------------------------------------- */
+const jeu = {
+  etat: 'accueil',        // 'accueil' | 'niveau' (annonce) | 'jeu' | 'gagne'
+  phase: 'peche',         // dans une manche : 'peche' | 'resolu'
+  niveau: 1,
+  niveauDepart: 1,
+  etoilesNiveau: 0,
+  poissonsTotal: 0,
+  erreurs: 0,
+  question: null,         // { mot, image, tuiles, indexTrou, bonne, leurres }
+  motsVus: [],            // pour ne pas reposer les mêmes mots
+  poissons: [],
+  attente: 0, apres: null,
+  temps: 0,
+};
+
+/** Le bateau de Moustache. */
+const bateau = { x: L / 2 - 100, cible: null, direction: 1, rame: false };
+/** Moustache le chat. */
+const chat = { humeur: 'normal', humeurT: 0 };
+/** La ligne et son hameçon. */
+const ligne = { etat: 'repos', y: HAMECON_REPOS, cible: null, poisson: null };
+
+const particules = [];    // éclaboussures
+const bulles = [];
+const textes = [];
+const touches = { gauche: false, droite: false };
+
+/* ---------------------------------------------------------------------
+   3. CRÉATION DES QUESTIONS
+   Chaque question a UNE bonne réponse et trois leurres, tous différents.
+   --------------------------------------------------------------------- */
+
+/** Forme « simplifiée » d'un mot : sert à repérer les leurres qui sonnent pareil. */
+function simplifier(texte) {
+  return texte.replace(/EAU/g, 'O').replace(/(.)\1/g, '$1');
+}
+const MOTS_SIMPLIFIES = new Set(MOTS.map((x) => simplifier(x.m)));
+
+/** Choisit un mot pas encore vu récemment parmi une liste. */
+function choisirMot(liste) {
+  let candidats = liste.filter((x) => !jeu.motsVus.includes(x.m));
+  if (candidats.length === 0) { jeu.motsVus = []; candidats = liste; }
+  const mot = choisir(candidats);
+  jeu.motsVus.push(mot.m);
+  if (jeu.motsVus.length > 14) jeu.motsVus.shift();
+  return mot;
+}
+
+function creerQuestion(niveau) {
+  const type = NIVEAUX[niveau].type;
+
+  if (type === 'premiere') {                      // _OMME → P
+    const mot = choisirMot(MOTS);
+    const bonne = mot.m[0];
+    return {
+      mot: mot.m, image: mot.e, tuiles: mot.m.split(''), indexTrou: 0, bonne,
+      leurres: melanger(ALPHABET.filter((l) => l !== bonne)).slice(0, 3),
+    };
+  }
+
+  if (type === 'lettre') {                        // CH_T → A
+    const mot = choisirMot(MOTS.filter((x) => x.trou !== undefined));
+    const bonne = mot.m[mot.trou];
+    const interdites = bonne + (mot.non || '');
+    const reserve = (VOYELLES.includes(bonne) ? 'AEIOU' : 'BCDFGLMNPRSTV').split('');
+    return {
+      mot: mot.m, image: mot.e, tuiles: mot.m.split(''), indexTrou: mot.trou, bonne,
+      leurres: melanger(reserve.filter((l) => !interdites.includes(l))).slice(0, 3),
+    };
+  }
+
+  if (type === 'syllabe') {                       // LA + ? → PIN
+    const mot = choisirMot(MOTS.filter((x) => x.s));
+    const indexTrou = alea(0, mot.s.length - 1);
+    const bonne = mot.s[indexTrou];
+    // Un leurre ne doit ni sonner comme la bonne syllabe, ni former un autre mot connu.
+    const formeUnMot = (syllabe) => MOTS_SIMPLIFIES.has(simplifier(mot.s.map((s, i) => (i === indexTrou ? syllabe : s)).join('')));
+    const toutes = [...new Set(MOTS.flatMap((x) => x.s || []))];
+    const possibles = toutes.filter((s) => simplifier(s) !== simplifier(bonne) && !formeUnMot(s));
+    return { mot: mot.m, image: mot.e, tuiles: mot.s.slice(), indexTrou, bonne, leurres: melanger(possibles).slice(0, 3) };
+  }
+
+  // type 'mot' : l'image seule, il faut pêcher le mot entier
+  const mot = choisirMot(MOTS);
+  return {
+    mot: mot.m, image: mot.e, tuiles: ['?'], indexTrou: 0, bonne: mot.m,
+    leurres: melanger(MOTS.filter((x) => x.m !== mot.m && x.e !== mot.e)).slice(0, 3).map((x) => x.m),
+  };
+}
+
+/* ---------------------------------------------------------------------
+   4. DÉROULEMENT DU JEU
+   --------------------------------------------------------------------- */
+const $ = (s) => document.querySelector(s);
+
+function demarrer(niveau) {
+  jeu.niveau = niveau;
+  jeu.etoilesNiveau = 0;
+  jeu.poissonsTotal = 0;
+  jeu.erreurs = 0;
+  jeu.motsVus = [];
+  montrerEcran(null);
+  annoncerNiveau();
+}
+
+function attendre(secondes, action) { jeu.attente = secondes; jeu.apres = action; }
+
+/** Affiche « Niveau 2 ! » deux secondes, puis lance la manche. */
+function annoncerNiveau() {
+  jeu.etat = 'niveau';
+  jeu.poissons = [];
+  remettreLigne();
+  $('#mot').hidden = true;
+  $('#consigne').hidden = true;
+  majBandeau();
+  sonNiveau();
+  attendre(2, () => { jeu.etat = 'jeu'; nouvelleManche(); });
+}
+
+function remettreLigne() {
+  ligne.etat = 'repos'; ligne.y = HAMECON_REPOS; ligne.cible = null; ligne.poisson = null;
+  bateau.cible = null;
+}
+
+/** Nouvelle manche : nouveau mot, quatre nouveaux poissons. */
+function nouvelleManche() {
+  jeu.question = creerQuestion(jeu.niveau);
+  jeu.phase = 'peche';
+  remettreLigne();
+  creerPoissons();
+  afficherMot();
+  $('#consigne').hidden = false;
+  $('#consigne').textContent = NIVEAUX[jeu.niveau].consigne;
+  majBandeau();
+}
+
+/** Quatre poissons (un par couloir) : un seul porte la bonne réponse. */
+function creerPoissons() {
+  const q = jeu.question;
+  const etiquettes = melanger([q.bonne, ...q.leurres]);
+  const couleurs = melanger(COULEURS_POISSONS);
+  const taillePolice = q.bonne.length <= 1 ? 32 : q.bonne.length <= 4 ? 25 : 20;
+  ctx.font = `bold ${taillePolice}px ${POLICE}`;
+  const base = NIVEAUX[jeu.niveau].vitesse;
+  jeu.poissons = jeu.poissons.filter((p) => p.etat === 'fuite' || p.etat === 'seau');   // ceux qui partent finissent de partir
+  etiquettes.forEach((texte, i) => {
+    const largeur = Math.max(92, ctx.measureText(texte).width + 58);
+    const direction = i % 2 === 0 ? 1 : -1;
+    jeu.poissons.push({
+      texte, bonne: texte === q.bonne, taillePolice,
+      largeur, hauteur: 50, couleur: couleurs[i],
+      // ils entrent par les côtés, en file
+      x: direction === 1 ? -largeur - hasard(0, 260) : L + largeur + hasard(0, 260),
+      y: COULOIRS[i], yBase: COULOIRS[i],
+      direction, vitesse: base * hasard(0.85, 1.2), phase: Math.random() * 6,
+      etat: 'nage',                 // 'nage' | 'pris' | 'seau' | 'rejet' | 'fuite'
+      vol: 0, volDe: null, volVers: null,
+    });
+  });
+}
+
+function peutLancer() {
+  return jeu.etat === 'jeu' && jeu.phase === 'peche' && ligne.etat === 'repos';
+}
+
+/** Lance la ligne : vers un poisson précis (clic) ou tout droit (clavier). */
+function lancerLigne(poissonVise) {
+  if (!peutLancer()) return false;
+  ligne.etat = 'descend';
+  ligne.cible = poissonVise || null;
+  sonLancer();
+  return true;
+}
+
+function xHamecon() { return bateau.x + CANNE_DX; }
+
+/** Un poisson mord : il remonte avec la ligne. */
+function attraper(poisson) {
+  poisson.etat = 'pris';
+  ligne.poisson = poisson;
+  ligne.cible = null;
+  ligne.etat = 'remonte';
+  bateau.cible = null;
+  sonMord();
+}
+
+/** Le poisson est sorti de l'eau : on vérifie la réponse. */
+function verifierPrise(poisson) {
+  ligne.poisson = null;
+  ligne.etat = 'repos';
+  ligne.y = HAMECON_REPOS;
+  eclabousser(xHamecon(), SURFACE, 12);
+  if (poisson.bonne) reussite(poisson);
+  else erreur(poisson);
+}
+
+function reussite(poisson) {
+  jeu.phase = 'resolu';
+  // le poisson saute dans le seau
+  poisson.etat = 'seau'; poisson.vol = 0;
+  poisson.volDe = { x: poisson.x, y: poisson.y };
+  poisson.volVers = { x: bateau.x - 52, y: SURFACE - 30 };
+  // les autres s'en vont
+  jeu.poissons.forEach((p) => { if (p.etat === 'nage') p.etat = 'fuite'; });
+  jeu.etoilesNiveau++;
+  jeu.poissonsTotal++;
+  chat.humeur = 'content'; chat.humeurT = 1.4;
+  textes.push({ x: xHamecon() + 100, y: SURFACE - 92, texte: 'Bravo ! ⭐', vie: 1.3, couleur: '#17325c' });
+  completerMot();
+  sonBonne();
+  majBandeau();
+  attendre(1.6, () => {
+    if (jeu.etoilesNiveau >= ETOILES_PAR_NIVEAU) {
+      if (jeu.niveau >= NB_NIVEAUX) return victoire();
+      jeu.niveau++;
+      jeu.etoilesNiveau = 0;
+      return annoncerNiveau();
+    }
+    nouvelleManche();
+  });
+}
+
+/** Mauvais poisson : Moustache le remet à l'eau, on peut réessayer tout de suite. */
+function erreur(poisson) {
+  jeu.erreurs++;
+  poisson.etat = 'rejet'; poisson.vol = 0;
+  poisson.volDe = { x: poisson.x, y: poisson.y };
+  poisson.volVers = { x: borner(poisson.x + 120, 60, L - 60), y: SURFACE + 40 };
+  chat.humeur = 'non'; chat.humeurT = 1.0;
+  textes.push({ x: xHamecon() + 120, y: SURFACE - 92, texte: 'Pas celui-là !', vie: 1.2, couleur: '#b3261e' });
+  sonMauvaise();
+}
+
+function victoire() {
+  jeu.etat = 'gagne';
+  jeu.poissons = [];
+  $('#mot').hidden = true;
+  $('#consigne').hidden = true;
+  const etoiles = jeu.erreurs <= 2 ? 3 : jeu.erreurs <= 8 ? 2 : 1;
+  $('#fin-etoiles-grandes').innerHTML = [1, 2, 3].map((n) => `<span class="${n <= etoiles ? '' : 'vide'}">⭐</span>`).join('');
+  $('#fin-poissons').textContent = jeu.poissonsTotal;
+  $('#fin-erreurs').textContent = jeu.erreurs;
+  $('#fin-erreurs-nom').textContent = jeu.erreurs > 1 ? 'erreurs' : 'erreur';
+  $('#fin-message').textContent = etoiles === 3 ? 'Le seau déborde : Moustache se régale !'
+    : etoiles === 2 ? 'Très belle pêche ! Moustache est content.' : 'Tu es allé jusqu\'au bout, bravo ! Rejoue pour gagner plus d\'étoiles.';
+  sonNiveau();
+  montrerEcran('#ecran-gagne');
+}
+
+function eclabousser(x, y, nombre) {
+  for (let i = 0; i < nombre; i++) {
+    particules.push({ x, y, vx: hasard(-130, 130), vy: hasard(-260, -90), vie: hasard(0.4, 0.8), taille: hasard(3, 6) });
+  }
+}
+
+/* ---------------------------------------------------------------------
+   5. MISE À JOUR DU MONDE (dt en secondes)
+   --------------------------------------------------------------------- */
+function avancer(dt) {
+  jeu.temps += dt;
+  const t = jeu.temps;
+
+  if (jeu.apres && (jeu.attente -= dt) <= 0) {
+    const action = jeu.apres;
+    jeu.apres = null;
+    action();
+  }
+
+  // ----- Bateau -----
+  bateau.rame = false;
+  if (jeu.etat === 'jeu') {
+    if (touches.gauche !== touches.droite) {                   // clavier
+      bateau.direction = touches.droite ? 1 : -1;
+      bateau.x += bateau.direction * VITESSE_BATEAU * dt;
+      bateau.cible = null;
+      bateau.rame = true;
+      if (ligne.cible) ligne.cible = null;                     // on reprend la main : la ligne descend tout droit
+    } else {
+      if (ligne.cible) bateau.cible = ligne.cible.x - CANNE_DX;   // le bateau suit le poisson visé
+      if (bateau.cible !== null) {
+        const ecart = bateau.cible - bateau.x;
+        if (Math.abs(ecart) > 2) {
+          bateau.direction = Math.sign(ecart);
+          bateau.x += bateau.direction * Math.min(Math.abs(ecart), VITESSE_BATEAU * dt);
+          bateau.rame = true;
+        } else if (!ligne.cible) bateau.cible = null;
+      }
+    }
+    bateau.x = borner(bateau.x, 70, L - 70 - CANNE_DX);
+  }
+
+  // ----- Ligne -----
+  if (ligne.etat === 'descend') {
+    const hx = xHamecon();
+    if (ligne.cible) {
+      // lancer visé : l'hameçon descend jusqu'au poisson choisi (il ignore les autres)
+      const c = ligne.cible;
+      if (c.etat !== 'nage') { ligne.cible = null; ligne.etat = 'remonte'; }
+      else {
+        ligne.y = Math.min(c.y, ligne.y + VITESSE_LIGNE * dt);
+        const horsDePortee = c.x - CANNE_DX < 70 - 30 || c.x - CANNE_DX > L - 70 - CANNE_DX + 30;
+        if (ligne.y >= c.y && Math.abs(hx - c.x) < c.largeur / 2) attraper(c);
+        else if (horsDePortee) { ligne.cible = null; ligne.etat = 'remonte'; }   // le poisson est sorti de l'écran
+      }
+    } else {
+      // lancer au clavier : le premier poisson touché mord
+      ligne.y += VITESSE_LIGNE * dt;
+      const touche = jeu.poissons.find((p) => p.etat === 'nage' &&
+        Math.abs(hx - p.x) < p.largeur / 2 - 4 && Math.abs(ligne.y - p.y) < p.hauteur / 2);
+      if (touche) attraper(touche);
+      else if (ligne.y >= FOND - 20) ligne.etat = 'remonte';   // rien au bout : la ligne remonte, sans pénalité
+    }
+  } else if (ligne.etat === 'remonte') {
+    ligne.y -= VITESSE_LIGNE * dt;
+    if (ligne.poisson) { ligne.poisson.x = xHamecon(); ligne.poisson.y = ligne.y + 20; }
+    if (ligne.y <= HAMECON_REPOS) {
+      if (ligne.poisson) verifierPrise(ligne.poisson);
+      else { ligne.etat = 'repos'; ligne.y = HAMECON_REPOS; }
+    }
+  }
+
+  // ----- Poissons -----
+  for (let i = jeu.poissons.length - 1; i >= 0; i--) {
+    const p = jeu.poissons[i];
+    if (p.etat === 'nage' || p.etat === 'fuite') {
+      const rapide = p.etat === 'fuite' ? 6 : 1;
+      p.x += p.direction * p.vitesse * rapide * dt;
+      p.y = p.yBase + Math.sin(t * 1.7 + p.phase) * 7;
+      const marge = p.largeur / 2 + 20;
+      if (p.etat === 'fuite') { if (p.x < -marge || p.x > L + marge) jeu.poissons.splice(i, 1); }
+      else if (p.direction === 1 && p.x > L + marge) p.x = -marge;        // il revient de l'autre côté
+      else if (p.direction === -1 && p.x < -marge) p.x = L + marge;
+    } else if (p.etat === 'seau' || p.etat === 'rejet') {
+      // petit vol en cloche : vers le seau (bonne prise) ou retour à l'eau (mauvaise prise)
+      p.vol += dt / 0.55;
+      const u = Math.min(1, p.vol);
+      p.x = p.volDe.x + (p.volVers.x - p.volDe.x) * u;
+      p.y = p.volDe.y + (p.volVers.y - p.volDe.y) * u - Math.sin(u * Math.PI) * 90;
+      if (u >= 1) {
+        if (p.etat === 'seau') jeu.poissons.splice(i, 1);
+        else {                                     // plouf ! il repart vite et ne revient pas
+          eclabousser(p.x, SURFACE, 14);
+          sonPlouf();
+          p.etat = 'fuite'; p.yBase = p.y; p.direction = p.x > L / 2 ? 1 : -1;
+        }
+      }
+    }
+  }
+
+  // ----- Humeur du chat, bulles, effets -----
+  if (chat.humeurT > 0 && (chat.humeurT -= dt) <= 0) chat.humeur = 'normal';
+  if (Math.random() < dt * 2.2) bulles.push({ x: hasard(20, L - 20), y: FOND, r: hasard(2, 6), v: hasard(25, 60), phase: Math.random() * 6 });
+  for (let i = bulles.length - 1; i >= 0; i--) {
+    const b = bulles[i];
+    b.y -= b.v * dt; b.x += Math.sin(t * 2 + b.phase) * 10 * dt;
+    if (b.y < SURFACE + 8) bulles.splice(i, 1);
+  }
+  for (let i = particules.length - 1; i >= 0; i--) {
+    const p = particules[i];
+    p.vie -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt;
+    if (p.vie <= 0) particules.splice(i, 1);
+  }
+  for (let i = textes.length - 1; i >= 0; i--) {
+    textes[i].vie -= dt; textes[i].y -= 30 * dt;
+    if (textes[i].vie <= 0) textes.splice(i, 1);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   6. DESSIN
+   --------------------------------------------------------------------- */
+const toile = $('#toile');
+const ctx = toile.getContext('2d');
+let echelle = 1;
+
+function ajusterToile() {
+  const cadre = toile.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  toile.width = Math.max(320, Math.round(cadre.width * ratio));
+  toile.height = Math.round(toile.width * H / L);
+  echelle = toile.width / L;
+}
+
+function ellipse(x, y, rx, ry, couleur, rotation = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+  ctx.fillStyle = couleur;
+  ctx.fill();
+}
+
+function rectangleArrondi(x, y, l, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + l, y, x + l, y + h, r);
+  ctx.arcTo(x + l, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + l, y, r);
+  ctx.closePath();
+}
+
+/** Hauteur de la vague à l'abscisse x. */
+function vague(x, t) {
+  return SURFACE + Math.sin(x * 0.018 + t * 1.8) * 5 + Math.sin(x * 0.041 - t * 1.1) * 2.5;
+}
+
+const nuages = [{ x: 90, y: 60, t: 1.1, v: 8 }, { x: 430, y: 96, t: 0.8, v: 5 }, { x: 720, y: 52, t: 1.2, v: 11 }];
+const algues = Array.from({ length: 13 }, (_, i) => ({ x: 25 + i * 76 + (i * 31) % 28, h: 46 + (i * 47) % 50, phase: i * 1.3, vert: i % 2 ? '#1f9e6b' : '#27b37a' }));
+const poissonsDecor = Array.from({ length: 6 }, (_, i) => ({ y: 230 + i * 42, v: 14 + (i * 7) % 12, taille: 7 + (i * 5) % 6, decalage: i * 173 }));
+
+function dessinerCiel(t) {
+  const ciel = ctx.createLinearGradient(0, 0, 0, SURFACE);
+  ciel.addColorStop(0, '#7fd0ff');
+  ciel.addColorStop(1, '#dff6ff');
+  ctx.fillStyle = ciel;
+  ctx.fillRect(0, 0, L, SURFACE + 12);
+
+  // soleil
+  ctx.save();
+  ctx.translate(800, 152);
+  ctx.rotate(t * 0.2);
+  ctx.fillStyle = '#ffe27a';
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate(Math.PI / 6);
+    ctx.beginPath(); ctx.moveTo(-6, -38); ctx.lineTo(0, -56 - Math.sin(t * 3 + i) * 4); ctx.lineTo(6, -38); ctx.fill();
+  }
+  ctx.restore();
+  ellipse(800, 152, 34, 34, '#ffd23f');
+
+  // nuages
+  for (const n of nuages) {
+    const x = ((n.x + t * n.v) % (L + 240)) - 120;
+    ctx.globalAlpha = 0.92;
+    ellipse(x, n.y, 46 * n.t, 22 * n.t, '#fff');
+    ellipse(x - 30 * n.t, n.y + 8 * n.t, 30 * n.t, 17 * n.t, '#fff');
+    ellipse(x + 32 * n.t, n.y + 7 * n.t, 34 * n.t, 18 * n.t, '#fff');
+    ctx.globalAlpha = 1;
+  }
+
+  // mouette
+  const passage = (t % 14) / 14;
+  if (passage < 0.55) {
+    const ox = L + 40 - passage / 0.55 * (L + 80), oy = 124 + Math.sin(t * 2) * 10, aile = Math.sin(t * 9) * 9;
+    ctx.strokeStyle = '#51607f'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ox - 15, oy - aile); ctx.quadraticCurveTo(ox - 6, oy - 6, ox, oy);
+    ctx.quadraticCurveTo(ox + 6, oy - 6, ox + 15, oy - aile); ctx.stroke();
+  }
+}
+
+function dessinerMer(t) {
+  // eau
+  const eau = ctx.createLinearGradient(0, SURFACE, 0, H);
+  eau.addColorStop(0, '#35b8e0');
+  eau.addColorStop(0.55, '#1b7fc0');
+  eau.addColorStop(1, '#114a8c');
+  ctx.fillStyle = eau;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= L; x += 12) ctx.lineTo(x, vague(x, t));
+  ctx.lineTo(L, H);
+  ctx.fill();
+
+  // rayons de lumière
+  ctx.fillStyle = 'rgba(255,255,255,.07)';
+  for (let i = 0; i < 5; i++) {
+    const x = 90 + i * 200 + Math.sin(t * 0.4 + i) * 30;
+    ctx.beginPath(); ctx.moveTo(x, SURFACE + 6); ctx.lineTo(x + 46, SURFACE + 6); ctx.lineTo(x - 40, H); ctx.lineTo(x - 130, H); ctx.fill();
+  }
+
+  // petits poissons du décor, au loin
+  ctx.fillStyle = 'rgba(8,50,100,.28)';
+  for (const p of poissonsDecor) {
+    const x = L + 30 - ((t * p.v + p.decalage) % (L + 60));
+    ctx.beginPath(); ctx.ellipse(x, p.y, p.taille * 1.6, p.taille * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + p.taille * 1.3, p.y); ctx.lineTo(x + p.taille * 2.5, p.y - p.taille * 0.8); ctx.lineTo(x + p.taille * 2.5, p.y + p.taille * 0.8); ctx.fill();
+  }
+
+  // fond de sable
+  ctx.fillStyle = '#e9cf8f';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= L; x += 24) ctx.lineTo(x, FOND + Math.sin(x * 0.02) * 7);
+  ctx.lineTo(L, H); ctx.fill();
+  // cailloux et étoile de mer
+  ellipse(150, FOND + 18, 22, 11, '#b9a27a'); ellipse(610, FOND + 22, 30, 12, '#c2ad84'); ellipse(880, FOND + 14, 16, 9, '#b9a27a');
+  ctx.save(); ctx.translate(330, FOND + 16); ctx.rotate(0.3 + Math.sin(t) * 0.05); ctx.fillStyle = '#ff7a59';
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 6 : 15; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  ctx.fill(); ctx.restore();
+
+  // algues qui ondulent
+  ctx.lineCap = 'round';
+  for (const a of algues) {
+    ctx.strokeStyle = a.vert; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(a.x, FOND + 10);
+    for (let k = 1; k <= 5; k++) ctx.lineTo(a.x + Math.sin(t * 1.5 + a.phase + k * 0.8) * (3 + k * 2.2), FOND + 10 - a.h * k / 5);
+    ctx.stroke();
+  }
+
+  // crabe qui se promène
+  const cx = 480 + Math.sin(t * 0.25) * 330, cy = FOND + 4, patte = Math.sin(t * 9) * 4;
+  ctx.strokeStyle = '#d63a2f'; ctx.lineWidth = 3;
+  for (const cote of [-1, 1]) {
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath(); ctx.moveTo(cx + cote * 10, cy + 2); ctx.lineTo(cx + cote * (20 + k * 4), cy + 8 + (k % 2 ? patte : -patte)); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(cx + cote * 12, cy - 4); ctx.lineTo(cx + cote * 22, cy - 14 + patte * 0.5); ctx.stroke();
+    ellipse(cx + cote * 24, cy - 17 + patte * 0.5, 6, 5, '#e8483c');
+  }
+  ellipse(cx, cy, 16, 10, '#e8483c');
+  ellipse(cx - 5, cy - 9, 3, 3, '#fff'); ellipse(cx + 5, cy - 9, 3, 3, '#fff');
+  ellipse(cx - 5, cy - 9, 1.5, 1.5, '#222'); ellipse(cx + 5, cy - 9, 1.5, 1.5, '#222');
+
+  // bulles
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.5;
+  for (const b of bulles) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke(); }
+}
+
+/* ----- Un poisson avec son étiquette ----- */
+function dessinerPoisson(p, t) {
+  const l = p.largeur, h = p.hauteur;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  if (p.etat === 'pris') ctx.rotate(-Math.PI / 2 * 0.25 + Math.sin(t * 22) * 0.12);      // il gigote au bout de la ligne
+  if (p.etat === 'seau' || p.etat === 'rejet') ctx.rotate(p.vol * 5);
+  ctx.save();
+  ctx.scale(p.direction, 1);                    // le corps regarde dans le sens de la nage
+  const queue = Math.sin(t * (p.etat === 'fuite' ? 26 : 9) + p.phase) * 7;
+  // queue
+  ctx.fillStyle = p.couleur;
+  ctx.beginPath(); ctx.moveTo(-l / 2 + 8, 0); ctx.lineTo(-l / 2 - 22, -18 + queue); ctx.lineTo(-l / 2 - 14, queue * 0.4); ctx.lineTo(-l / 2 - 22, 18 + queue); ctx.fill();
+  // nageoires
+  ctx.beginPath(); ctx.moveTo(-8, -h / 2 + 3); ctx.quadraticCurveTo(4, -h / 2 - 16, 18, -h / 2 + 3); ctx.fill();
+  // corps
+  ellipse(0, 0, l / 2, h / 2, p.couleur);
+  ctx.beginPath(); ctx.ellipse(0, 0, l / 2, h / 2, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = 2.5; ctx.stroke();
+  // œil et sourire
+  ellipse(l / 2 - 15, -7, 6.5, 6.5, '#fff');
+  ellipse(l / 2 - 13.5, -7, 3.2, 3.2, '#17325c');
+  ctx.beginPath(); ctx.arc(l / 2 - 12, 6, 6, 0.1 * Math.PI, 0.8 * Math.PI);
+  ctx.strokeStyle = '#17325c'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.restore();
+
+  // étiquette (jamais retournée, pour rester lisible)
+  ctx.font = `bold ${p.taillePolice}px ${POLICE}`;
+  const largeurTexte = ctx.measureText(p.texte).width;
+  const decalage = -p.direction * 6;
+  rectangleArrondi(decalage - largeurTexte / 2 - 8, -17, largeurTexte + 16, 34, 10);
+  ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.fillStyle = '#17325c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(p.texte, decalage, 2);
+  ctx.restore();
+}
+
+/* ----- Le bateau, Moustache et sa canne à pêche ----- */
+function positionBateau(t) {
+  return { y: vague(bateau.x, t) - 4, penche: Math.sin(t * 1.8 + bateau.x * 0.018) * 0.045 };
+}
+
+function dessinerBateau(t) {
+  const { y, penche } = positionBateau(t);
+  const pointeCanne = { x: xHamecon(), y: y - 104 };
+
+  // la ligne et l'hameçon
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pointeCanne.x, pointeCanne.y); ctx.lineTo(xHamecon(), ligne.y); ctx.stroke();
+  ctx.strokeStyle = '#dfe6f0'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(xHamecon() - 5, ligne.y, 5, 0, Math.PI); ctx.stroke();
+  ellipse(xHamecon(), ligne.y - 12, 4, 6, '#ff4d4d');                    // petit bouchon rouge
+
+  ctx.save();
+  ctx.translate(bateau.x, y);
+  ctx.rotate(penche);
+
+  // rame (elle bouge quand le bateau avance)
+  const coup = bateau.rame ? Math.sin(t * 12) * 0.5 : 0.15;
+  ctx.save(); ctx.translate(-30, -14); ctx.rotate(0.9 + coup);
+  ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, 44); ctx.stroke();
+  ellipse(0, 50, 7, 13, '#a9713a');
+  ctx.restore();
+
+  // queue du chat qui se balance
+  ctx.strokeStyle = '#7d8aa6'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-26, -24);
+  ctx.quadraticCurveTo(-52, -30, -50 + Math.sin(t * 3) * 8, -58 + Math.cos(t * 3) * 4); ctx.stroke();
+
+  // corps du chat (ciré jaune)
+  ellipse(-4, -38, 24, 28, '#ffcf33');
+  ctx.fillStyle = '#e0a800'; ctx.fillRect(-6, -62, 4, 44);
+  // tête
+  ctx.save();
+  ctx.translate(-2, -82);
+  if (chat.humeur === 'non') ctx.rotate(Math.sin(t * 24) * 0.22);         // il fait « non » de la tête
+  if (chat.humeur === 'content') ctx.translate(0, -Math.abs(Math.sin(t * 12)) * 6);
+  // oreilles
+  ctx.fillStyle = '#8f9bb5';
+  ctx.beginPath(); ctx.moveTo(-24, -10); ctx.lineTo(-20, -34); ctx.lineTo(-4, -20); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(24, -10); ctx.lineTo(20, -34); ctx.lineTo(4, -20); ctx.fill();
+  ellipse(0, 0, 27, 24, '#8f9bb5');
+  ellipse(0, 9, 15, 11, '#f4f6fb');
+  // chapeau de pêcheur
+  ctx.fillStyle = '#ffcf33';
+  ctx.beginPath(); ctx.moveTo(-22, -14); ctx.quadraticCurveTo(0, -46, 22, -14); ctx.fill();
+  rectangleArrondi(-34, -19, 68, 9, 4.5); ctx.fillStyle = '#f2b800'; ctx.fill();
+  // yeux
+  ctx.strokeStyle = '#17325c'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  const cligne = (t % 3.1) < 0.12;
+  for (const ox of [-10, 10]) {
+    if (chat.humeur === 'content') { ctx.beginPath(); ctx.arc(ox, 0, 5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    else if (cligne) { ctx.beginPath(); ctx.moveTo(ox - 5, -1); ctx.lineTo(ox + 5, -1); ctx.stroke(); }
+    else { ellipse(ox, -1, 4.5, 5.5, '#17325c'); ellipse(ox + 1.5, -3, 1.6, 1.6, '#fff'); }
+  }
+  // museau, bouche, moustaches
+  ctx.fillStyle = '#ff8fa3'; ctx.beginPath(); ctx.moveTo(-4, 5); ctx.lineTo(4, 5); ctx.lineTo(0, 10); ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (chat.humeur === 'non') { ctx.moveTo(-6, 17); ctx.quadraticCurveTo(0, 12, 6, 17); }
+  else { ctx.moveTo(-7, 12); ctx.quadraticCurveTo(-3, 17, 0, 11); ctx.quadraticCurveTo(3, 17, 7, 12); }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(23,50,92,.7)'; ctx.lineWidth = 1.5;
+  for (const cote of [-1, 1]) for (const dy of [-2, 3]) {
+    ctx.beginPath(); ctx.moveTo(cote * 13, 9 + dy * 0.5); ctx.lineTo(cote * 31, 7 + dy * 1.6); ctx.stroke();
+  }
+  ctx.restore();
+
+  // bras + canne à pêche
+  ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(8, -46); ctx.lineTo(24, -52); ctx.stroke();
+  ellipse(26, -53, 6, 6, '#8f9bb5');
+  ctx.restore();
+  // la canne (dessinée hors rotation pour finir exactement au-dessus de l'hameçon)
+  ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(bateau.x + 22, y - 50); ctx.quadraticCurveTo(bateau.x + 50, y - 96, pointeCanne.x, pointeCanne.y); ctx.stroke();
+
+  ctx.save();
+  ctx.translate(bateau.x, y);
+  ctx.rotate(penche);
+  // seau avec le nombre de poissons pêchés
+  ctx.fillStyle = '#c9d6e8';
+  ctx.beginPath(); ctx.moveTo(-70, -34); ctx.lineTo(-36, -34); ctx.lineTo(-40, -8); ctx.lineTo(-66, -8); ctx.fill();
+  ctx.strokeStyle = '#8fa2bd'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-53, -34, 17, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#17325c'; ctx.font = `bold 17px ${POLICE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(jeu.poissonsTotal), -53, -20);
+  // coque
+  ctx.fillStyle = '#c0392b';
+  ctx.beginPath(); ctx.moveTo(-98, -12); ctx.lineTo(98, -12); ctx.quadraticCurveTo(84, 24, 56, 26); ctx.lineTo(-56, 26); ctx.quadraticCurveTo(-84, 24, -98, -12); ctx.fill();
+  ctx.fillStyle = '#f4f6fb';
+  ctx.beginPath(); ctx.moveTo(-98, -12); ctx.lineTo(98, -12); ctx.lineTo(94, -2); ctx.lineTo(-94, -2); ctx.fill();
+  ctx.restore();
+}
+
+/** Une vague claire devant le bateau : il a l'air posé dans l'eau. */
+function dessinerVagueDevant(t) {
+  ctx.fillStyle = 'rgba(53,184,224,.78)';
+  ctx.beginPath();
+  ctx.moveTo(0, SURFACE + 34);
+  for (let x = 0; x <= L; x += 12) ctx.lineTo(x, vague(x + 60, t * 1.2) + 13);
+  ctx.lineTo(L, SURFACE + 34);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let x = 0; x <= L; x += 12) { const y = vague(x + 60, t * 1.2) + 13; if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+  ctx.stroke();
+}
+
+function dessinerEffets() {
+  ctx.fillStyle = '#eafaff';
+  for (const p of particules) { ctx.globalAlpha = borner(p.vie * 2.5, 0, 1); ctx.beginPath(); ctx.arc(p.x, p.y, p.taille, 0, Math.PI * 2); ctx.fill(); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const m of textes) {
+    ctx.globalAlpha = borner(m.vie * 2, 0, 1);
+    ctx.font = `bold 30px ${POLICE}`;
+    ctx.lineWidth = 6; ctx.strokeStyle = '#fff';
+    ctx.strokeText(m.texte, borner(m.x, 120, L - 120), m.y);
+    ctx.fillStyle = m.couleur;
+    ctx.fillText(m.texte, borner(m.x, 120, L - 120), m.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function dessinerAnnonce() {
+  if (jeu.etat !== 'niveau') return;
+  const apparition = borner((2 - jeu.attente) * 4, 0, 1);
+  const taille = 0.6 + 0.4 * apparition + Math.sin(jeu.temps * 6) * 0.02;
+  ctx.save();
+  ctx.translate(L / 2, 300);
+  ctx.scale(taille, taille);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = `bold 92px ${POLICE}`;
+  ctx.lineWidth = 16; ctx.strokeStyle = '#fff'; ctx.strokeText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.fillStyle = '#0e8f9e'; ctx.fillText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.font = `bold 40px ${POLICE}`;
+  ctx.lineWidth = 10; ctx.strokeText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.fillStyle = '#17325c'; ctx.fillText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.restore();
+}
+
+function dessiner() {
+  const t = jeu.temps;
+  ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+  dessinerCiel(t);
+  dessinerMer(t);
+  for (const p of jeu.poissons) if (p.etat === 'nage' || p.etat === 'fuite') dessinerPoisson(p, t);
+  dessinerBateau(t);
+  dessinerVagueDevant(t);
+  for (const p of jeu.poissons) if (p.etat === 'pris' || p.etat === 'seau' || p.etat === 'rejet') dessinerPoisson(p, t);
+  dessinerEffets();
+  dessinerAnnonce();
+}
+
+let dernierInstant = 0;
+function boucle(instant) {
+  const dt = Math.min(0.05, (instant - dernierInstant) / 1000 || 0);
+  dernierInstant = instant;
+  avancer(dt);
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+
+/* ---------------------------------------------------------------------
+   7. SONS ET VOIX (fabriqués par le navigateur, aucun fichier)
+   --------------------------------------------------------------------- */
+let sonActif = true;
+let contexteAudio = null;
+
+function jouerNotes(notes, forme = 'sine') {
+  if (!sonActif) return;
+  try {
+    const Contexte = window.AudioContext || window.webkitAudioContext;
+    if (!Contexte) return;
+    if (!contexteAudio) contexteAudio = new Contexte();
+    if (contexteAudio.state === 'suspended') contexteAudio.resume();
+    const t0 = contexteAudio.currentTime;
+    for (const [frequence, debut, duree, fin] of notes) {
+      const oscillateur = contexteAudio.createOscillator();
+      const volume = contexteAudio.createGain();
+      oscillateur.type = forme;
+      oscillateur.frequency.setValueAtTime(frequence, t0 + debut);
+      if (fin) oscillateur.frequency.exponentialRampToValueAtTime(fin, t0 + debut + duree);
+      volume.gain.setValueAtTime(0.0001, t0 + debut);
+      volume.gain.exponentialRampToValueAtTime(0.16, t0 + debut + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+      oscillateur.connect(volume).connect(contexteAudio.destination);
+      oscillateur.start(t0 + debut);
+      oscillateur.stop(t0 + debut + duree + 0.05);
+    }
+  } catch (erreurAudio) { /* le son est facultatif */ }
+}
+const sonLancer = () => jouerNotes([[700, 0, 0.18, 250]]);
+const sonMord = () => jouerNotes([[440, 0, 0.07], [620, 0.08, 0.1]], 'triangle');
+const sonPlouf = () => jouerNotes([[320, 0, 0.18, 90]], 'triangle');
+const sonBonne = () => jouerNotes([[660, 0, 0.12], [880, 0.1, 0.12], [1175, 0.2, 0.25]]);
+const sonMauvaise = () => jouerNotes([[280, 0, 0.16], [220, 0.15, 0.25]], 'triangle');
+const sonNiveau = () => jouerNotes([[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.4]]);
+
+/** Dit le mot à voix haute : utile pour bien reconnaître l'image. */
+function lireMot() {
+  if (!('speechSynthesis' in window) || !jeu.question) return;
+  try {
+    window.speechSynthesis.cancel();
+    const parole = new SpeechSynthesisUtterance(jeu.question.mot.toLowerCase());
+    parole.lang = 'fr-FR';
+    parole.rate = 0.8;
+    window.speechSynthesis.speak(parole);
+  } catch (erreurVoix) { /* la voix est facultative */ }
+}
+
+/* ---------------------------------------------------------------------
+   8. COMMANDES ET ÉCRANS
+   --------------------------------------------------------------------- */
+/** Affiche l'image et le mot avec son « trou ». */
+function afficherMot() {
+  const q = jeu.question;
+  const bouton = $('#mot');
+  bouton.hidden = false;
+  $('#mot-image').textContent = q.image;
+  const zone = $('#mot-tuiles');
+  zone.innerHTML = '';
+  q.tuiles.forEach((texte, i) => {
+    const tuile = document.createElement('span');
+    tuile.className = 'tuile' + (i === q.indexTrou ? ' trou' : '');
+    tuile.textContent = i === q.indexTrou ? '?' : texte;
+    zone.appendChild(tuile);
+  });
+  bouton.classList.remove('nouveau');
+  void bouton.offsetWidth;
+  bouton.classList.add('nouveau');
+}
+
+/** Bonne réponse : le trou est remplacé par ce qui a été pêché. */
+function completerMot() {
+  const tuile = $('#mot-tuiles .trou');
+  if (!tuile) return;
+  tuile.textContent = jeu.question.bonne;
+  tuile.className = 'tuile trouve';
+}
+
+function majBandeau() {
+  $('#bandeau').hidden = jeu.etat === 'accueil';
+  $('#aff-niveau').textContent = jeu.niveau;
+  $('#aff-etoiles').innerHTML = Array.from({ length: ETOILES_PAR_NIVEAU },
+    (_, i) => `<span class="${i < jeu.etoilesNiveau ? '' : 'vide'}">⭐</span>`).join('');
+}
+
+function montrerEcran(selecteur) {
+  for (const id of ['#ecran-accueil', '#ecran-gagne']) $(id).hidden = id !== selecteur;
+}
+
+function retourAccueil() {
+  jeu.etat = 'accueil';
+  jeu.apres = null;
+  jeu.poissons = [];
+  remettreLigne();
+  $('#consigne').hidden = true;
+  majBandeau();
+  montrerEcran('#ecran-accueil');
+}
+
+function choisirNiveauDepart(niveau) {
+  jeu.niveauDepart = niveau;
+  document.querySelectorAll('#choix-niveau button').forEach((b) =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.niveau) === niveau)));
+}
+
+/** Clic ou doigt : sur un poisson, Moustache va le pêcher ; ailleurs, il rame jusque-là. */
+function pointer(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  evenement.preventDefault();
+  const cadre = toile.getBoundingClientRect();
+  viser((evenement.clientX - cadre.left) * L / cadre.width, (evenement.clientY - cadre.top) * H / cadre.height);
+}
+
+function viser(x, y) {
+  const poisson = jeu.poissons.find((p) => p.etat === 'nage' &&
+    Math.abs(x - p.x) < p.largeur / 2 + 16 && Math.abs(y - p.y) < p.hauteur / 2 + 8);
+  if (poisson) lancerLigne(poisson);
+  else if (ligne.etat === 'repos') bateau.cible = borner(x - CANNE_DX, 70, L - 70 - CANNE_DX);
+}
+
+function clavier(evenement, appuye) {
+  const touche = evenement.key;
+  if (touche === 'ArrowLeft') touches.gauche = appuye;
+  else if (touche === 'ArrowRight') touches.droite = appuye;
+  else if ((touche === ' ' || touche === 'ArrowDown') && appuye) { if (jeu.etat === 'jeu' && evenement.target === document.body) lancerLigne(null); }
+  else return;
+  if (jeu.etat === 'jeu') evenement.preventDefault();
+}
+
+function basculerPleinEcran() {
+  const cible = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else {
+    const demande = cible.requestFullscreen || cible.webkitRequestFullscreen;
+    const resultat = demande.call(cible);
+    if (resultat && resultat.catch) resultat.catch(() => {});
+  }
+}
+
+function initialiser() {
+  for (let n = 1; n <= NB_NIVEAUX; n++) {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.dataset.niveau = n;
+    bouton.innerHTML = `<b>${n}</b>${NIVEAUX[n].court}`;
+    bouton.setAttribute('aria-label', `Niveau ${n} : ${NIVEAUX[n].titre}`);
+    bouton.addEventListener('click', () => choisirNiveauDepart(n));
+    $('#choix-niveau').appendChild(bouton);
+  }
+  choisirNiveauDepart(1);
+
+  $('#btn-jouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-rejouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-accueil').addEventListener('click', retourAccueil);
+  $('#mot').addEventListener('click', lireMot);
+  $('#btn-son').addEventListener('click', () => {
+    sonActif = !sonActif;
+    $('#btn-son').textContent = sonActif ? '🔊' : '🔇';
+    $('#btn-son').setAttribute('aria-label', sonActif ? 'Couper le son' : 'Remettre le son');
+  });
+  const racine = document.documentElement;
+  if (racine.requestFullscreen || racine.webkitRequestFullscreen) $('#btn-plein').addEventListener('click', basculerPleinEcran);
+  else $('#btn-plein').hidden = true;
+  // après un clic sur un bouton, la barre d'espace doit rester une commande de jeu
+  document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.blur()));
+
+  toile.addEventListener('pointerdown', pointer);
+  window.addEventListener('keydown', (e) => clavier(e, true));
+  window.addEventListener('keyup', (e) => clavier(e, false));
+  window.addEventListener('blur', () => { touches.gauche = touches.droite = false; });
+  window.addEventListener('resize', ajusterToile);
+
+  ajusterToile();
+  majBandeau();
+  requestAnimationFrame(boucle);
+}
+
+initialiser();
+</script>
+</body>
+</html>

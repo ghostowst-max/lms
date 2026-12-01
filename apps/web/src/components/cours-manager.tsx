@@ -2,10 +2,12 @@
 
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Alert, Button, Input, Select, useToast } from './ui';
+import { Alert, Badge, Button, Icon, ICON_PATHS, Input, Select, useToast } from './ui';
 import { EditableTitle } from './editable-title';
+import { JeuxCours } from './jeux';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
+import { TON_STATUT_COURS } from '@/lib/cours';
 import { Ref } from '@/lib/exercices';
 import { useLoad } from '@/lib/use-load';
 
@@ -61,8 +63,8 @@ function Ajout({ label, onAdd }: { label: string; onAdd: (titre: string) => Prom
     setTitre('');
   }
   return (
-    <form onSubmit={submit} className="mt-2 flex flex-wrap items-end gap-2">
-      <div className="min-w-56 flex-1">
+    <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-2">
+      <div className="min-w-56 flex-1 [&>div]:mb-0">
         <Input
           label={label}
           value={titre}
@@ -70,48 +72,64 @@ function Ajout({ label, onAdd }: { label: string; onAdd: (titre: string) => Prom
           onChange={(e) => setTitre(e.target.value)}
         />
       </div>
-      <div className="mb-4">
-        <Button type="submit" variant="secondary">
-          {c('create')}
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary">
+        <Icon d={ICON_PATHS.plus} size={18} />
+        {c('create')}
+      </Button>
     </form>
   );
 }
 
-function Deplacer({
+/** Actions d'un element de la structure : monter, descendre, supprimer (boutons icones nommes). */
+function Actions({
   onUp,
   onDown,
+  onDelete,
   first,
   last,
   nom,
 }: {
   onUp: () => void;
   onDown: () => void;
+  onDelete: () => void;
   first: boolean;
   last: boolean;
   nom: string;
 }) {
   const t = useTranslations('cours');
+  const c = useTranslations('common');
   return (
-    <>
-      <Button
-        variant="secondary"
+    <span className="ms-auto flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        className="btn btn-icon h-9 min-h-9 w-9"
         disabled={first}
         aria-label={`${t('moveUp')} — ${nom}`}
+        title={t('moveUp')}
         onClick={onUp}
       >
-        ↑
-      </Button>
-      <Button
-        variant="secondary"
+        <Icon d={ICON_PATHS.up} size={18} />
+      </button>
+      <button
+        type="button"
+        className="btn btn-icon h-9 min-h-9 w-9"
         disabled={last}
         aria-label={`${t('moveDown')} — ${nom}`}
+        title={t('moveDown')}
         onClick={onDown}
       >
-        ↓
-      </Button>
-    </>
+        <Icon d={ICON_PATHS.down} size={18} />
+      </button>
+      <button
+        type="button"
+        className="btn btn-icon is-danger h-9 min-h-9 w-9"
+        aria-label={`${c('delete')} — ${nom}`}
+        title={c('delete')}
+        onClick={onDelete}
+      >
+        <Icon d={ICON_PATHS.trash} size={18} />
+      </button>
+    </span>
   );
 }
 
@@ -139,15 +157,16 @@ export function CoursManager({ id }: { id: string }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{data.titre}</h1>
-        <span className="rounded border border-border bg-surface px-3 py-1" data-testid="statut">
-          {t(`statuses.${data.statut}`)}
-        </span>
-      </div>
-      {data.description && <p className="mt-1 text-muted">{data.description}</p>}
-
-      <div className="mt-4 flex flex-wrap gap-2">
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">{data.titre}</h1>
+            <span data-testid="statut">
+              <Badge tone={TON_STATUT_COURS[data.statut]}>{t(`statuses.${data.statut}`)}</Badge>
+            </span>
+          </div>
+          {data.description && <p className="mt-1.5 max-w-2xl text-muted">{data.description}</p>}
+        </div>
         <Button
           variant="secondary"
           onClick={() =>
@@ -157,159 +176,179 @@ export function CoursManager({ id }: { id: string }) {
             }, t('duplicated'))
           }
         >
+          <Icon d={ICON_PATHS.copy} size={18} />
           {t('duplicate')}
         </Button>
-      </div>
+      </header>
 
-      <section aria-labelledby="structure" className="mt-8">
-        <h2 id="structure" className="mb-3 text-xl font-semibold">
-          {t('structure')}
-        </h2>
-        {data.modules.length === 0 && <p className="text-muted">{t('noModules')}</p>}
-        {data.modules.map((m, mi) => (
-          <div key={m.id} className="mb-4 rounded border border-border bg-surface p-4">
-            <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-              <span className="sr-only">{t('module')} : </span>
-              {ecrire ? (
-                <EditableTitle
-                  value={m.titre}
-                  label={`${t('module')} : ${m.titre}`}
-                  onSave={(titre) =>
-                    run(() => api(`/modules/${m.id}`, { method: 'PUT', body: { titre } }))
-                  }
-                />
-              ) : (
-                m.titre
-              )}
-              {ecrire && (
-                <>
-                  <Deplacer
+      <div className={`grid gap-6 ${data.peutGerer ? 'xl:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
+        <section aria-labelledby="structure" className="min-w-0">
+          <div className="mb-8">
+            <JeuxCours coursId={id} editable={ecrire} />
+          </div>
+          <h2 id="structure" className="mb-3 text-xl">
+            {t('structure')}
+          </h2>
+          {data.modules.length === 0 && (
+            <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center text-muted">
+              <Icon d={ICON_PATHS.layers} size={28} />
+              <p>{t('noModules')}</p>
+            </div>
+          )}
+          {data.modules.map((m, mi) => (
+            <div key={m.id} className="card mb-4 overflow-hidden">
+              <div className="flex flex-wrap items-center gap-3 border-b border-border bg-surface-2 px-4 py-3 sm:px-5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-display text-sm font-extrabold text-white"
+                  style={{ background: 'var(--gradient-primary)' }}
+                >
+                  {mi + 1}
+                </span>
+                <h3 className="min-w-0 text-lg font-bold">
+                  <span className="sr-only">{t('module')} : </span>
+                  {ecrire ? (
+                    <EditableTitle
+                      value={m.titre}
+                      label={`${t('module')} : ${m.titre}`}
+                      onSave={(titre) =>
+                        run(() => api(`/modules/${m.id}`, { method: 'PUT', body: { titre } }))
+                      }
+                    />
+                  ) : (
+                    m.titre
+                  )}
+                </h3>
+                {ecrire && (
+                  <Actions
                     nom={m.titre}
                     first={mi === 0}
                     last={mi === data.modules.length - 1}
                     onUp={() => run(() => echanger('modules', m, data.modules[mi - 1] as Module))}
                     onDown={() => run(() => echanger('modules', m, data.modules[mi + 1] as Module))}
+                    onDelete={() => run(() => api(`/modules/${m.id}`, { method: 'DELETE' }))}
                   />
-                  <Button
-                    variant="danger"
-                    aria-label={`${c('delete')} — ${m.titre}`}
-                    onClick={() => run(() => api(`/modules/${m.id}`, { method: 'DELETE' }))}
-                  >
-                    {c('delete')}
-                  </Button>
-                </>
-              )}
-            </h3>
+                )}
+              </div>
 
-            {m.chapitres.map((ch, ci) => (
-              <div key={ch.id} className="ms-4 mt-3 border-s-2 border-border ps-4">
-                <h4 className="flex flex-wrap items-center gap-2 font-semibold">
-                  <span className="sr-only">{t('chapter')} : </span>
-                  {ecrire ? (
-                    <EditableTitle
-                      value={ch.titre}
-                      label={`${t('chapter')} : ${ch.titre}`}
-                      onSave={(titre) =>
-                        run(() => api(`/chapitres/${ch.id}`, { method: 'PUT', body: { titre } }))
-                      }
-                    />
-                  ) : (
-                    ch.titre
-                  )}
-                  {ecrire && (
-                    <>
-                      <Deplacer
-                        nom={ch.titre}
-                        first={ci === 0}
-                        last={ci === m.chapitres.length - 1}
-                        onUp={() =>
-                          run(() => echanger('chapitres', ch, m.chapitres[ci - 1] as Chapitre))
-                        }
-                        onDown={() =>
-                          run(() => echanger('chapitres', ch, m.chapitres[ci + 1] as Chapitre))
-                        }
-                      />
-                      <Button
-                        variant="danger"
-                        aria-label={`${c('delete')} — ${ch.titre}`}
-                        onClick={() => run(() => api(`/chapitres/${ch.id}`, { method: 'DELETE' }))}
-                      >
-                        {c('delete')}
-                      </Button>
-                    </>
-                  )}
-                </h4>
-                <ul className="mt-2">
-                  {ch.lecons.map((l, li) => (
-                    <li key={l.id} className="flex flex-wrap items-center gap-2 py-1">
-                      <Link
-                        href={`/cours/${id}/lecons/${l.id}`}
-                        className="font-medium text-primary underline"
-                      >
-                        {l.titre}
-                      </Link>
-                      <span className="text-sm text-muted">
-                        {l.publiee ? t('inPublished') : t('notPublished')}
-                      </span>
-                      {ecrire && (
-                        <>
-                          <Deplacer
-                            nom={l.titre}
-                            first={li === 0}
-                            last={li === ch.lecons.length - 1}
-                            onUp={() =>
-                              run(() => echanger('lecons', l, ch.lecons[li - 1] as Lecon))
-                            }
-                            onDown={() =>
-                              run(() => echanger('lecons', l, ch.lecons[li + 1] as Lecon))
+              <div className="flex flex-col gap-4 p-4 sm:p-5">
+                {m.chapitres.map((ch, ci) => (
+                  <div key={ch.id} className="rounded-2xl border border-border p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="min-w-0 font-bold text-text">
+                        <span className="sr-only">{t('chapter')} : </span>
+                        {ecrire ? (
+                          <EditableTitle
+                            value={ch.titre}
+                            label={`${t('chapter')} : ${ch.titre}`}
+                            onSave={(titre) =>
+                              run(() =>
+                                api(`/chapitres/${ch.id}`, { method: 'PUT', body: { titre } }),
+                              )
                             }
                           />
-                          <Button
-                            variant="danger"
-                            aria-label={`${c('delete')} — ${l.titre}`}
-                            onClick={() => run(() => api(`/lecons/${l.id}`, { method: 'DELETE' }))}
-                          >
-                            {c('delete')}
-                          </Button>
-                        </>
+                        ) : (
+                          ch.titre
+                        )}
+                      </h4>
+                      {ecrire && (
+                        <Actions
+                          nom={ch.titre}
+                          first={ci === 0}
+                          last={ci === m.chapitres.length - 1}
+                          onUp={() =>
+                            run(() => echanger('chapitres', ch, m.chapitres[ci - 1] as Chapitre))
+                          }
+                          onDown={() =>
+                            run(() => echanger('chapitres', ch, m.chapitres[ci + 1] as Chapitre))
+                          }
+                          onDelete={() =>
+                            run(() => api(`/chapitres/${ch.id}`, { method: 'DELETE' }))
+                          }
+                        />
                       )}
-                    </li>
-                  ))}
-                </ul>
+                    </div>
+                    {ch.lecons.length > 0 && (
+                      <ul className="mt-3 flex flex-col gap-1.5">
+                        {ch.lecons.map((l, li) => (
+                          <li
+                            key={l.id}
+                            className="flex flex-wrap items-center gap-3 rounded-xl bg-surface-2 px-3 py-2"
+                          >
+                            <Icon d={ICON_PATHS.file} size={18} className="text-muted" />
+                            <Link
+                              href={`/cours/${id}/lecons/${l.id}`}
+                              className="min-w-0 font-semibold text-primary underline-offset-4 hover:underline"
+                            >
+                              {l.titre}
+                            </Link>
+                            <Badge tone={l.publiee ? 'success' : 'neutral'}>
+                              {l.publiee ? t('inPublished') : t('notPublished')}
+                            </Badge>
+                            {ecrire && (
+                              <Actions
+                                nom={l.titre}
+                                first={li === 0}
+                                last={li === ch.lecons.length - 1}
+                                onUp={() =>
+                                  run(() => echanger('lecons', l, ch.lecons[li - 1] as Lecon))
+                                }
+                                onDown={() =>
+                                  run(() => echanger('lecons', l, ch.lecons[li + 1] as Lecon))
+                                }
+                                onDelete={() =>
+                                  run(() => api(`/lecons/${l.id}`, { method: 'DELETE' }))
+                                }
+                              />
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {ecrire && (
+                      <Ajout
+                        label={t('newLesson', { chapter: ch.titre })}
+                        onAdd={(titre) =>
+                          run(() =>
+                            api(`/chapitres/${ch.id}/lecons`, { method: 'POST', body: { titre } }),
+                          )
+                        }
+                      />
+                    )}
+                  </div>
+                ))}
                 {ecrire && (
                   <Ajout
-                    label={t('newLesson', { chapter: ch.titre })}
+                    label={t('newChapter', { module: m.titre })}
                     onAdd={(titre) =>
                       run(() =>
-                        api(`/chapitres/${ch.id}/lecons`, { method: 'POST', body: { titre } }),
+                        api(`/modules/${m.id}/chapitres`, { method: 'POST', body: { titre } }),
                       )
                     }
                   />
                 )}
               </div>
-            ))}
-            {ecrire && (
+            </div>
+          ))}
+          {ecrire && (
+            <div className="card p-4 sm:p-5">
               <Ajout
-                label={t('newChapter', { module: m.titre })}
+                label={t('newModule')}
                 onAdd={(titre) =>
-                  run(() => api(`/modules/${m.id}/chapitres`, { method: 'POST', body: { titre } }))
+                  run(() => api(`/cours/${id}/modules`, { method: 'POST', body: { titre } }))
                 }
               />
-            )}
-          </div>
-        ))}
-        {ecrire && (
-          <Ajout
-            label={t('newModule')}
-            onAdd={(titre) =>
-              run(() => api(`/cours/${id}/modules`, { method: 'POST', body: { titre } }))
-            }
-          />
-        )}
-      </section>
+            </div>
+          )}
+        </section>
 
-      {data.peutGerer && <Publication cours={data} onChange={reload} />}
-      {data.peutGerer && <Partage cours={data} onChange={reload} />}
+        {data.peutGerer && (
+          <aside className="flex flex-col gap-6">
+            <Publication cours={data} onChange={reload} />
+            <Partage cours={data} onChange={reload} />
+          </aside>
+        )}
+      </div>
     </div>
   );
 }
@@ -340,33 +379,37 @@ function Publication({ cours, onChange }: { cours: CoursDetail; onChange: () => 
   }
 
   return (
-    <section aria-labelledby="publication" className="mt-8">
-      <h2 id="publication" className="mb-2 text-xl font-semibold">
+    <section aria-labelledby="publication" className="card p-5 sm:p-6">
+      <h2 id="publication" className="flex items-center gap-2.5 text-lg">
+        <Icon d={ICON_PATHS.send} size={20} className="text-primary" />
         {t('title')}
       </h2>
-      <p className="mb-3 text-muted">
+      <p className="mb-4 mt-1 text-sm text-muted">
         {cours.statut === 'PUBLIE' && cours.publieLe
           ? t('currentlyPublished', { date: new Date(cours.publieLe).toLocaleString() })
           : t('notPublished')}
       </p>
-      <form onSubmit={publier} className="max-w-xl">
+      <form onSubmit={publier}>
         {erreur && <Alert kind="error">{erreur}</Alert>}
         <fieldset className="mb-4">
-          <legend className="mb-1 font-medium">{t('classes')}</legend>
-          {(classes.data ?? []).map((cl) => (
-            <label key={cl.id} className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={choix.includes(cl.id)}
-                onChange={() =>
-                  setChoix((s) =>
-                    s.includes(cl.id) ? s.filter((x) => x !== cl.id) : [...s, cl.id],
-                  )
-                }
-              />
-              {cl.nom} ({cl.anneeScolaire})
-            </label>
-          ))}
+          <legend className="mb-2 text-sm font-semibold text-text">{t('classes')}</legend>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+            {(classes.data ?? []).map((cl) => (
+              <label key={cl.id} className="choice">
+                <input
+                  type="checkbox"
+                  checked={choix.includes(cl.id)}
+                  onChange={() =>
+                    setChoix((s) =>
+                      s.includes(cl.id) ? s.filter((x) => x !== cl.id) : [...s, cl.id],
+                    )
+                  }
+                />
+                <span className="font-semibold">{cl.nom}</span>
+                <span className="text-sm text-muted">({cl.anneeScolaire})</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
         <Input
           type="datetime-local"
@@ -375,13 +418,13 @@ function Publication({ cours, onChange }: { cours: CoursDetail; onChange: () => 
           value={quand}
           onChange={(e) => setQuand(e.target.value)}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2">
           <Button type="submit" disabled={choix.length === 0}>
             {cours.statut === 'PUBLIE' ? t('republish') : t('publish')}
           </Button>
           {cours.statut === 'PUBLIE' && (
             <Button
-              variant="secondary"
+              variant="ghost"
               onClick={async () => {
                 await api(`/cours/${cours.id}/depublier`, { method: 'POST' });
                 onChange();
@@ -423,14 +466,16 @@ function Partage({ cours, onChange }: { cours: CoursDetail; onChange: () => void
     }
   }
 
+  const liste = enseignants.data ?? [];
   return (
-    <section aria-labelledby="partage" className="mt-8">
-      <h2 id="partage" className="mb-2 text-xl font-semibold">
+    <section aria-labelledby="partage" className="card p-5 sm:p-6">
+      <h2 id="partage" className="mb-4 flex items-center gap-2.5 text-lg">
+        <Icon d={ICON_PATHS.share} size={20} className="text-primary" />
         {t('title')}
       </h2>
-      <form onSubmit={enregistrer} className="max-w-xl">
-        {(enseignants.data ?? []).length === 0 && <p className="text-muted">{t('none')}</p>}
-        {(enseignants.data ?? []).map((e) => (
+      <form onSubmit={enregistrer}>
+        {liste.length === 0 && <p className="mb-4 text-sm text-muted">{t('none')}</p>}
+        {liste.map((e) => (
           <Select
             key={e.id}
             label={`${e.prenom} ${e.nom}`}
@@ -442,7 +487,11 @@ function Partage({ cours, onChange }: { cours: CoursDetail; onChange: () => void
             <option value="EDITION">{t('edit')}</option>
           </Select>
         ))}
-        <Button type="submit">{c('save')}</Button>
+        {liste.length > 0 && (
+          <Button type="submit" variant="secondary" className="w-full">
+            {c('save')}
+          </Button>
+        )}
       </form>
     </section>
   );

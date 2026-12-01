@@ -14,8 +14,7 @@ export interface EditorValue {
   erreur: string | null;
 }
 
-const TEXTAREA =
-  'block min-h-24 w-full rounded border border-border bg-surface px-3 py-2 text-text';
+const TEXTAREA = 'field min-h-24';
 
 function Area({
   label,
@@ -33,7 +32,7 @@ function Area({
   const id = `f-${name}`;
   return (
     <div className="mb-4">
-      <label htmlFor={id} className="mb-1 block font-medium">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-text">
         {label}
       </label>
       <textarea
@@ -115,13 +114,13 @@ export function ExerciceEditor({
             value={f.options}
             onChange={(v) => maj({ options: v, bonnes: [] })}
           />
-          <fieldset className="mb-4">
-            <legend className="mb-1 font-medium">{t('correctOptions')}</legend>
+          <fieldset className="mb-4 flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-semibold text-text">{t('correctOptions')}</legend>
             {opts.map((o, i) => {
               const id = `o${i + 1}`;
               const checked = f.bonnes.includes(id);
               return (
-                <label key={id} className="flex min-h-11 items-center gap-2">
+                <label key={id} className="choice">
                   <input
                     type={type === 'QCM_UNIQUE' ? 'radio' : 'checkbox'}
                     name="bonne"

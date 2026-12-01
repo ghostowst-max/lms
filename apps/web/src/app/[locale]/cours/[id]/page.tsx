@@ -3,9 +3,9 @@
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AppShell, RequireAuth } from '@/components/app-shell';
+import { BackLink } from '@/components/back-link';
 import { CoursEleve } from '@/components/cours-eleve';
 import { CoursManager } from '@/components/cours-manager';
-import { Link } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth-context';
 
 function Content() {
@@ -14,11 +14,7 @@ function Content() {
   const { user } = useAuth();
   return (
     <AppShell>
-      <p className="mb-4">
-        <Link href="/cours" className="underline">
-          {t('backToList')}
-        </Link>
-      </p>
+      <BackLink href="/cours">{t('backToList')}</BackLink>
       {user?.role === 'ELEVE' ? <CoursEleve id={id} /> : <CoursManager id={id} />}
     </AppShell>
   );

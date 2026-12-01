@@ -1,4 +1,12 @@
-import { DOC_VIDE, exercicesIncrustes, NoeudDoc, validerContenu } from '@lms/shared';
+import {
+  devoilerVideo,
+  DOC_VIDE,
+  exercicesIncrustes,
+  idYoutube,
+  NoeudDoc,
+  validerContenu,
+  voilerVideos,
+} from '@lms/shared';
 
 const para = (text: string, marks?: object[]) => ({
   type: 'paragraph',
@@ -84,5 +92,55 @@ describe('validerContenu (liste blanche du contenu riche)', () => {
 
     const enorme = doc(...Array.from({ length: 6000 }, () => ({ type: 'paragraph' })));
     expect(validerContenu(enorme).join(' ')).toMatch(/volumineux/);
+  });
+});
+
+describe('Videos YouTube (bloc video)', () => {
+  it("reconnait l'identifiant dans les formes de lien courantes", () => {
+    for (const l of [
+      'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+      'youtube.com/watch?v=aqz-KE-bpKQ&t=30s',
+      'https://youtu.be/aqz-KE-bpKQ?si=abc',
+      'https://m.youtube.com/shorts/aqz-KE-bpKQ',
+      'https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ',
+      'aqz-KE-bpKQ',
+    ])
+      expect(idYoutube(l)).toBe('aqz-KE-bpKQ');
+    for (const l of [
+      'https://vimeo.com/123',
+      'https://evil.com/watch?v=aqz-KE-bpKQ',
+      'bonjour',
+      '',
+    ])
+      expect(idYoutube(l)).toBeNull();
+  });
+
+  it("n'accepte qu'un identifiant de 11 caracteres, jamais une URL", () => {
+    expect(
+      validerContenu(doc({ type: 'video', attrs: { youtubeId: 'aqz-KE-bpKQ', titre: 'T' } })),
+    ).toEqual([]);
+    expect(
+      validerContenu(doc({ type: 'video', attrs: { youtubeId: 'https://youtu.be/x' } })),
+    ).not.toEqual([]);
+    expect(
+      validerContenu(doc({ type: 'video', attrs: { youtubeId: 'aqz-KE-bpKQ"><x' } })),
+    ).not.toEqual([]);
+  });
+});
+
+describe('Brouillage des identifiants video pour les eleves', () => {
+  it("n'envoie plus l'identifiant en clair et se decode avec la bonne lecon seulement", () => {
+    const d = doc(para('Intro'), {
+      type: 'video',
+      attrs: { youtubeId: 'aqz-KE-bpKQ', titre: 'T' },
+    });
+    const voile = voilerVideos(d as NoeudDoc, 'lecon-1');
+    const json = JSON.stringify(voile);
+    expect(json).not.toContain('aqz-KE-bpKQ');
+    expect(json).not.toContain('youtubeId');
+    const v = (voile.content?.[1]?.attrs?.['v'] ?? '') as string;
+    expect(devoilerVideo(v, 'lecon-1')).toBe('aqz-KE-bpKQ');
+    expect(devoilerVideo(v, 'lecon-2')).toBeNull();
+    expect(devoilerVideo('pas-du-base64!!', 'lecon-1')).toBeNull();
   });
 });

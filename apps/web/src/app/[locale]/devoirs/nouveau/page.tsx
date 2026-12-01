@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppShell, RequireAuth } from '@/components/app-shell';
+import { BackLink } from '@/components/back-link';
 import { Alert, Button, Input, Select, useToast } from '@/components/ui';
 import { useRouter } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
@@ -57,19 +58,16 @@ function Content() {
 
   return (
     <AppShell>
-      <h1 className="text-2xl font-bold">{t('newTitle')}</h1>
-      <form onSubmit={onSubmit} className="mt-4 max-w-3xl" noValidate>
+      <BackLink href="/devoirs">{t('backToList')}</BackLink>
+      <h1 className="mb-6 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">{t('newTitle')}</h1>
+      <form onSubmit={onSubmit} className="card max-w-3xl p-6 sm:p-8" noValidate>
         {erreur && <Alert kind="error">{erreur}</Alert>}
         <Input name="titre" label={t('fields.title')} required maxLength={200} />
         <div className="mb-4">
-          <label htmlFor="consigne" className="mb-1 block font-medium">
+          <label htmlFor="consigne" className="mb-1.5 block text-sm font-semibold text-text">
             {t('fields.instructions')}
           </label>
-          <textarea
-            id="consigne"
-            name="consigne"
-            className="block min-h-20 w-full rounded border border-border bg-surface px-3 py-2"
-          />
+          <textarea id="consigne" name="consigne" className="field min-h-20" />
         </div>
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Select name="classeId" label={c('class')} required>
@@ -90,45 +88,47 @@ function Content() {
           <Input name="fermeLe" type="datetime-local" label={t('fields.closes')} required />
         </div>
 
-        <fieldset className="mb-4">
-          <legend className="mb-2 font-medium">{t('pickExercises')}</legend>
+        <fieldset className="mb-6">
+          <legend className="mb-2 text-sm font-semibold text-text">{t('pickExercises')}</legend>
           {(exercices.data?.items ?? []).length === 0 && (
-            <p className="text-muted">{t('noPublished')}</p>
+            <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t('noPublished')}</p>
           )}
-          {(exercices.data?.items ?? []).map((ex) => {
-            const coche = ex.id in choix;
-            return (
-              <div key={ex.id} className="flex min-h-11 flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={coche}
-                    onChange={() =>
-                      setChoix((s) => {
-                        const n = { ...s };
-                        if (coche) delete n[ex.id];
-                        else n[ex.id] = '1';
-                        return n;
-                      })
-                    }
-                  />
-                  {ex.titre}
-                </label>
-                {coche && (
-                  <label className="flex items-center gap-2">
-                    <span className="text-sm text-muted">{t('fields.points')}</span>
+          <div className="flex flex-col gap-2">
+            {(exercices.data?.items ?? []).map((ex) => {
+              const coche = ex.id in choix;
+              return (
+                <div key={ex.id} className="choice cursor-default flex-wrap py-1.5 pe-2">
+                  <label className="flex min-h-10 flex-1 cursor-pointer items-center gap-3">
                     <input
-                      inputMode="decimal"
-                      className="min-h-11 w-20 rounded border border-border bg-surface px-2"
-                      value={choix[ex.id]}
-                      aria-label={t('pointsFor', { title: ex.titre })}
-                      onChange={(e) => setChoix((s) => ({ ...s, [ex.id]: e.target.value }))}
+                      type="checkbox"
+                      checked={coche}
+                      onChange={() =>
+                        setChoix((s) => {
+                          const n = { ...s };
+                          if (coche) delete n[ex.id];
+                          else n[ex.id] = '1';
+                          return n;
+                        })
+                      }
                     />
+                    <span className="font-medium">{ex.titre}</span>
                   </label>
-                )}
-              </div>
-            );
-          })}
+                  {coche && (
+                    <label className="flex items-center gap-2">
+                      <span className="text-sm text-muted">{t('fields.points')}</span>
+                      <input
+                        inputMode="decimal"
+                        className="field min-h-10 w-20 py-1.5"
+                        value={choix[ex.id]}
+                        aria-label={t('pointsFor', { title: ex.titre })}
+                        onChange={(e) => setChoix((s) => ({ ...s, [ex.id]: e.target.value }))}
+                      />
+                    </label>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </fieldset>
         <Button type="submit">{c('create')}</Button>
       </form>

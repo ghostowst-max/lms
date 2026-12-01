@@ -9,8 +9,12 @@ import { LoggingInterceptor } from './common/logging.interceptor';
 import { RolesGuard } from './common/roles.guard';
 import { CoursController } from './cours/cours.controller';
 import { CoursService } from './cours/cours.service';
+import { JeuxController } from './cours/jeux.controller';
+import { JeuxService } from './cours/jeux.service';
 import { LeconsService } from './cours/lecons.service';
 import { DevoirsService } from './exercices/devoirs.service';
+import { EcoleController } from './ecole/ecole.controller';
+import { EcoleService } from './ecole/ecole.service';
 import { ExercicesController } from './exercices/exercices.controller';
 import { ExercicesService } from './exercices/exercices.service';
 import { TracesService } from './exercices/traces.service';
@@ -20,6 +24,10 @@ import { MailModule } from './mail/mail.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RgpdController } from './rgpd/rgpd.controller';
 import { RgpdService } from './rgpd/rgpd.service';
+import { SuperAdminController } from './super-admin/super-admin.controller';
+import { SuperAdminService } from './super-admin/super-admin.service';
+import { StatistiquesController } from './statistiques/statistiques.controller';
+import { StatistiquesService } from './statistiques/statistiques.service';
 import { StructureController } from './structure/structure.controller';
 import { StructureService } from './structure/structure.service';
 
@@ -40,16 +48,24 @@ import { StructureService } from './structure/structure.service';
     RgpdController,
     ExercicesController,
     CoursController,
+    JeuxController,
+    SuperAdminController,
+    EcoleController,
+    StatistiquesController,
   ],
   providers: [
     StructureService,
+    SuperAdminService,
+    EcoleService,
     ImportsService,
     RgpdService,
     CoursService,
     LeconsService,
+    JeuxService,
     ExercicesService,
     DevoirsService,
     TracesService,
+    StatistiquesService,
     // Ordre : limitation de debit -> authentification -> roles.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },

@@ -1,6 +1,6 @@
 import { CSRF_HEADER } from '@lms/shared';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 /** Le jeton d'acces reste en memoire (jamais dans localStorage) : il disparait au rechargement
  *  et est reobtenu via le cookie de rafraichissement HttpOnly. */
@@ -78,6 +78,49 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/**
+ * Envoi d'un fichier (multipart) avec suivi de progression (0 a 1). XMLHttpRequest plutot que
+ * fetch : fetch ne donne pas la progression de l'envoi. Meme authentification que `api`.
+ */
+export function apiEnvoi<T>(
+  path: string,
+  form: FormData,
+  onProgress?: (part: number) => void,
+): Promise<T> {
+  const essai = () =>
+    new Promise<{ status: number; body: unknown }>((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open('POST', `${API_URL}${path}`);
+      x.withCredentials = true;
+      if (accessToken) x.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+      const csrf = csrfCookie();
+      if (csrf) x.setRequestHeader(CSRF_HEADER, csrf);
+      x.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress?.(e.loaded / e.total);
+      };
+      x.onload = () => {
+        let body: unknown = {};
+        try {
+          body = JSON.parse(x.responseText);
+        } catch {
+          body = {};
+        }
+        resolve({ status: x.status, body });
+      };
+      x.onerror = () => reject(new ApiError(0));
+      x.send(form);
+    });
+  return (async () => {
+    let r = await essai();
+    if (r.status === 401 && (await refreshSession())) r = await essai();
+    if (r.status < 200 || r.status >= 300) {
+      const d = r.body as { code?: string };
+      throw new ApiError(r.status, d.code, d);
+    }
+    return r.body as T;
+  })();
 }
 
 /** Telecharge une ressource texte (ex. export CSV) avec la meme authentification. */

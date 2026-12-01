@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les Cartes du Hibou Magicien</title>
+<style>
+/* =====================================================================
+   Les Cartes du Hibou Magicien
+   Jeu vidéo éducatif de mémoire : on retourne deux cartes qui VONT
+   ENSEMBLE (nombre et quantité, majuscule et minuscule, image et mot,
+   calcul et résultat, doubles et moitiés).
+   Un seul fichier (HTML + CSS + JavaScript), tout est dessiné par le code.
+   ===================================================================== */
+:root {
+  --encre: #1b1f4b;
+  --orange: #f47b20; --orange-fonce: #c25a0c;
+  --jaune: #ffd54a;
+  --violet: #7b4fd6;
+  --police: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--police);
+  color: var(--encre);
+  background: #05061a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+button { font-family: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--jaune); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Le jeu garde un format 16/9 et remplit l'écran au maximum. */
+#jeu {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  background: #0b1040;
+}
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+
+/* ---------- Bandeau du haut ---------- */
+#bandeau {
+  position: absolute; left: 0; right: 0; top: 0;
+  display: flex; align-items: center; gap: .8cqw;
+  padding: .8cqw 1cqw;
+  font-size: 1.8cqw;
+  font-weight: bold;
+  pointer-events: none;
+  z-index: 2;
+}
+#bandeau > * { pointer-events: auto; flex: none; }
+.pastille {
+  background: rgba(255, 255, 255, .93);
+  border-radius: 99px;
+  padding: .5cqw 1.1cqw;
+  white-space: nowrap;
+  box-shadow: 0 .4cqw 0 rgba(0, 0, 0, .35);
+}
+.pastille.niveau { background: var(--violet); color: #fff; }
+.vide { filter: grayscale(1); opacity: .3; }
+.rond {
+  width: 5cqw; height: 5cqw; min-width: 34px; min-height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .93);
+  font-size: 2.3cqw;
+  box-shadow: 0 .4cqw 0 rgba(0, 0, 0, .35);
+}
+.rond:active { transform: translateY(2px); }
+
+/* ---------- La consigne (cliquable : elle est lue à voix haute) ---------- */
+#bandeau > #consigne {
+  flex: 1 1 0; min-width: 0;
+  height: 5.4cqw;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .96);
+  border-radius: 1.6cqw;
+  padding: 0 1cqw;
+  font-size: 1.6cqw;
+  font-weight: bold;
+  line-height: 1.15;
+  text-align: center;
+  box-shadow: 0 .4cqw 0 rgba(0, 0, 0, .35);
+}
+#consigne.nouveau { animation: pop .45s ease; }
+@keyframes pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.06); } }
+
+/* ---------- Panneaux ---------- */
+.voile {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(5, 6, 26, .5);
+}
+.panneau {
+  background: rgba(255, 255, 255, .96);
+  border-radius: 3cqw;
+  padding: 2cqw 3.2cqw;
+  text-align: center;
+  max-width: 88%;
+  box-shadow: 0 1cqw 0 rgba(0, 0, 0, .4);
+  animation: arrive .45s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+@keyframes arrive { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.panneau h1 { margin: 0; font-size: 4.6cqw; line-height: 1.1; }
+.panneau h1 span { color: var(--violet); }
+.panneau p { margin: 1cqw 0; font-size: 2.2cqw; }
+.panneau .aide { font-size: 1.8cqw; color: #4a4f85; }
+.bouton {
+  margin-top: .8cqw;
+  padding: 1.1cqw 4cqw;
+  min-height: 48px;
+  border-radius: 99px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 3cqw;
+  font-weight: bold;
+  box-shadow: 0 .8cqw 0 var(--orange-fonce);
+}
+.bouton:active { transform: translateY(.5cqw); box-shadow: 0 .3cqw 0 var(--orange-fonce); }
+.niveaux { display: flex; gap: 1cqw; justify-content: center; margin: 1cqw 0; }
+.niveaux button {
+  padding: .7cqw 1.1cqw;
+  min-height: 44px;
+  border-radius: 1.6cqw;
+  background: #e4dcff;
+  font-size: 1.6cqw;
+  font-weight: bold;
+  border: .4cqw solid transparent;
+}
+.niveaux button b { display: block; font-size: 2.6cqw; }
+.niveaux button[aria-pressed="true"] { background: var(--jaune); border-color: var(--encre); }
+.grand { font-size: 5.6cqw; line-height: 1; margin: .4cqw 0; }
+.panneau p.etoiles-fin { font-size: 4.2cqw; line-height: 1.1; margin: .8cqw 0; letter-spacing: .2cqw; }
+.etoiles-fin i { font-style: normal; display: inline-block; width: 1.6cqw; }
+
+#tourne {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: var(--jaune);
+  padding: 10px;
+  text-align: center;
+  font-weight: bold;
+}
+@media (orientation: portrait) and (max-width: 700px) { #tourne { display: block; } }
+</style>
+</head>
+<body>
+
+<div id="jeu">
+  <canvas id="toile" aria-label="Zone de jeu : un hibou magicien dans une clairière et des cartes à retourner"></canvas>
+
+  <div id="bandeau" hidden>
+    <span class="pastille niveau">Niveau <span id="aff-niveau">1</span></span>
+    <span class="pastille" aria-label="Nombre de coups">Coups : <span id="aff-coups">0</span></span>
+    <span class="pastille" aria-label="Paires trouvées">Paires : <span id="aff-paires">0/6</span></span>
+    <button id="consigne" type="button" aria-live="polite" title="Clique pour écouter la consigne"></button>
+    <button class="rond" id="btn-son" type="button" aria-label="Couper le son">🔊</button>
+    <button class="rond" id="btn-plein" type="button" aria-label="Plein écran">⛶</button>
+    <button class="rond" id="btn-accueil" type="button" aria-label="Retour à l'accueil">🏠</button>
+  </div>
+
+  <!-- Accueil -->
+  <div id="ecran-accueil" class="voile">
+    <div class="panneau">
+      <h1>Les Cartes du <span>Hibou Magicien</span></h1>
+      <p>Retourne deux cartes qui <b>vont ensemble</b> : une bleue et une orange !</p>
+      <div class="niveaux" id="choix-niveau" role="group" aria-label="Niveau de départ"></div>
+      <button class="bouton" id="btn-jouer" type="button">▶ Jouer</button>
+      <p class="aide">🖱️ Touche une carte pour la retourner, puis une deuxième.<br>⌨️ Clavier : ← ↑ ↓ → pour choisir une carte, Espace ou Entrée pour la retourner.</p>
+    </div>
+  </div>
+
+  <!-- Victoire -->
+  <div id="ecran-gagne" class="voile" hidden>
+    <div class="panneau">
+      <div class="grand">🦉🏆</div>
+      <h1>Bravo, <span>quelle mémoire !</span></h1>
+      <p class="etoiles-fin" id="fin-etoiles" aria-hidden="true"></p>
+      <p>Toutes les paires trouvées en <b id="fin-coups">0</b> coups · <b id="fin-nb-etoiles">0</b> étoiles sur <b id="fin-max-etoiles">15</b></p>
+      <p id="fin-message"></p>
+      <button class="bouton" id="btn-rejouer" type="button">🔁 Rejouer</button>
+    </div>
+  </div>
+</div>
+
+<div id="tourne">📱 Tourne ton téléphone pour mieux jouer !</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   SOMMAIRE
+     1. Réglages et niveaux
+     2. État du jeu
+     3. Création des cartes (les paires de chaque niveau)
+     4. Déroulement : distribution, retournement, paire trouvée ou non
+     5. Mise à jour du monde (à chaque image)
+     6. Dessin (clairière, cartes, hibou, effets)
+     7. Sons et voix
+     8. Commandes et écrans
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. RÉGLAGES ET NIVEAUX
+   --------------------------------------------------------------------- */
+const L = 960, H = 540;                              // taille « logique » de la scène
+const ZONE = { x: 218, y: 80, l: 730, h: 452 };      // rectangle occupé par les cartes
+const ECART = 10;                                    // espace entre deux cartes
+const HIBOU_X = 104, HIBOU_Y = 385;                  // centre du corps du hibou
+const DELAI_RECACHER = 1.2;                          // temps pour regarder deux cartes qui ne vont pas ensemble (s)
+const DUREE_RETOURNEMENT = 0.28;                     // durée de l'animation d'une carte (s)
+const DUREE_BILAN = 2.8;                             // affichage des étoiles en fin de niveau (s)
+const POLICE = '"Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", sans-serif';
+const POLICE_IMAGES = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+
+/** Couleurs des deux familles de cartes : on associe toujours une carte de chaque famille. */
+const FAMILLES = {
+  question: { bord: '#2f7df6', fond: '#eef5ff' },    // bleu
+  reponse:  { bord: '#f47b20', fond: '#fff4e6' },    // orange
+};
+
+/** Les niveaux : type de paires, nombre de paires et taille de la grille. */
+const NIVEAUX = [
+  null,
+  { type: 'quantite', court: 'Nombres', titre: 'Le nombre et la quantité',   consigne: 'Trouve le nombre et la quantité qui vont ensemble',     paires: 6, colonnes: 4, lignes: 3 },
+  { type: 'lettre',   court: 'Lettres', titre: 'Majuscule et minuscule',     consigne: 'Trouve la majuscule et la minuscule qui vont ensemble', paires: 6, colonnes: 4, lignes: 3 },
+  { type: 'mot',      court: 'Mots',    titre: 'L\'image et le mot',         consigne: 'Trouve l\'image et le mot qui vont ensemble',           paires: 6, colonnes: 4, lignes: 3 },
+  { type: 'calcul',   court: 'Calculs', titre: 'Le calcul et son résultat',  consigne: 'Trouve le calcul et son résultat',                      paires: 8, colonnes: 4, lignes: 4 },
+  { type: 'double',   court: 'Doubles', titre: 'Les doubles et les moitiés', consigne: 'Trouve le double ou la moitié, et son résultat',        paires: 8, colonnes: 4, lignes: 4 },
+];
+const NB_NIVEAUX = NIVEAUX.length - 1;
+
+/** Lettres dont la majuscule et la minuscule sont bien différentes. */
+const LETTRES = ['A', 'B', 'D', 'E', 'F', 'G', 'H', 'L', 'M', 'N', 'Q', 'R', 'T'];
+
+/** Images sans ambiguïté et leur mot. */
+const MOTS = [
+  ['🐱', 'CHAT'], ['🐶', 'CHIEN'], ['🌙', 'LUNE'], ['🍎', 'POMME'], ['🏠', 'MAISON'], ['🚲', 'VÉLO'],
+  ['🐰', 'LAPIN'], ['🌸', 'FLEUR'], ['🐟', 'POISSON'], ['🎈', 'BALLON'], ['🤖', 'ROBOT'], ['🐄', 'VACHE'],
+  ['🍓', 'FRAISE'], ['🐢', 'TORTUE'], ['🦁', 'LION'], ['🚀', 'FUSÉE'], ['🍌', 'BANANE'], ['🐘', 'ÉLÉPHANT'],
+];
+
+/** Place des points sur une carte « quantité », comme sur un dé. */
+const POINTS_DE = {
+  1: [[0, 0]],
+  2: [[-1, -1], [1, 1]],
+  3: [[-1, -1], [0, 0], [1, 1]],
+  4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+  5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
+  6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]],
+};
+
+const alea = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const hasard = (min, max) => min + Math.random() * (max - min);
+const borner = (v, min, max) => Math.max(min, Math.min(max, v));
+const choisir = (t) => t[alea(0, t.length - 1)];
+function melanger(tableau) {
+  const copie = tableau.slice();
+  for (let i = copie.length - 1; i > 0; i--) { const j = alea(0, i); [copie[i], copie[j]] = [copie[j], copie[i]]; }
+  return copie;
+}
+
+/* ---------------------------------------------------------------------
+   2. ÉTAT DU JEU
+   --------------------------------------------------------------------- */
+const jeu = {
+  etat: 'accueil',        // 'accueil' | 'niveau' (annonce) | 'jeu' | 'gagne'
+  phase: 'choix',         // dans un niveau : 'choix' | 'verif' (deux cartes à recacher) | 'fini' (bilan du niveau)
+  niveau: 1,
+  niveauDepart: 1,
+  cartes: [],             // les cartes posées, ligne par ligne
+  colonnes: 4, lignes: 3,
+  premiere: null,         // première carte retournée du coup en cours
+  seconde: null,          // deuxième carte (pendant la vérification)
+  coups: 0,               // coups du niveau (un coup = deux cartes retournées)
+  coupsTotal: 0,
+  paires: 0,              // paires trouvées dans le niveau
+  nbPaires: 6,
+  etoilesNiveau: 0,       // étoiles gagnées au niveau qui vient de finir
+  etoiles: [],            // étoiles de chaque niveau joué
+  curseur: { col: 0, lig: 0, visible: false },    // curseur du clavier
+  attente: 0, apres: null,
+  temps: 0,
+};
+
+/** Le hibou magicien. */
+const hibou = { humeur: 'normal', humeurT: 0, regardX: 0, regardY: 0 };   // humeur : 'normal' | 'bravo' | 'non'
+
+const particules = [];
+const textes = [];
+
+/* ---------------------------------------------------------------------
+   3. CRÉATION DES CARTES
+   Chaque paire est faite d'une carte « question » (bleue) et d'une carte
+   « réponse » (orange). Les réponses d'un niveau sont toutes différentes :
+   une carte n'a donc qu'UNE seule partenaire possible.
+   --------------------------------------------------------------------- */
+function nouvelleCarte(famille, paire, genre, texte, valeur) {
+  return { famille, paire, genre, texte, valeur, etat: 'cachee', face: 0, eclat: 0, secousse: 0, age: 0 };
+}
+
+/** Les paires d'un niveau : tableau de [carte question, carte réponse]. */
+function fabriquerPaires(type, nombre) {
+  switch (type) {
+    case 'quantite':                                    // le chiffre et autant de points
+      return melanger([1, 2, 3, 4, 5, 6]).slice(0, nombre).map((n) => [
+        nouvelleCarte('question', n, 'chiffre', String(n), n),
+        nouvelleCarte('reponse', n, 'points', '', n),
+      ]);
+    case 'lettre':                                      // la majuscule et sa minuscule
+      return melanger(LETTRES).slice(0, nombre).map((lettre, i) => [
+        nouvelleCarte('question', i, 'majuscule', lettre, lettre),
+        nouvelleCarte('reponse', i, 'minuscule', lettre.toLowerCase(), lettre),
+      ]);
+    case 'mot':                                         // l'image et son mot
+      return melanger(MOTS).slice(0, nombre).map(([image, mot], i) => [
+        nouvelleCarte('question', i, 'image', image, mot),
+        nouvelleCarte('reponse', i, 'mot', mot, mot),
+      ]);
+    case 'calcul': {                                    // une addition et son résultat (sommes toutes différentes)
+      const sommes = melanger([2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, nombre);
+      return sommes.map((somme, i) => {
+        const a = alea(1, somme - 1), b = somme - a;
+        return [
+          nouvelleCarte('question', i, 'calcul', `${a} + ${b}`, somme),
+          nouvelleCarte('reponse', i, 'nombre', String(somme), somme),
+        ];
+      });
+    }
+    default: {                                          // doubles et moitiés (résultats tous différents)
+      const nbDoubles = Math.ceil(nombre / 2);
+      const doubles = melanger([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, nbDoubles)
+        .map((n) => ({ genre: 'double', texte: `double de ${n}`, resultat: n * 2 }));
+      const pris = doubles.map((d) => d.resultat);
+      const moities = melanger([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((r) => !pris.includes(r))).slice(0, nombre - nbDoubles)
+        .map((r) => ({ genre: 'moitie', texte: `moitié de ${r * 2}`, resultat: r }));
+      return [...doubles, ...moities].map((q, i) => [
+        nouvelleCarte('question', i, q.genre, q.texte, q.resultat),
+        nouvelleCarte('reponse', i, 'nombre', String(q.resultat), q.resultat),
+      ]);
+    }
+  }
+}
+
+/** Toutes les cartes d'un niveau, bien mélangées. */
+function creerCartes(niveau) {
+  const reglage = NIVEAUX[niveau];
+  return melanger(fabriquerPaires(reglage.type, reglage.paires).flat());
+}
+
+/** Deux cartes vont ensemble si elles forment une paire : une de chaque famille. */
+function vontEnsemble(a, b) {
+  return a !== b && a.famille !== b.famille && a.paire === b.paire;
+}
+
+/** Étoiles d'un niveau selon le nombre de coups. */
+function etoilesPour(coups, paires) {
+  if (coups <= paires + 3) return 3;
+  if (coups <= paires * 2) return 2;
+  return 1;
+}
+
+/* ---------------------------------------------------------------------
+   4. DÉROULEMENT DU JEU
+   --------------------------------------------------------------------- */
+const $ = (s) => document.querySelector(s);
+
+function demarrer(niveau) {
+  jeu.niveau = niveau;
+  jeu.coupsTotal = 0;
+  jeu.etoiles = [];
+  montrerEcran(null);
+  annoncerNiveau();
+}
+
+function attendre(secondes, action) { jeu.attente = secondes; jeu.apres = action; }
+
+/** Affiche « Niveau 2 ! » deux secondes, puis distribue les cartes. */
+function annoncerNiveau() {
+  jeu.etat = 'niveau';
+  jeu.cartes = [];
+  jeu.premiere = jeu.seconde = null;
+  jeu.coups = 0;
+  jeu.paires = 0;
+  jeu.nbPaires = NIVEAUX[jeu.niveau].paires;
+  $('#consigne').hidden = true;
+  majBandeau();
+  sonNiveau();
+  attendre(2, distribuer);
+}
+
+/** Pose les cartes du niveau, face cachée. */
+function distribuer() {
+  const reglage = NIVEAUX[jeu.niveau];
+  jeu.etat = 'jeu';
+  jeu.phase = 'choix';
+  jeu.colonnes = reglage.colonnes;
+  jeu.lignes = reglage.lignes;
+  jeu.cartes = creerCartes(jeu.niveau);
+  jeu.cartes.forEach((carte, i) => { carte.age = -i * 0.03; });     // elles arrivent l'une après l'autre
+  jeu.premiere = jeu.seconde = null;
+  jeu.curseur.col = jeu.curseur.lig = 0;
+  hibou.humeur = 'normal';
+  afficherConsigne();
+  majBandeau();
+}
+
+/** Rectangle de la carte numéro i dans la scène. */
+function caseDe(i) {
+  const col = i % jeu.colonnes, lig = Math.floor(i / jeu.colonnes);
+  const l = (ZONE.l - ECART * (jeu.colonnes - 1)) / jeu.colonnes;
+  const h = (ZONE.h - ECART * (jeu.lignes - 1)) / jeu.lignes;
+  return { x: ZONE.x + col * (l + ECART), y: ZONE.y + lig * (h + ECART), l, h };
+}
+
+/** Numéro de la carte qui se trouve au point (x, y), ou -1. */
+function carteEn(x, y) {
+  for (let i = 0; i < jeu.cartes.length; i++) {
+    const c = caseDe(i);
+    if (x >= c.x && x <= c.x + c.l && y >= c.y && y <= c.y + c.h) return i;
+  }
+  return -1;
+}
+
+/** Retourne la carte numéro i (si c'est permis). */
+function retourner(i) {
+  if (jeu.etat !== 'jeu' || jeu.phase !== 'choix') return;      // pendant une vérification, on attend
+  const carte = jeu.cartes[i];
+  if (!carte || carte.etat !== 'cachee') return;                // déjà visible ou déjà trouvée
+  carte.etat = 'visible';
+  const c = caseDe(i);
+  hibou.regardX = c.x + c.l / 2; hibou.regardY = c.y + c.h / 2;
+  sonCarte();
+  if (!jeu.premiere) { jeu.premiere = carte; return; }
+
+  // deuxième carte : c'est un coup
+  jeu.seconde = carte;
+  jeu.coups++;
+  jeu.coupsTotal++;
+  if (vontEnsemble(jeu.premiere, jeu.seconde)) paireTrouvee();
+  else paireRatee();
+  majBandeau();
+}
+
+/** Les deux cartes vont ensemble : elles restent visibles et brillent. */
+function paireTrouvee() {
+  for (const carte of [jeu.premiere, jeu.seconde]) {
+    carte.etat = 'trouvee';
+    carte.eclat = 1;
+    const c = caseDe(jeu.cartes.indexOf(carte));
+    etincelles(c.x + c.l / 2, c.y + c.h / 2, 22, 260);
+  }
+  jeu.premiere = jeu.seconde = null;
+  jeu.paires++;
+  hibou.humeur = 'bravo'; hibou.humeurT = 1.5;
+  textes.push({ x: 112, y: 232, texte: choisir(['Bravo !', 'Super !', 'Bien joué !', 'Oui !']), vie: 1.3, couleur: '#ffe27a' });
+  sonPaire();
+  if (jeu.paires >= jeu.nbPaires) niveauFini();
+}
+
+/** Les deux cartes ne vont pas ensemble : on les regarde un instant, puis elles se recachent. */
+function paireRatee() {
+  jeu.phase = 'verif';
+  jeu.premiere.secousse = jeu.seconde.secousse = 0.5;
+  hibou.humeur = 'non'; hibou.humeurT = 1.1;
+  textes.push({ x: 112, y: 232, texte: choisir(['Presque !', 'Essaie encore !', 'Regarde bien !']), vie: 1.3, couleur: '#cfe3ff' });
+  sonRate();
+  attendre(DELAI_RECACHER, () => {
+    jeu.premiere.etat = jeu.seconde.etat = 'cachee';
+    jeu.premiere = jeu.seconde = null;
+    jeu.phase = 'choix';
+  });
+}
+
+/** Toutes les paires sont trouvées : étoiles, puis niveau suivant. */
+function niveauFini() {
+  jeu.phase = 'fini';
+  jeu.etoilesNiveau = etoilesPour(jeu.coups, jeu.nbPaires);
+  jeu.etoiles.push(jeu.etoilesNiveau);
+  hibou.humeur = 'bravo'; hibou.humeurT = DUREE_BILAN;
+  sonNiveau();
+  attendre(DUREE_BILAN, () => {
+    if (jeu.niveau >= NB_NIVEAUX) return victoire();
+    jeu.niveau++;
+    annoncerNiveau();
+  });
+}
+
+function victoire() {
+  jeu.etat = 'gagne';
+  jeu.cartes = [];
+  $('#consigne').hidden = true;
+  const total = jeu.etoiles.reduce((somme, n) => somme + n, 0), maximum = jeu.etoiles.length * 3;
+  $('#fin-etoiles').innerHTML = jeu.etoiles.map((n) =>
+    [0, 1, 2].map((i) => `<span class="${i < n ? '' : 'vide'}">⭐</span>`).join('')).join('<i></i>');
+  $('#fin-coups').textContent = jeu.coupsTotal;
+  $('#fin-nb-etoiles').textContent = total;
+  $('#fin-max-etoiles').textContent = maximum;
+  $('#fin-message').textContent = total === maximum
+    ? 'Toutes les étoiles : le hibou n\'a jamais vu une aussi bonne mémoire !'
+    : 'Le hibou est fier de toi : rejoue pour gagner encore plus d\'étoiles !';
+  sonNiveau();
+  majBandeau();
+  montrerEcran('#ecran-gagne');
+}
+
+function etincelles(x, y, nombre, force) {
+  for (let i = 0; i < nombre; i++) {
+    const angle = Math.random() * Math.PI * 2, vitesse = hasard(40, force);
+    particules.push({
+      x, y, vx: Math.cos(angle) * vitesse, vy: Math.sin(angle) * vitesse,
+      vie: hasard(0.5, 1.1), taille: hasard(3, 8),
+      couleur: choisir(['#ffe27a', '#ffffff', '#ffb3e6', '#9be7ff']), etoile: i % 2 === 0,
+    });
+  }
+}
+
+/* ---------------------------------------------------------------------
+   5. MISE À JOUR DU MONDE (dt en secondes)
+   --------------------------------------------------------------------- */
+function avancer(dt) {
+  jeu.temps += dt;
+
+  if (jeu.apres && (jeu.attente -= dt) <= 0) {
+    const action = jeu.apres;
+    jeu.apres = null;
+    action();
+  }
+
+  // ----- Cartes : retournement, éclat, petite secousse -----
+  for (const carte of jeu.cartes) {
+    carte.age += dt;
+    const cible = carte.etat === 'cachee' ? 0 : 1;
+    const pas = dt / DUREE_RETOURNEMENT;
+    carte.face = cible > carte.face ? Math.min(cible, carte.face + pas) : Math.max(cible, carte.face - pas);
+    if (carte.eclat > 0) carte.eclat = Math.max(0, carte.eclat - dt);
+    if (carte.secousse > 0) carte.secousse = Math.max(0, carte.secousse - dt);
+  }
+
+  // ----- Hibou -----
+  if (hibou.humeurT > 0 && (hibou.humeurT -= dt) <= 0) hibou.humeur = 'normal';
+  if (hibou.humeur === 'bravo' && Math.random() < dt * 45) {          // la baguette fait des étincelles
+    const pointe = pointeBaguette(jeu.temps);
+    particules.push({
+      x: pointe.x, y: pointe.y, vx: hasard(-70, 110), vy: hasard(-120, 40),
+      vie: hasard(0.4, 0.9), taille: hasard(3, 7), couleur: choisir(['#ffe27a', '#ffffff', '#ffb3e6']), etoile: true,
+    });
+  }
+
+  // ----- Effets -----
+  for (let i = particules.length - 1; i >= 0; i--) {
+    const p = particules[i];
+    p.vie -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt;
+    if (p.vie <= 0) particules.splice(i, 1);
+  }
+  for (let i = textes.length - 1; i >= 0; i--) {
+    textes[i].vie -= dt; textes[i].y -= 26 * dt;
+    if (textes[i].vie <= 0) textes.splice(i, 1);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   6. DESSIN
+   --------------------------------------------------------------------- */
+const toile = $('#toile');
+const ctx = toile.getContext('2d');
+let echelle = 1;
+
+function ajusterToile() {
+  const cadre = toile.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  toile.width = Math.max(320, Math.round(cadre.width * ratio));
+  toile.height = Math.round(toile.width * H / L);
+  echelle = toile.width / L;
+}
+
+function ellipse(x, y, rx, ry, couleur, rotation = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+  ctx.fillStyle = couleur;
+  ctx.fill();
+}
+
+function rectangleArrondi(x, y, l, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + l, y, x + l, y + h, r);
+  ctx.arcTo(x + l, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + l, y, r);
+  ctx.closePath();
+}
+
+function etoile(x, y, rayon, couleur, rotation = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rotation); ctx.fillStyle = couleur; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? rayon * 0.45 : rayon; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+/** Écrit un texte centré, en réduisant la taille s'il est trop large. */
+function ecrire(texte, x, y, taille, largeurMax, couleur, police = POLICE) {
+  ctx.font = `bold ${taille}px ${police}`;
+  const largeur = ctx.measureText(texte).width;
+  if (largeur > largeurMax) ctx.font = `bold ${Math.floor(taille * largeurMax / largeur)}px ${police}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = couleur;
+  ctx.fillText(texte, x, y);
+}
+
+/* ----- La clairière, la nuit ----- */
+const etoilesCiel = Array.from({ length: 80 }, (_, i) => ({
+  x: (i * 197.3 + 40) % L, y: 8 + (i * 83.7 + (i % 7) * 29) % 330, taille: 0.8 + (i % 3) * 0.6, phase: i * 1.7,
+}));
+const lucioles = Array.from({ length: 18 }, (_, i) => ({
+  x: i < 9 ? 20 + (i * 53) % 190 : 30 + (i * 211) % 900, y: 250 + (i * 97) % 270,
+  ax: 20 + (i * 13) % 30, ay: 12 + (i * 7) % 22, vitesse: 0.4 + (i % 5) * 0.13, phase: i * 2.3,
+}));
+
+function dessinerClairiere(t) {
+  const ciel = ctx.createLinearGradient(0, 0, 0, H);
+  ciel.addColorStop(0, '#0a0e3a');
+  ciel.addColorStop(0.6, '#1c2a6e');
+  ciel.addColorStop(1, '#2a4a7c');
+  ctx.fillStyle = ciel;
+  ctx.fillRect(0, 0, L, H);
+
+  // étoiles qui scintillent
+  for (const e of etoilesCiel) {
+    ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.6 + e.phase));
+    ellipse(e.x, e.y, e.taille, e.taille, '#fff');
+  }
+  ctx.globalAlpha = 1;
+  etoile(180, 150, 5 + Math.sin(t * 3) * 1.5, '#fff6c9', t * 0.5);
+  etoile(24, 215, 4 + Math.sin(t * 2.3 + 1) * 1.5, '#fff6c9', -t * 0.4);
+
+  // la lune et son halo
+  const halo = ctx.createRadialGradient(58, 132, 10, 58, 132, 95);
+  halo.addColorStop(0, 'rgba(255,244,190,.45)'); halo.addColorStop(1, 'rgba(255,244,190,0)');
+  ctx.fillStyle = halo; ctx.fillRect(0, 30, 160, 200);
+  ellipse(58, 132, 33, 33, '#fff3bf');
+  ellipse(48, 122, 7, 7, '#eadf9f'); ellipse(68, 142, 5, 5, '#eadf9f'); ellipse(64, 118, 3.5, 3.5, '#eadf9f');
+
+  // sapins au loin et collines
+  ctx.fillStyle = '#12254a';
+  for (let i = 0; i < 12; i++) {
+    const x = 20 + i * 84 + (i % 3) * 14, haut = 300 + (i % 4) * 22;
+    ctx.beginPath(); ctx.moveTo(x - 46, 480); ctx.lineTo(x, haut); ctx.lineTo(x + 46, 480); ctx.fill();
+  }
+  ctx.fillStyle = '#143a35';
+  ctx.beginPath(); ctx.moveTo(0, 470);
+  ctx.quadraticCurveTo(240, 425, 480, 462); ctx.quadraticCurveTo(740, 500, L, 450);
+  ctx.lineTo(L, H); ctx.lineTo(0, H); ctx.fill();
+  ctx.fillStyle = '#0f2c2a';
+  ctx.beginPath(); ctx.moveTo(0, 510); ctx.quadraticCurveTo(300, 480, L, 516); ctx.lineTo(L, H); ctx.lineTo(0, H); ctx.fill();
+  // touffes d'herbe
+  ctx.strokeStyle = '#2f7a55'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const x = 14 + i * 24 + (i % 2) * 6, y = 520 + (i % 3) * 5, vent = Math.sin(t * 1.5 + i) * 3;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4 + vent, y - 14); ctx.moveTo(x, y); ctx.lineTo(x + 5 + vent, y - 11); ctx.stroke();
+  }
+}
+
+/** Les lucioles volent doucement et clignotent. */
+function dessinerLucioles(t) {
+  for (const l of lucioles) {
+    const x = l.x + Math.sin(t * l.vitesse + l.phase) * l.ax, y = l.y + Math.sin(t * l.vitesse * 1.7 + l.phase * 2) * l.ay;
+    const eclat = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + l.phase));
+    ctx.globalAlpha = eclat * 0.35; ellipse(x, y, 9, 9, '#e8ff8a');
+    ctx.globalAlpha = eclat; ellipse(x, y, 2.6, 2.6, '#f6ffc4');
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ----- Les cartes ----- */
+function dessinerDos(l, h) {
+  const fond = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+  fond.addColorStop(0, '#6a4bd0'); fond.addColorStop(1, '#3d2890');
+  rectangleArrondi(-l / 2, -h / 2, l, h, 14); ctx.fillStyle = fond; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = '#ffd54a'; ctx.stroke();
+  rectangleArrondi(-l / 2 + 9, -h / 2 + 9, l - 18, h - 18, 9);
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke();
+  // une grande étoile, un croissant de lune et de petites étoiles
+  const r = Math.min(l, h) * 0.24;
+  etoile(0, 0, r, '#ffd54a');
+  etoile(0, 0, r * 0.45, '#fff3bf');
+  for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) etoile(dx * l * 0.33, dy * h * 0.28, 5, 'rgba(255,255,255,.7)');
+  ellipse(-l * 0.33, 0, 3, 3, 'rgba(255,255,255,.5)'); ellipse(l * 0.33, 0, 3, 3, 'rgba(255,255,255,.5)');
+}
+
+function dessinerFace(carte, l, h) {
+  const famille = FAMILLES[carte.famille];
+  rectangleArrondi(-l / 2, -h / 2, l, h, 14); ctx.fillStyle = famille.fond; ctx.fill();
+  ctx.lineWidth = 7; ctx.strokeStyle = famille.bord;
+  rectangleArrondi(-l / 2 + 3.5, -h / 2 + 3.5, l - 7, h - 7, 11); ctx.stroke();
+  const encre = '#1b1f4b', large = l - 30;
+  switch (carte.genre) {
+    case 'points': {                                   // des points disposés comme sur un dé
+      const pas = Math.min(l, h) * 0.26, rayon = Math.min(l, h) * 0.095;
+      for (const [dx, dy] of POINTS_DE[carte.valeur]) ellipse(dx * pas, dy * pas, rayon, rayon, '#e5484d');
+      break;
+    }
+    case 'image':
+      ecrire(carte.texte, 0, h * 0.04, Math.min(h * 0.56, 84), large, encre, POLICE_IMAGES);
+      break;
+    case 'mot':
+      ecrire(carte.texte, 0, 2, 40, large, encre);
+      break;
+    case 'calcul':
+      ecrire(carte.texte, 0, 2, Math.min(h * 0.48, 58), large, encre);
+      break;
+    case 'double':
+    case 'moitie': {                                   // sur deux lignes : « double » puis « de 4 »
+      const [mot, ...reste] = carte.texte.split(' ');
+      const taille = Math.min(h * 0.3, 40);
+      ecrire(mot, 0, -taille * 0.55, taille, large, famille.bord);
+      ecrire(reste.join(' '), 0, taille * 0.62, taille * 1.1, large, encre);
+      break;
+    }
+    default:                                           // chiffre, nombre, majuscule, minuscule
+      ecrire(carte.texte, 0, 3, Math.min(h * 0.66, 96), large, encre);
+  }
+}
+
+function dessinerCartes(t) {
+  if (jeu.etat !== 'jeu') return;
+  jeu.cartes.forEach((carte, i) => {
+    const c = caseDe(i);
+    const arrivee = borner(carte.age * 5, 0, 1);
+    if (arrivee <= 0) return;
+    const largeur = Math.max(0.04, Math.abs(Math.cos(carte.face * Math.PI)));      // la carte tourne sur elle-même
+    const bond = carte.eclat > 0 ? 1 + Math.sin(carte.eclat * Math.PI) * 0.08 : 1;
+    const secousse = carte.secousse > 0 ? Math.sin(carte.secousse * 40) * 4 * carte.secousse : 0;
+    ctx.save();
+    ctx.translate(c.x + c.l / 2 + secousse, c.y + c.h / 2);
+    ctx.scale(largeur * arrivee * bond, arrivee * bond);
+    ctx.globalAlpha = arrivee;
+    // ombre
+    rectangleArrondi(-c.l / 2 + 3, -c.h / 2 + 5, c.l, c.h, 14); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill();
+    if (carte.face < 0.5) dessinerDos(c.l, c.h);
+    else {
+      dessinerFace(carte, c.l, c.h);
+      if (carte.etat === 'trouvee') {                  // les cartes trouvées brillent
+        const pulsation = 0.5 + 0.5 * Math.sin(t * 3 + i);
+        rectangleArrondi(-c.l / 2 - 2, -c.h / 2 - 2, c.l + 4, c.h + 4, 15);
+        ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,226,122,${0.55 + pulsation * 0.45})`; ctx.stroke();
+        etoile(c.l / 2 - 17, -c.h / 2 + 17, 9 + pulsation * 2, '#ffc928', t + i);
+      }
+    }
+    ctx.restore();
+  });
+  ctx.globalAlpha = 1;
+
+  // curseur du clavier
+  if (jeu.curseur.visible && jeu.phase !== 'fini') {
+    const c = caseDe(jeu.curseur.lig * jeu.colonnes + jeu.curseur.col);
+    const pulsation = 0.5 + 0.5 * Math.sin(t * 7);
+    rectangleArrondi(c.x - 6, c.y - 6, c.l + 12, c.h + 12, 18);
+    ctx.lineWidth = 7; ctx.strokeStyle = '#1b1f4b'; ctx.stroke();
+    ctx.lineWidth = 4; ctx.strokeStyle = pulsation > 0.5 ? '#fff' : '#ffe27a';
+    ctx.setLineDash([14, 8]); ctx.lineDashOffset = -t * 30; ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+/* ----- Le hibou magicien ----- */
+/** Angle de l'aile qui tient la baguette, et angle de la baguette. */
+function gesteBaguette(t) {
+  if (hibou.humeur === 'bravo') return { aile: -2.2 + Math.sin(t * 14) * 0.18, baguette: -1.57 + Math.sin(t * 12) * 0.4 };
+  return { aile: -0.45 + Math.sin(t * 1.4) * 0.04, baguette: -1.15 + Math.sin(t * 1.4) * 0.06 };
+}
+/** Position de la main (bout de l'aile) et de la pointe de la baguette. */
+function pointeBaguette(t) {
+  const g = gesteBaguette(t);
+  const mainX = HIBOU_X + 44 - 44 * Math.sin(g.aile), mainY = HIBOU_Y - 18 + 44 * Math.cos(g.aile);
+  return { mainX, mainY, x: mainX + Math.cos(g.baguette) * 46, y: mainY + Math.sin(g.baguette) * 46, aile: g.aile };
+}
+
+function dessinerHibou(t) {
+  const x = HIBOU_X, y = HIBOU_Y + Math.sin(t * 2) * 1.5;
+  const bravo = hibou.humeur === 'bravo', non = hibou.humeur === 'non';
+  const saut = bravo ? -Math.abs(Math.sin(t * 9)) * 7 : 0;
+
+  // la souche
+  rectangleArrondi(x - 56, HIBOU_Y + 54, 112, 76, 12); ctx.fillStyle = '#6b4a2f'; ctx.fill();
+  ctx.strokeStyle = '#4e3520'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 30, HIBOU_Y + 78); ctx.lineTo(x - 30, HIBOU_Y + 108); ctx.moveTo(x + 22, HIBOU_Y + 84); ctx.lineTo(x + 22, HIBOU_Y + 118); ctx.stroke();
+  ellipse(x, HIBOU_Y + 58, 58, 13, '#b08a5c');
+  ctx.beginPath(); ctx.ellipse(x, HIBOU_Y + 58, 36, 7, 0, 0, Math.PI * 2); ctx.strokeStyle = '#8a673f'; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.save();
+  ctx.translate(0, saut);
+  // pattes
+  ellipse(x - 17, y + 58, 13, 6, '#f5a623'); ellipse(x + 17, y + 58, 13, 6, '#f5a623');
+  // aile gauche : elle applaudit quand une paire est trouvée
+  ctx.save(); ctx.translate(x - 44, y - 18); ctx.rotate(bravo ? 2.0 + Math.sin(t * 14) * 0.35 : 0.18);
+  ellipse(0, 28, 15, 34, '#6f4526'); ctx.restore();
+  // corps et ventre
+  ellipse(x, y, 50, 60, '#8b5e3c');
+  ellipse(x, y + 12, 34, 44, '#f0d9b0');
+  ctx.strokeStyle = '#c9a877'; ctx.lineWidth = 2.5;
+  for (const [px, py] of [[-14, 0], [0, 0], [14, 0], [-7, 14], [7, 14], [0, 28]]) {
+    ctx.beginPath(); ctx.arc(x + px, y + 6 + py, 5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  }
+  // aile droite et baguette magique
+  const b = pointeBaguette(t);
+  ctx.save(); ctx.translate(x + 44, y - 18); ctx.rotate(b.aile);
+  ellipse(0, 26, 14, 32, '#6f4526'); ctx.restore();
+  const dy = y - HIBOU_Y;
+  ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(b.mainX, b.mainY + dy); ctx.lineTo(b.x, b.y + dy); ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(b.x - (b.x - b.mainX) * 0.2, b.y + dy - (b.y - b.mainY) * 0.2); ctx.lineTo(b.x, b.y + dy); ctx.stroke();
+  etoile(b.x, b.y + dy, bravo ? 10 + Math.sin(t * 20) * 3 : 6, '#ffe27a', t * 3);
+
+  // tête : elle se penche doucement, et fait « non » gentiment
+  ctx.save();
+  ctx.translate(x + (non ? Math.sin(t * 13) * 7 : 0), y - 62);
+  ctx.rotate(non ? Math.sin(t * 13) * 0.12 : bravo ? Math.sin(t * 9) * 0.1 : Math.sin(t * 0.7) * 0.13);
+  // aigrettes
+  ctx.fillStyle = '#6f4526';
+  ctx.beginPath(); ctx.moveTo(-46, -12); ctx.lineTo(-56, -44); ctx.lineTo(-24, -30); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(46, -12); ctx.lineTo(56, -44); ctx.lineTo(24, -30); ctx.fill();
+  ellipse(0, 0, 50, 40, '#9a6a44');
+  ellipse(-20, 3, 24, 24, '#f0d9b0'); ellipse(20, 3, 24, 24, '#f0d9b0');
+  // yeux
+  const cligne = (t % 3.7) < 0.13;
+  const visee = Math.atan2(hibou.regardY - (y - 62), hibou.regardX - x);
+  const regarde = jeu.etat === 'jeu' && hibou.regardX > 0;
+  const px = regarde ? Math.cos(visee) * 6 : Math.sin(t * 0.7) * 3, py = regarde ? Math.sin(visee) * 6 : 0;
+  for (const ox of [-20, 20]) {
+    if (bravo) {                                       // yeux rieurs
+      ctx.strokeStyle = '#1b1f4b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(ox, 6, 11, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    } else if (cligne) {
+      ctx.strokeStyle = '#1b1f4b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ox - 11, 3); ctx.lineTo(ox + 11, 3); ctx.stroke();
+    } else {
+      ellipse(ox, 2, 16, 16, '#fff');
+      ellipse(ox + px, 2 + py, 8.5, 8.5, '#1b1f4b');
+      ellipse(ox + px - 3, -1 + py, 3, 3, '#fff');
+    }
+  }
+  // bec
+  ctx.fillStyle = '#f5a623';
+  ctx.beginPath(); ctx.moveTo(-7, 12); ctx.lineTo(7, 12); ctx.lineTo(0, 26); ctx.fill();
+  // chapeau pointu étoilé
+  ctx.fillStyle = '#4b2fa8';
+  ctx.beginPath(); ctx.moveTo(-34, -32); ctx.quadraticCurveTo(-8, -70, 14, -106); ctx.quadraticCurveTo(20, -64, 34, -32); ctx.closePath(); ctx.fill();
+  ellipse(0, -32, 46, 9, '#3a2390');
+  ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-31, -39); ctx.quadraticCurveTo(0, -32, 32, -39); ctx.stroke();
+  etoile(-6, -56, 7, '#ffd54a', 0.2); etoile(13, -76, 5, '#ffd54a', -0.3); etoile(16, -52, 4, '#fff3bf');
+  etoile(14, -108, 8 + Math.sin(t * 4) * 1.5, '#ffe27a', t);
+  ctx.restore();
+  ctx.restore();
+}
+
+function dessinerEffets() {
+  for (const p of particules) {
+    ctx.globalAlpha = borner(p.vie * 2, 0, 1);
+    if (p.etoile) etoile(p.x, p.y, p.taille, p.couleur, p.vie * 6);
+    else ellipse(p.x, p.y, p.taille * 0.6, p.taille * 0.6, p.couleur);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const m of textes) {
+    ctx.globalAlpha = borner(m.vie * 2, 0, 1);
+    ctx.font = `bold 26px ${POLICE}`;
+    ctx.lineWidth = 7; ctx.strokeStyle = '#1b1f4b';
+    ctx.strokeText(m.texte, m.x, m.y);
+    ctx.fillStyle = m.couleur;
+    ctx.fillText(m.texte, m.x, m.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Fin de niveau : les étoiles gagnées, par-dessus les cartes. */
+function dessinerBilan(t) {
+  if (jeu.etat !== 'jeu' || jeu.phase !== 'fini') return;
+  const ecoule = DUREE_BILAN - jeu.attente;
+  const apparition = borner((ecoule - 0.5) * 4, 0, 1);
+  if (apparition <= 0) return;
+  const cx = ZONE.x + ZONE.l / 2, cy = ZONE.y + ZONE.h / 2;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.scale(0.7 + 0.3 * apparition, 0.7 + 0.3 * apparition); ctx.globalAlpha = apparition;
+  rectangleArrondi(-250, -125, 500, 250, 30); ctx.fillStyle = 'rgba(20,22,70,.9)'; ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = '#ffd54a'; ctx.stroke();
+  ecrire('Niveau réussi !', 0, -78, 46, 460, '#fff');
+  for (let i = 0; i < 3; i++) {
+    const gagnee = i < jeu.etoilesNiveau && ecoule > 0.8 + i * 0.3;
+    etoile((i - 1) * 110, 8, gagnee ? 44 + Math.sin(t * 5 + i) * 3 : 38, gagnee ? '#ffd54a' : 'rgba(255,255,255,.18)', gagnee ? Math.sin(t * 2 + i) * 0.15 : 0);
+  }
+  ecrire(`en ${jeu.coups} coups`, 0, 90, 30, 460, '#cfe3ff');
+  ctx.restore();
+}
+
+function dessinerAnnonce() {
+  if (jeu.etat !== 'niveau') return;
+  const apparition = borner((2 - jeu.attente) * 4, 0, 1);
+  const taille = 0.6 + 0.4 * apparition + Math.sin(jeu.temps * 6) * 0.02;
+  ctx.save();
+  ctx.translate(ZONE.x + ZONE.l / 2, 270);
+  ctx.scale(taille, taille);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = `bold 92px ${POLICE}`;
+  ctx.lineWidth = 16; ctx.strokeStyle = '#1b1f4b'; ctx.strokeText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.fillStyle = '#ffe27a'; ctx.fillText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.font = `bold 38px ${POLICE}`;
+  ctx.lineWidth = 10; ctx.strokeText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.fillStyle = '#fff'; ctx.fillText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.restore();
+}
+
+function dessiner() {
+  const t = jeu.temps;
+  ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+  dessinerClairiere(t);
+  dessinerLucioles(t);
+  dessinerCartes(t);
+  dessinerHibou(t);
+  dessinerBilan(t);
+  dessinerEffets();
+  dessinerAnnonce();
+}
+
+let dernierInstant = 0;
+function boucle(instant) {
+  const dt = Math.min(0.05, (instant - dernierInstant) / 1000 || 0);
+  dernierInstant = instant;
+  avancer(dt);
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+
+/* ---------------------------------------------------------------------
+   7. SONS ET VOIX (fabriqués par le navigateur, aucun fichier)
+   --------------------------------------------------------------------- */
+let sonActif = true;
+let contexteAudio = null;
+
+function jouerNotes(notes, forme = 'sine') {
+  if (!sonActif) return;
+  try {
+    const Contexte = window.AudioContext || window.webkitAudioContext;
+    if (!Contexte) return;
+    if (!contexteAudio) contexteAudio = new Contexte();
+    if (contexteAudio.state === 'suspended') contexteAudio.resume();
+    const t0 = contexteAudio.currentTime;
+    for (const [frequence, debut, duree, fin] of notes) {
+      const oscillateur = contexteAudio.createOscillator();
+      const volume = contexteAudio.createGain();
+      oscillateur.type = forme;
+      oscillateur.frequency.setValueAtTime(frequence, t0 + debut);
+      if (fin) oscillateur.frequency.exponentialRampToValueAtTime(fin, t0 + debut + duree);
+      volume.gain.setValueAtTime(0.0001, t0 + debut);
+      volume.gain.exponentialRampToValueAtTime(0.15, t0 + debut + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+      oscillateur.connect(volume).connect(contexteAudio.destination);
+      oscillateur.start(t0 + debut);
+      oscillateur.stop(t0 + debut + duree + 0.05);
+    }
+  } catch (erreurAudio) { /* le son est facultatif */ }
+}
+const sonCurseur = () => jouerNotes([[520, 0, 0.05]], 'triangle');
+const sonCarte = () => jouerNotes([[420, 0, 0.09, 760]], 'triangle');
+const sonPaire = () => jouerNotes([[660, 0, 0.12], [880, 0.1, 0.12], [1175, 0.2, 0.25]]);
+const sonRate = () => jouerNotes([[330, 0, 0.16], [262, 0.15, 0.24]], 'triangle');
+const sonNiveau = () => jouerNotes([[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.4]]);
+
+/** Lit la consigne du niveau à voix haute. */
+function lireConsigne() {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const parole = new SpeechSynthesisUtterance(NIVEAUX[jeu.niveau].consigne);
+    parole.lang = 'fr-FR';
+    parole.rate = 0.85;
+    window.speechSynthesis.speak(parole);
+  } catch (erreurVoix) { /* la voix est facultative */ }
+}
+
+/* ---------------------------------------------------------------------
+   8. COMMANDES ET ÉCRANS
+   --------------------------------------------------------------------- */
+function afficherConsigne() {
+  const bouton = $('#consigne');
+  bouton.hidden = false;
+  bouton.textContent = '🔈 ' + NIVEAUX[jeu.niveau].consigne;
+  bouton.classList.remove('nouveau');
+  void bouton.offsetWidth;
+  bouton.classList.add('nouveau');
+}
+
+function majBandeau() {
+  $('#bandeau').hidden = jeu.etat === 'accueil';
+  $('#aff-niveau').textContent = jeu.niveau;
+  $('#aff-coups').textContent = jeu.coups;
+  $('#aff-paires').textContent = `${jeu.paires}/${jeu.nbPaires}`;
+}
+
+function montrerEcran(selecteur) {
+  for (const id of ['#ecran-accueil', '#ecran-gagne']) $(id).hidden = id !== selecteur;
+}
+
+function retourAccueil() {
+  jeu.etat = 'accueil';
+  jeu.apres = null;
+  jeu.cartes = [];
+  jeu.premiere = jeu.seconde = null;
+  hibou.humeur = 'normal';
+  majBandeau();
+  montrerEcran('#ecran-accueil');
+}
+
+function choisirNiveauDepart(niveau) {
+  jeu.niveauDepart = niveau;
+  document.querySelectorAll('#choix-niveau button').forEach((b) =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.niveau) === niveau)));
+}
+
+/** Clic ou doigt sur la scène. */
+function pointer(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  evenement.preventDefault();
+  const cadre = toile.getBoundingClientRect();
+  toucher((evenement.clientX - cadre.left) * L / cadre.width, (evenement.clientY - cadre.top) * H / cadre.height);
+}
+
+/** On touche le point (x, y) de la scène : la carte qui s'y trouve est retournée. */
+function toucher(x, y) {
+  const i = carteEn(x, y);
+  if (i < 0) return;
+  jeu.curseur.visible = false;
+  jeu.curseur.col = i % jeu.colonnes;
+  jeu.curseur.lig = Math.floor(i / jeu.colonnes);
+  retourner(i);
+}
+
+/** Déplace le curseur du clavier (la première touche le fait seulement apparaître). */
+function deplacerCurseur(dCol, dLig) {
+  const curseur = jeu.curseur;
+  if (curseur.visible) {
+    curseur.col = borner(curseur.col + dCol, 0, jeu.colonnes - 1);
+    curseur.lig = borner(curseur.lig + dLig, 0, jeu.lignes - 1);
+    sonCurseur();
+  }
+  curseur.visible = true;
+}
+
+function clavier(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  const touche = evenement.key;
+  if (touche === 'ArrowLeft') deplacerCurseur(-1, 0);
+  else if (touche === 'ArrowRight') deplacerCurseur(1, 0);
+  else if (touche === 'ArrowUp') deplacerCurseur(0, -1);
+  else if (touche === 'ArrowDown') deplacerCurseur(0, 1);
+  else if (touche === ' ' || touche === 'Enter') {
+    if (evenement.target && evenement.target.tagName === 'BUTTON') return;     // le bouton fait son travail
+    if (jeu.curseur.visible) retourner(jeu.curseur.lig * jeu.colonnes + jeu.curseur.col);
+    else jeu.curseur.visible = true;
+  } else return;
+  evenement.preventDefault();
+}
+
+function basculerPleinEcran() {
+  const cible = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else {
+    const demande = cible.requestFullscreen || cible.webkitRequestFullscreen;
+    const resultat = demande.call(cible);
+    if (resultat && resultat.catch) resultat.catch(() => {});
+  }
+}
+
+function initialiser() {
+  for (let n = 1; n <= NB_NIVEAUX; n++) {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.dataset.niveau = n;
+    bouton.innerHTML = `<b>${n}</b>${NIVEAUX[n].court}`;
+    bouton.setAttribute('aria-label', `Niveau ${n} : ${NIVEAUX[n].titre}`);
+    bouton.addEventListener('click', () => choisirNiveauDepart(n));
+    $('#choix-niveau').appendChild(bouton);
+  }
+  choisirNiveauDepart(1);
+
+  $('#btn-jouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-rejouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-accueil').addEventListener('click', retourAccueil);
+  $('#consigne').addEventListener('click', lireConsigne);
+  $('#btn-son').addEventListener('click', () => {
+    sonActif = !sonActif;
+    $('#btn-son').textContent = sonActif ? '🔊' : '🔇';
+    $('#btn-son').setAttribute('aria-label', sonActif ? 'Couper le son' : 'Remettre le son');
+  });
+  const racine = document.documentElement;
+  if (racine.requestFullscreen || racine.webkitRequestFullscreen) $('#btn-plein').addEventListener('click', basculerPleinEcran);
+  else $('#btn-plein').hidden = true;
+  // après un clic sur un bouton, Espace et Entrée doivent rester des commandes de jeu
+  document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.blur()));
+
+  toile.addEventListener('pointerdown', pointer);
+  window.addEventListener('keydown', clavier);
+  window.addEventListener('resize', ajusterToile);
+
+  ajusterToile();
+  majBandeau();
+  requestAnimationFrame(boucle);
+}
+
+initialiser();
+</script>
+</body>
+</html>

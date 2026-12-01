@@ -11,14 +11,19 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 async function loginAs(page: Page, email: string, withTotp: boolean): Promise<void> {
   await page.goto('/fr/login');
-  await page.getByLabel('Adresse e-mail').fill(email);
-  await page.getByLabel('Mot de passe').fill(PASSWORD);
+  await page.getByLabel('Adresse e-mail', { exact: true }).fill(email);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Se connecter' }).click();
   if (withTotp) {
+    // Le champ n'apparait que si la double authentification est exigee (REQUIRE_2FA).
     const code = page.getByLabel('Code de double authentification');
-    await expect(code).toBeVisible();
-    await code.fill(authenticator.generate(TOTP_SECRET));
-    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(
+      code.or(page.getByRole('heading', { name: 'Tableau de bord', level: 1 })),
+    ).toBeVisible();
+    if (await code.isVisible()) {
+      await code.fill(authenticator.generate(TOTP_SECRET));
+      await page.getByRole('button', { name: 'Se connecter' }).click();
+    }
   }
   await expect(page).toHaveURL(/\/fr\/dashboard/);
 }

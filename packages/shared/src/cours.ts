@@ -30,6 +30,8 @@ const BLOCS_RACINE = new Set([
   'table',
   'math',
   'exercice',
+  'activite',
+  'video',
 ]);
 /** Enfants autorisés par type de nœud (liste blanche). */
 const ENFANTS: Record<string, ReadonlySet<string>> = {
@@ -50,11 +52,98 @@ const ENFANTS: Record<string, ReadonlySet<string>> = {
   text: new Set(),
   math: new Set(),
   exercice: new Set(),
+  activite: new Set(),
+  video: new Set(),
 };
 const MARQUES = new Set(['bold', 'italic', 'underline', 'code', 'link']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const entierPositif = (v: unknown, max: number): boolean =>
   typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
+
+export const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * Identifiant d'une vidéo YouTube à partir d'un lien collé par l'enseignant
+ * (youtube.com/watch?v=…, youtu.be/…, /embed/…, /shorts/…, /live/…) ou de l'identifiant seul.
+ */
+export function idYoutube(saisie: string): string | null {
+  const s = saisie.trim();
+  if (YOUTUBE_ID.test(s)) return s;
+  let u: URL;
+  try {
+    u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+  } catch {
+    return null;
+  }
+  const hote = u.hostname.replace(/^(www\.|m\.|music\.)/, '');
+  let id: string | null = null;
+  if (hote === 'youtu.be') id = u.pathname.split('/')[1] ?? null;
+  else if (hote === 'youtube.com' || hote === 'youtube-nocookie.com') {
+    id = u.searchParams.get('v');
+    const m = /^\/(embed|shorts|live|v)\/([^/?#]+)/.exec(u.pathname);
+    if (!id && m) id = m[2] ?? null;
+  }
+  return id && YOUTUBE_ID.test(id) ? id : null;
+}
+
+/**
+ * Brouillage de l'identifiant vidéo envoyé aux élèves : XOR avec une clé dérivée de la leçon,
+ * puis base64url. Ce n'est PAS un chiffrement (le navigateur doit pouvoir le décoder) : le but
+ * est que l'identifiant n'apparaisse pas en clair dans les données de la page.
+ */
+const cleVideo = (sel: string): number[] => {
+  // Graine FNV-1a sur tout le sel, puis suite pseudo-aléatoire (xorshift) : chaque octet de la
+  // clé dépend de l'ensemble de l'identifiant de la leçon.
+  let h = 0x811c9dc5;
+  for (const c of `ikenas:${sel}:v`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  const k: number[] = [];
+  for (let i = 0; i < 16; i++) {
+    h ^= h << 13;
+    h ^= h >>> 17;
+    h ^= h << 5;
+    h >>>= 0;
+    k.push(h & 0xff);
+  }
+  return k;
+};
+const b64u = {
+  vers: (o: number[]) =>
+    btoa(String.fromCharCode(...o))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, ''),
+  depuis: (s: string) =>
+    [...atob(s.replace(/-/g, '+').replace(/_/g, '/'))].map((c) => c.charCodeAt(0)),
+};
+export function voilerVideo(id: string, sel: string): string {
+  const k = cleVideo(sel);
+  return b64u.vers([...id].map((c, i) => c.charCodeAt(0) ^ (k[i % k.length] ?? 0)).reverse());
+}
+export function devoilerVideo(voile: string, sel: string): string | null {
+  try {
+    const k = cleVideo(sel);
+    const id = b64u
+      .depuis(voile)
+      .reverse()
+      .map((o, i) => String.fromCharCode(o ^ (k[i % k.length] ?? 0)))
+      .join('');
+    return YOUTUBE_ID.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remplace, dans une copie du document, l'identifiant de chaque vidéo par sa version brouillée. */
+export function voilerVideos(doc: NoeudDoc, sel: string): NoeudDoc {
+  const rec = (n: NoeudDoc): NoeudDoc => {
+    if (n.type === 'video' && typeof n.attrs?.['youtubeId'] === 'string') {
+      const { youtubeId, ...reste } = n.attrs;
+      return { ...n, attrs: { ...reste, v: voilerVideo(youtubeId as string, sel) } };
+    }
+    return n.content ? { ...n, content: n.content.map(rec) } : n;
+  };
+  return rec(doc);
+}
 
 /** Lien autorisé : http(s) ou mailto uniquement (jamais javascript:, data:…). */
 export function lienSur(href: unknown): href is string {
@@ -104,6 +193,20 @@ export function validerContenu(doc: unknown): string[] {
       case 'exercice':
         if (typeof a['exerciceId'] !== 'string' || !UUID.test(a['exerciceId']))
           err('Exercice incrusté invalide');
+        break;
+      // Activité HTML (modèle `Jeu`) jouée dans un iframe isolé ; seul son identifiant est stocké.
+      case 'activite':
+        if (typeof a['jeuId'] !== 'string' || !UUID.test(a['jeuId']))
+          err('Activité intégrée invalide');
+        if (a['titre'] != null && !(typeof a['titre'] === 'string' && a['titre'].length <= 200))
+          err('Titre d’activité invalide');
+        break;
+      // Vidéo YouTube : seul l'identifiant (11 caractères) est stocké, jamais une URL libre.
+      case 'video':
+        if (typeof a['youtubeId'] !== 'string' || !YOUTUBE_ID.test(a['youtubeId']))
+          err('Vidéo invalide');
+        if (a['titre'] != null && !(typeof a['titre'] === 'string' && a['titre'].length <= 200))
+          err('Titre de vidéo invalide');
         break;
       case 'tableCell':
       case 'tableHeader':
@@ -210,6 +313,29 @@ export const partagesSchema = z.object({
       message: 'Un enseignant ne peut apparaître qu’une fois',
     }),
 });
+
+/** Blocs vidéo d'un document, dans l'ordre du parcours en profondeur (rang = `index` du suivi). */
+export function videosDuContenu(doc: NoeudDoc): NoeudDoc[] {
+  const res: NoeudDoc[] = [];
+  const rec = (n: NoeudDoc) => {
+    if (n.type === 'video') res.push(n);
+    n.content?.forEach(rec);
+  };
+  rec(doc);
+  return res;
+}
+
+/** Envoi périodique du lecteur vidéo de l'élève (temps réellement regardé depuis l'envoi précédent). */
+export const visionnageSchema = z.object({
+  secondes: z.number().int().min(0).max(120),
+  /** Position actuelle dans la vidéo (secondes). */
+  position: z.number().min(0).max(86_400),
+  /** Durée totale de la vidéo (secondes), 0 si inconnue. */
+  duree: z.number().min(0).max(86_400),
+});
+
+/** Périodes proposées pour les statistiques (jours). */
+export const PERIODES_STATS = [7, 30, 90] as const;
 
 export const progressionSchema = z.object({
   /** Position de lecture : fraction de la leçon (0 à 1). */

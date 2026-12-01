@@ -219,8 +219,16 @@ export class StructureService {
     await this.must(this.db(user).matiere.findFirst({ where: { id: dto.matiereId } }), 'Matiere');
     const row = await this.guardUnique(
       () =>
-        this.db(user).affectation.create({
-          data: { ...dto, etablissementId: user.etablissementId },
+        this.db(user).affectation.upsert({
+          where: {
+            enseignantId_classeId_matiereId: {
+              enseignantId: dto.enseignantId,
+              classeId: dto.classeId,
+              matiereId: dto.matiereId,
+            },
+          },
+          create: { ...dto, etablissementId: user.etablissementId },
+          update: { deletedAt: null },
         }),
       'Cette affectation',
     );

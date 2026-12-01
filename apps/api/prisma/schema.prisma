@@ -12,6 +12,7 @@ datasource db {
 //   de la derniere ecriture), version (compteur pour la resolution de conflits).
 
 enum Role {
+  SUPER_ADMIN
   ELEVE
   ENSEIGNANT
   ADMINISTRATEUR
@@ -51,6 +52,10 @@ model Etablissement {
   lecons              Lecon[]
   versionsLecon       LeconVersion[]
   progressions        ProgressionLecture[]
+  jeux                Jeu[]
+  reponsesActivites   ReponseActivite[]
+  visionnages         VisionnageVideo[]
+  activitesJour       ActiviteJour[]
 }
 
 model Utilisateur {
@@ -90,6 +95,10 @@ model Utilisateur {
   progressions        ProgressionLecture[]
   devoirsCrees        Devoir[]
   evaluationsDonnees  EvaluationManuelle[]
+  jeuxCrees           Jeu[]
+  reponsesActivites   ReponseActivite[]
+  visionnages         VisionnageVideo[]
+  activitesJour       ActiviteJour[]
   consentementsRecus  ConsentementParental[] @relation("consentEleve")
   consentementsDonnes ConsentementParental[] @relation("consentParent")
 
@@ -575,8 +584,60 @@ model Cours {
   partages      CoursPartage[]
   classes       CoursClasse[]
   progressions  ProgressionLecture[]
+  jeux          Jeu[]
 
   @@index([etablissementId, auteurId])
+}
+
+/// « Let's play » : jeu éducatif HTML autonome rattaché à un cours. Il n'est jamais servi
+/// comme page par l'API : le web l'exécute dans un iframe sandbox (origine opaque).
+/// Visible par les élèves des classes ciblées dès que le cours est publié.
+model Jeu {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  coursId         String    @db.Uuid
+  auteurId        String    @db.Uuid
+  titre           String
+  description     String?
+  html            String
+  ordre           Int
+  // Activite integree a une lecon (bloc `activite`) : absente de la liste « Let's play ».
+  integre         Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement     @relation(fields: [etablissementId], references: [id])
+  cours         Cours             @relation(fields: [coursId], references: [id])
+  auteur        Utilisateur       @relation(fields: [auteurId], references: [id])
+  reponses      ReponseActivite[]
+
+  @@index([coursId, ordre])
+}
+
+// Reponses d'un eleve a une activite HTML (livre interactif, page d'exercices) : une ligne par
+// eleve et activite, mise a jour sur place (comme ProgressionLecture, sans deletedAt).
+// `etat` = valeurs des zones de reponse (cle -> valeur) ; `tentatives` = journal des reponses
+// donnees aux questions (borne cote serveur).
+model ReponseActivite {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  etablissementId String   @db.Uuid
+  jeuId           String   @db.Uuid
+  eleveId         String   @db.Uuid
+  etat            Json     @default("{}")
+  tentatives      Json     @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deviceId        String?
+  version         Int      @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  jeu           Jeu           @relation(fields: [jeuId], references: [id])
+  eleve         Utilisateur   @relation(fields: [eleveId], references: [id])
+
+  @@unique([jeuId, eleveId])
 }
 
 model CoursPartage {
@@ -666,6 +727,7 @@ model Lecon {
   exercices      LeconExercice[]
   progressions   ProgressionLecture[]
   traces         TraceApprentissage[]
+  visionnages    VisionnageVideo[]
 
   @@index([chapitreId, ordre])
 }
@@ -730,4 +792,50 @@ model ProgressionLecture {
 
   @@unique([eleveId, leconId])
   @@index([eleveId, coursId, updatedAt])
+}
+
+// Temps de visionnage d'une video de lecon : une ligne par eleve, lecon et bloc video (`index` =
+// rang du bloc dans le contenu publie, parcours en profondeur), mise a jour sur place.
+// `secondesVues` ne compte que la lecture reelle (les sauts dans la video ne comptent pas).
+model VisionnageVideo {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  etablissementId String   @db.Uuid
+  eleveId         String   @db.Uuid
+  coursId         String   @db.Uuid
+  leconId         String   @db.Uuid
+  index           Int
+  secondesVues    Int      @default(0)
+  positionMax     Float    @default(0)
+  dureeSec        Float    @default(0)
+  termine         Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deviceId        String?
+  version         Int      @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  eleve         Utilisateur   @relation(fields: [eleveId], references: [id])
+  lecon         Lecon         @relation(fields: [leconId], references: [id])
+
+  @@unique([eleveId, leconId, index])
+  @@index([etablissementId, leconId])
+}
+
+// Temps d'activite d'un eleve par jour (UTC) : sur les lecons (lecture, video comprise) et en
+// video seule. Alimente les courbes d'activite des statistiques enseignant.
+model ActiviteJour {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  etablissementId String   @db.Uuid
+  eleveId         String   @db.Uuid
+  jour            DateTime @db.Date
+  lectureSec      Int      @default(0)
+  videoSec        Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  eleve         Utilisateur   @relation(fields: [eleveId], references: [id])
+
+  @@unique([eleveId, jour])
+  @@index([etablissementId, jour])
 }

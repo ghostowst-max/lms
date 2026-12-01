@@ -1,39 +1,16 @@
 'use client';
 
 import { ReactNode, useEffect } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
-import { LOCALES, Role } from '@lms/shared';
-import { Link, usePathname, useRouter } from '@/i18n/navigation';
+import { useTranslations } from 'next-intl';
+import { Role } from '@lms/shared';
+import { useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { Button } from './ui';
-
-const LANGUAGE_NAMES: Record<string, string> = { fr: 'Français', en: 'English', ar: 'العربية' };
-
-function LanguageSwitcher() {
-  const t = useTranslations('common');
-  const locale = useLocale();
-  const pathname = usePathname();
-  return (
-    <nav aria-label={t('language')}>
-      <ul className="flex gap-2">
-        {LOCALES.map((l) => (
-          <li key={l}>
-            <Link
-              href={pathname}
-              locale={l}
-              lang={l}
-              hrefLang={l}
-              aria-current={l === locale ? 'true' : undefined}
-              className={`inline-flex min-h-11 items-center rounded px-3 underline-offset-4 ${l === locale ? 'font-bold underline' : 'hover:underline'}`}
-            >
-              {LANGUAGE_NAMES[l]}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
+import { useEspaceEnfant } from './enfant';
+import { Logo } from './logo';
+import { LanguagePills } from './language-pills';
+import { Mascot } from './mascot';
+import { ICONS, SideItem, SidebarShell } from './sidebar-shell';
+import { ThemeToggle } from './theme-toggle';
 
 /** Garde cote client : redirige les visiteurs non connectes et filtre par role. */
 export function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode }) {
@@ -48,8 +25,14 @@ export function RequireAuth({ roles, children }: { roles?: Role[]; children: Rea
 
   if (status !== 'authenticated' || !user) {
     return (
-      <main id="main-content" className="p-6">
-        <p role="status">{t('loading')}</p>
+      <main id="main-content" className="flex min-h-dvh items-center justify-center p-6">
+        <p role="status" className="flex items-center gap-3 text-muted">
+          <span
+            aria-hidden="true"
+            className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary"
+          />
+          {t('loading')}
+        </p>
       </main>
     );
   }
@@ -63,62 +46,80 @@ export function RequireAuth({ roles, children }: { roles?: Role[]; children: Rea
   return <>{children}</>;
 }
 
-export function AppShell({ children, nav }: { children: ReactNode; nav?: ReactNode }) {
-  const t = useTranslations('common');
-  const roles = useTranslations('roles');
-  const { user, logout } = useAuth();
-  const router = useRouter();
+/** Entrees de navigation selon le role (espaces enseignant, eleve, parent). */
+function useNavItems(): SideItem[] {
+  const t = useTranslations('nav');
+  const { user } = useAuth();
+  const role = user?.role;
+  const items: SideItem[] = [
+    { href: '/dashboard', label: t('dashboard'), icon: ICONS.dashboard, exact: true },
+  ];
+  if (role === 'ELEVE') {
+    items.push(
+      { href: '/cours', label: t('myCourses'), icon: ICONS.book },
+      { href: '/devoirs', label: t('myHomework'), icon: ICONS.clipboard },
+    );
+  } else if (role && role !== 'PARENT') {
+    items.push(
+      { href: '/cours', label: t('courses'), icon: ICONS.book },
+      { href: '/exercices', label: t('exercises'), icon: ICONS.puzzle },
+      { href: '/devoirs', label: t('homework'), icon: ICONS.clipboard },
+      { href: '/statistiques', label: t('stats'), icon: ICONS.chart },
+    );
+  }
+  if (role === 'ADMINISTRATEUR' || role === 'RESPONSABLE_PEDAGOGIQUE') {
+    items.push({ href: '/admin', label: t('admin'), icon: ICONS.settings });
+  }
+  return items;
+}
 
+export function AppShell({ children }: { children: ReactNode }) {
+  const t = useTranslations('nav');
+  const { user } = useAuth();
+  useEspaceEnfant(user?.role === 'ELEVE');
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link href="/dashboard" className="text-lg font-bold">
-            {t('appName')}
-          </Link>
-          <div className="flex flex-wrap items-center gap-3">
-            <LanguageSwitcher />
-            {user && (
-              <>
-                <span className="text-sm text-muted">
-                  {user.prenom} {user.nom} · {roles(user.role)}
-                </span>
-                <Button
-                  variant="secondary"
-                  onClick={async () => {
-                    await logout();
-                    router.replace('/login');
-                  }}
-                >
-                  {t('logout')}
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-        {nav}
-      </header>
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6">
-        {children}
-      </main>
-    </div>
+    <SidebarShell homeHref="/dashboard" ariaLabel={t('main')} items={useNavItems()}>
+      {children}
+    </SidebarShell>
   );
 }
 
 export function PublicShell({ title, children }: { title: string; children: ReactNode }) {
   const t = useTranslations('common');
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <span className="text-lg font-bold">{t('appName')}</span>
-          <LanguageSwitcher />
+    <div
+      className="relative min-h-dvh overflow-hidden"
+      style={{ background: 'var(--gradient-hero)' }}
+    >
+      <svg
+        viewBox="0 0 1200 800"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        <circle cx="1100" cy="80" r="260" fill="var(--hero-blob-1)" />
+        <circle cx="80" cy="720" r="240" fill="var(--hero-blob-2)" />
+      </svg>
+      <header className="relative">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-8">
+          <Logo size={36} textClass="text-text" />
+          <div className="flex items-center gap-2">
+            <LanguagePills />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-md px-4 py-10">
-        <div className="rounded border border-border bg-surface p-6">
-          <h1 className="mb-4 text-2xl font-bold">{title}</h1>
-          {children}
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="relative mx-auto max-w-md px-4 py-8 sm:py-14"
+      >
+        <div className="card animate-fade-up overflow-hidden rounded-3xl shadow-lg">
+          <div className="flex items-center gap-4 border-b border-border bg-primary-soft px-6 py-5">
+            <Mascot size={56} mood="cheer" label={t('mascotAlt')} />
+            <h1 className="text-2xl">{title}</h1>
+          </div>
+          <div className="p-6 sm:p-7">{children}</div>
         </div>
       </main>
     </div>

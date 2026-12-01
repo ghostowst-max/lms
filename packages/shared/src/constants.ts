@@ -1,4 +1,5 @@
 export const ROLES = [
+  'SUPER_ADMIN',
   'ELEVE',
   'ENSEIGNANT',
   'ADMINISTRATEUR',
@@ -8,7 +9,11 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number];
 
 /** Rôles pour lesquels la double authentification est obligatoire. */
-export const ROLES_2FA_OBLIGATOIRE: readonly Role[] = ['ENSEIGNANT', 'ADMINISTRATEUR'];
+export const ROLES_2FA_OBLIGATOIRE: readonly Role[] = [
+  'ENSEIGNANT',
+  'ADMINISTRATEUR',
+  'SUPER_ADMIN',
+];
 
 export const LOCALES = ['fr', 'en', 'ar'] as const;
 export type Locale = (typeof LOCALES)[number];

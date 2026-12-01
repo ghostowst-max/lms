@@ -597,7 +597,10 @@ export class CoursService {
     const cours = await db.cours.findMany({
       where: { statut: 'PUBLIE', publieLe: { lte: new Date() }, classes: classesDeEleve(user.id) },
       orderBy: { titre: 'asc' },
-      include: { matiere: { select: { nom: true } } },
+      include: {
+        matiere: { select: { nom: true, code: true } },
+        niveau: { select: { nom: true } },
+      },
     });
     const ids = cours.map((c) => c.id);
     const [lecons, progs] = await Promise.all([
@@ -618,6 +621,8 @@ export class CoursService {
         titre: c.titre,
         description: c.description,
         matiere: c.matiere.nom,
+        matiereCode: c.matiere.code,
+        niveau: c.niveau.nom,
         nbLecons: siennes.length,
         nbLeconsTerminees: siennes.filter((l) => finies.has(l.id)).length,
       };
@@ -633,6 +638,10 @@ export class CoursService {
         statut: 'PUBLIE',
         publieLe: { lte: new Date() },
         classes: classesDeEleve(user.id),
+      },
+      include: {
+        matiere: { select: { nom: true, code: true } },
+        niveau: { select: { nom: true } },
       },
     });
     if (!cours) throw new NotFoundException('Cours introuvable');
@@ -680,6 +689,9 @@ export class CoursService {
       id: cours.id,
       titre: cours.titre,
       description: cours.description,
+      matiere: cours.matiere.nom,
+      matiereCode: cours.matiere.code,
+      niveau: cours.niveau.nom,
       modules: arbre,
       reprise,
     };
