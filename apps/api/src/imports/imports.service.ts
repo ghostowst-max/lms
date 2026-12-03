@@ -17,12 +17,31 @@ export interface ImportReport {
 
 type Row = Record<string, string>;
 
+const GENRE_CSV: Record<string, 'F' | 'M'> = {
+  f: 'F',
+  fille: 'F',
+  feminin: 'F',
+  féminin: 'F',
+  m: 'M',
+  garcon: 'M',
+  garçon: 'M',
+  masculin: 'M',
+};
+
 const userRow = z.object({
   email: z.string().email().max(254),
   prenom: z.string().trim().min(1).max(80),
   nom: z.string().trim().min(1).max(80),
   classe: z.string().trim().max(80).optional(),
   mineur: z.string().trim().toLowerCase().optional(),
+  // Facultatif : F / M (ou fille / garcon), pour le personnage de l'avatar.
+  genre: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .optional()
+    .transform((v) => (v ? (GENRE_CSV[v] ?? 'INVALIDE') : null))
+    .refine((v) => v !== 'INVALIDE', 'attendu : F ou M'),
 });
 
 const competenceRow = z.object({
@@ -114,6 +133,7 @@ export class ImportsService {
             role,
             passwordHash,
             mineur: kind === 'eleves' && ['oui', 'true', '1'].includes(d.mineur ?? ''),
+            genre: d.genre as 'F' | 'M' | null,
           },
         });
         if (classeId) {

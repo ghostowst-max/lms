@@ -16,13 +16,15 @@ import {
   ICONES_STATS,
   Kpi,
   Onglets,
+  PastilleEngagement,
   pct,
+  RepartitionEngagement,
   StatsClasse,
   sur20,
   useDuree,
   useQuand,
 } from '@/components/stats';
-import { Alert, Icon, ICON_PATHS, PageHeader, Select, Table } from '@/components/ui';
+import { Alert, buttonClass, Icon, ICON_PATHS, PageHeader, Select, Table } from '@/components/ui';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useLoad } from '@/lib/use-load';
@@ -103,6 +105,15 @@ function Statistiques() {
                 }}
               />
             </div>
+            {classeId && (
+              <Link
+                href={`/rapports?classe=${classeId}&jours=${jours}`}
+                className={`${buttonClass('secondary')} self-end`}
+              >
+                <Icon d={ICON_PATHS.file} className="size-4" />
+                {t('report')}
+              </Link>
+            )}
           </>
         }
       />
@@ -174,6 +185,11 @@ function Statistiques() {
             />
           </div>
 
+          <RepartitionEngagement
+            moyenne={s.kpis.engagementMoyen}
+            niveaux={s.kpis.engagementNiveaux}
+          />
+
           <GrapheActivite jours={s.jours} titre={t('chart.titlePeriod', { n: s.periode.jours })} />
 
           <div className="flex flex-col gap-5">
@@ -208,7 +224,7 @@ function Statistiques() {
 
 /* ---------- Élèves : tableau triable avec recherche ---------- */
 
-type Tri = 'nom' | 'temps' | 'video' | 'lecons' | 'reussite' | 'note' | 'activite';
+type Tri = 'nom' | 'engagement' | 'temps' | 'video' | 'lecons' | 'reussite' | 'note' | 'activite';
 
 function TableEleves({ s }: { s: StatsClasse }) {
   const t = useTranslations('stats');
@@ -221,6 +237,8 @@ function TableEleves({ s }: { s: StatsClasse }) {
       switch (tri.col) {
         case 'nom':
           return `${e.nom} ${e.prenom}`.toLowerCase();
+        case 'engagement':
+          return e.engagement.score;
         case 'temps':
           return e.tempsPeriodeSec;
         case 'video':
@@ -290,6 +308,7 @@ function TableEleves({ s }: { s: StatsClasse }) {
           <thead>
             <tr className="border-y border-border bg-surface-2">
               <Entete col="nom">{t('col.student')}</Entete>
+              <Entete col="engagement">{t('col.engagement')}</Entete>
               <Entete col="temps">{t('col.time')}</Entete>
               <Entete col="video">{t('col.video')}</Entete>
               <Entete col="lecons">{t('col.lessons')}</Entete>
@@ -306,7 +325,7 @@ function TableEleves({ s }: { s: StatsClasse }) {
               <tr key={e.id} className="border-b border-border last:border-0 hover:bg-surface-2">
                 <td className="px-3 py-3">
                   <span className="flex items-center gap-3">
-                    <Avatar prenom={e.prenom} nom={e.nom} />
+                    <Avatar prenom={e.prenom} nom={e.nom} genre={e.genre} id={e.id} />
                     <span className="flex min-w-[10rem] flex-col gap-1">
                       <span className="whitespace-nowrap font-semibold text-text">
                         {e.prenom} {e.nom}
@@ -314,6 +333,9 @@ function TableEleves({ s }: { s: StatsClasse }) {
                       <Alertes alertes={e.alertes} />
                     </span>
                   </span>
+                </td>
+                <td className="px-3 py-3">
+                  <PastilleEngagement e={e.engagement} />
                 </td>
                 <td className="px-3 py-3 tabular-nums">{duree(e.tempsPeriodeSec)}</td>
                 <td className="px-3 py-3 tabular-nums">

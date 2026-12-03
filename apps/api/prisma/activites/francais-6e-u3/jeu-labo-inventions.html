@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le labo des inventions — Construis ta fusée !</title>
+<style>
+  :root { --encre: #24164a; --violet: #7225e0; --jaune: #ffd43b; --rose: #ff4fa8; --turquoise: #2dd4bf; --vert: #22c55e; --rouge: #ef4444;
+    --rond: ui-rounded, 'Arial Rounded MT Bold', 'Segoe UI', system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; overflow-x: hidden;
+    background: radial-gradient(ellipse at 20% 0%, #4c1d95 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, #0f766e 0%, transparent 50%), linear-gradient(180deg, #160d33, #2a1461 60%, #1b1240); min-height: 100vh; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--jaune); outline-offset: 3px; }
+  h1, h2, h3 { font-family: var(--rond); margin: 0; }
+  #ciel { position: fixed; inset: 0; pointer-events: none; }
+  .jeu { position: relative; max-width: 1080px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(250px, 340px) 1fr; gap: 18px; min-height: 100vh; align-content: start; }
+  @media (max-width: 760px) { .jeu { grid-template-columns: 1fr; } .pas-de-tir { min-height: 300px; } }
+
+  /* HUD */
+  .hud { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.12); border-radius: 22px; padding: 10px 14px; backdrop-filter: blur(6px); }
+  .hud .titre { display: flex; align-items: center; gap: 10px; margin-inline-end: auto; }
+  .hud .titre h1 { font-size: 1.35rem; }
+  .pastille { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 6px 14px; background: rgba(0,0,0,.25); font-weight: 800; font-size: 1.05rem; }
+  .vies svg { width: 24px; height: 24px; transition: transform .3s, opacity .3s; }
+  .vies svg.perdue { opacity: .25; transform: scale(.7); }
+  .son { border: 0; background: rgba(0,0,0,.25); color: #fff; width: 42px; height: 42px; border-radius: 50%; }
+
+  /* Pas de tir et fusee */
+  .pas-de-tir { position: relative; border-radius: 28px; background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.1)); border: 2px solid rgba(255,255,255,.12); overflow: hidden; min-height: 470px; }
+  .pas-de-tir .sol { position: absolute; inset-inline: 0; bottom: 0; height: 54px; background: linear-gradient(180deg, #3b2a6b, #261848); border-top: 4px solid #5b3fa8; }
+  .fusee { position: absolute; left: 50%; bottom: 46px; width: 170px; transform: translateX(-50%); transition: bottom 2.6s cubic-bezier(.5,0,.8,.4); }
+  .fusee.decolle { bottom: 120%; }
+  .fusee .piece { opacity: .14; filter: grayscale(1) brightness(1.6); transform-box: fill-box; transform-origin: center; transition: opacity .3s, filter .3s; }
+  .fusee .piece.visible { opacity: 1; filter: none; animation: pose .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes pose { from { opacity: 0; transform: translateY(-30px) scale(.6); } }
+  .fusee .flamme { opacity: 0; transform-origin: 50% 0; }
+  .fusee.decolle .flamme, .fusee.allumee .flamme { opacity: 1; animation: flamme .12s infinite alternate; }
+  @keyframes flamme { to { transform: scaleY(1.25) scaleX(.9); } }
+  .compteur { position: absolute; top: 12px; inset-inline: 12px; display: flex; justify-content: space-between; font-weight: 800; font-size: .9rem; color: #d9d0f0; }
+  .jauge-fusee { position: absolute; inset-inline: 16px; bottom: 14px; height: 10px; border-radius: 999px; background: rgba(0,0,0,.35); overflow: hidden; z-index: 2; }
+  .jauge-fusee span { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--jaune), #fb923c); transition: width .4s; }
+
+  /* Panneau de jeu */
+  .panneau { background: #fff; color: var(--encre); border-radius: 30px; box-shadow: 0 8px 0 rgba(0,0,0,.35); overflow: hidden; display: flex; flex-direction: column; min-height: 470px; }
+  .ecran { display: none; flex: 1; flex-direction: column; padding: 26px; }
+  .ecran.actif { display: flex; animation: entre .35s ease; }
+  @keyframes entre { from { opacity: 0; transform: translateY(16px); } }
+  .accueil h2 { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.1; color: var(--encre); }
+  .accueil h2 span { background: linear-gradient(transparent 58%, #ffd43b 58%); padding: 0 4px; }
+  .manches { display: grid; gap: 12px; margin: 22px 0; }
+  .manche-carte { display: flex; gap: 14px; align-items: center; border-radius: 20px; padding: 12px 14px; border: 2px solid #efe6d6; box-shadow: 0 4px 0 #e7dcc6; }
+  .manche-carte b { font-family: var(--rond); font-size: 1.1rem; display: block; }
+  .manche-carte .ic { flex-shrink: 0; width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: #fff; font-family: var(--rond); font-size: 1.3rem; font-weight: 800; }
+  .btn { border: 0; border-radius: 999px; padding: 15px 30px; font-weight: 800; font-size: 1.15rem; color: var(--encre); background: var(--jaune); box-shadow: 0 6px 0 #c99700; transition: transform .12s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c99700; }
+  .btn.violet { background: var(--violet); color: #fff; box-shadow: 0 6px 0 #4b1597; }
+  .record { margin-top: 12px; color: #6b5f86; font-weight: 700; }
+
+  .bandeau-manche { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .bandeau-manche .etiquette { border-radius: 999px; padding: 6px 14px; color: #fff; font-weight: 800; font-size: .95rem; }
+  .bandeau-manche .rang { font-weight: 800; color: #6b5f86; }
+  .chrono { height: 12px; border-radius: 999px; background: #f0eaf9; overflow: hidden; margin-bottom: 18px; }
+  .chrono span { display: block; height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #84cc16); transform-origin: left; }
+  .chrono.presse span { background: linear-gradient(90deg, #f97316, #ef4444); }
+  .question { font-family: var(--rond); font-size: clamp(1.4rem, 3vw, 1.95rem); font-weight: 700; line-height: 1.25; margin-bottom: 6px; }
+  .consigne { color: #6b5f86; font-weight: 700; margin-bottom: 18px; }
+  .objet { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; background: #f7f2ff; border-radius: 22px; padding: 14px; }
+  .objet svg { width: 74px; height: 74px; flex-shrink: 0; }
+  .reponses { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: auto; }
+  .reponses button { border: 2px solid #efe6d6; background: #fff; border-radius: 20px; padding: 16px; font-size: 1.15rem; font-weight: 800; color: var(--encre); box-shadow: 0 5px 0 #e7dcc6; transition: transform .12s, border-color .12s; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .reponses button:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--violet); }
+  .reponses button small { font-weight: 700; color: #6b5f86; font-size: .9rem; }
+  .reponses button.juste { border-color: var(--vert); background: #e9fbef; box-shadow: 0 5px 0 #9fe0b6; animation: saute .35s; }
+  .reponses button.faux { border-color: var(--rouge); background: #fdecec; box-shadow: 0 5px 0 #f5b5b5; animation: secoue .4s; }
+  .reponses button:disabled { cursor: default; }
+  @keyframes saute { 50% { transform: scale(1.06); } }
+  @keyframes secoue { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  .info { min-height: 52px; margin-top: 14px; border-radius: 16px; padding: 12px 14px; font-weight: 700; display: none; }
+  .info.visible { display: block; animation: entre .25s; }
+  .info.bon { background: #e9fbef; color: #14532d; }
+  .info.rate { background: #fdecec; color: #7f1d1d; }
+  .flottant { position: absolute; font-family: var(--rond); font-weight: 800; font-size: 1.6rem; color: var(--jaune); pointer-events: none; animation: monte 1s ease-out forwards; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  @keyframes monte { to { transform: translateY(-70px); opacity: 0; } }
+
+  .fin { align-items: center; justify-content: center; text-align: center; gap: 10px; }
+  .fin h2 { font-size: 2.2rem; }
+  .fin .gros-score { font-family: var(--rond); font-size: 3.4rem; font-weight: 800; color: var(--violet); line-height: 1; }
+  .fin .medailles svg { width: 70px; height: 70px; margin: 0 4px; animation: pop .5s cubic-bezier(.3,1.6,.5,1) backwards; }
+  .fin .medailles svg:nth-child(2) { animation-delay: .15s; } .fin .medailles svg:nth-child(3) { animation-delay: .3s; }
+  @keyframes pop { from { transform: scale(0) rotate(-45deg); } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="ciel" aria-hidden="true"></canvas>
+<div class="jeu">
+  <div class="hud">
+    <div class="titre">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#ffd43b"/><path d="M20 8c5 4 7 10 5 17h-10c-2-7 0-13 5-17z" fill="#7225e0"/><circle cx="20" cy="17" r="3" fill="#fff"/><path d="M15 25l-4 5 5-1M25 25l4 5-5-1" fill="#ff4fa8"/></svg>
+      <h1>Le labo des inventions</h1>
+    </div>
+    <span class="pastille" aria-label="Score"><span aria-hidden="true">★</span><span id="score">0</span></span>
+    <span class="pastille" id="combo" aria-label="Série">×1</span>
+    <span class="pastille vies" id="vies" aria-label="Vies restantes : 3"></span>
+    <button class="son" id="son" type="button" aria-pressed="true" aria-label="Son activé">♪</button>
+  </div>
+
+  <div class="pas-de-tir" aria-hidden="true">
+    <div class="compteur"><span id="pieces">Pièces : 0 / 15</span><span id="manche-mini">Manche 1</span></div>
+    <svg class="fusee" id="fusee" viewBox="0 0 170 300">
+      <g class="flamme"><path d="M62 236c8 36 18 52 23 60 5-8 15-24 23-60z" fill="#fb923c"/><path d="M72 236c5 22 10 34 13 40 3-6 8-18 13-40z" fill="#fde047"/></g>
+      <path class="piece" d="M52 196l-28 34v14l34-14z" fill="#ff4fa8"/>
+      <path class="piece" d="M118 196l28 34v14l-34-14z" fill="#ff4fa8"/>
+      <rect class="piece" x="60" y="200" width="50" height="38" rx="8" fill="#a99fc8"/>
+      <rect class="piece" x="52" y="160" width="66" height="44" rx="6" fill="#e9e4f7"/>
+      <rect class="piece" x="52" y="116" width="66" height="46" rx="6" fill="#f4f1fc"/>
+      <rect class="piece" x="52" y="72" width="66" height="46" rx="6" fill="#e9e4f7"/>
+      <rect class="piece" x="52" y="150" width="66" height="10" fill="#7225e0"/>
+      <circle class="piece" cx="85" cy="128" r="17" fill="#7c3aed"/>
+      <circle class="piece" cx="85" cy="128" r="11" fill="#7dd3fc"/>
+      <circle class="piece" cx="85" cy="182" r="7" fill="#2dd4bf"/>
+      <path class="piece" d="M52 74c4-36 18-58 33-70 15 12 29 34 33 70z" fill="#7225e0"/>
+      <circle class="piece" cx="85" cy="42" r="7" fill="#ffd43b"/>
+      <path class="piece" d="M85 196v40" stroke="#7225e0" stroke-width="5"/>
+      <path class="piece" d="M42 230h-8M136 230h-8" stroke="#ffd43b" stroke-width="6" stroke-linecap="round"/>
+      <path class="piece" d="M85 4v-4" stroke="#ffd43b" stroke-width="4"/>
+    </svg>
+    <div class="sol"></div>
+    <div class="jauge-fusee"><span id="jauge"></span></div>
+  </div>
+
+  <main class="panneau" id="panneau">
+    <section class="ecran accueil actif" id="ecranAccueil">
+      <h2>Construis ta <span>fusée</span> en répondant juste !</h2>
+      <p style="font-size:1.1rem;margin:12px 0 0">Chaque bonne réponse ajoute une pièce. Réponds vite pour gagner des bonus et enchaîne les bonnes réponses pour multiplier tes points. Tu as <b>3 vies</b>.</p>
+      <div class="manches">
+        <div class="manche-carte"><span class="ic" style="background:#ff4fa8">1</span><span><b>Antonymes éclair</b>Trouve le mot de sens contraire.</span></div>
+        <div class="manche-carte"><span class="ic" style="background:#7225e0">2</span><span><b>Qui a inventé quoi ?</b>Retrouve l’inventeur de chaque invention.</span></div>
+        <div class="manche-carte"><span class="ic" style="background:#0d9488">3</span><span><b>La frise du temps</b>Quelle invention est arrivée en premier ?</span></div>
+      </div>
+      <div><button class="btn" id="jouer" type="button">C’est parti !</button></div>
+      <p class="record" id="record"></p>
+    </section>
+
+    <section class="ecran" id="ecranJeu" aria-live="polite">
+      <div class="bandeau-manche"><span class="etiquette" id="etiquette"></span><span class="rang" id="rang"></span></div>
+      <div class="chrono" id="chrono" aria-hidden="true"><span id="chronoBarre"></span></div>
+      <div id="zoneQuestion"></div>
+      <div class="reponses" id="reponses"></div>
+      <div class="info" id="info" role="status"></div>
+    </section>
+
+    <section class="ecran fin" id="ecranFin">
+      <div class="medailles" id="medailles"></div>
+      <h2 id="finTitre"></h2>
+      <p id="finTexte" style="font-size:1.1rem;max-width:460px"></p>
+      <div class="gros-score" id="finScore"></div>
+      <p class="record" id="finRecord"></p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px"><button class="btn" id="rejouer" type="button">Rejouer</button></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /* ----------------------------------------------------------- Inventions (dates vérifiées) */
+  var INV = {
+    imprimerie: { nom: 'L’imprimerie à caractères mobiles', qui: 'Gutenberg', date: 'vers 1450', an: 1450,
+      svg: '<rect x="14" y="30" width="52" height="34" rx="6" fill="#7c3aed"/><rect x="22" y="14" width="36" height="20" rx="4" fill="#c4b5fd"/><rect x="20" y="42" width="40" height="6" rx="3" fill="#ede9fe"/><rect x="26" y="52" width="28" height="4" rx="2" fill="#ede9fe"/>' },
+    telephone: { nom: 'Le téléphone', qui: 'Graham Bell', date: '1876', an: 1876,
+      svg: '<path d="M22 18c-6 2-8 10-4 18 6 12 16 22 28 28 8 4 16 2 18-4l-10-10-8 4c-6-3-12-9-15-15l4-8z" fill="#2dd4bf" stroke="#0d9488" stroke-width="3"/>' },
+    ampoule: { nom: 'L’ampoule électrique durable', qui: 'Thomas Edison', date: '1879', an: 1879,
+      svg: '<circle cx="40" cy="32" r="20" fill="#fde047" stroke="#d97706" stroke-width="3"/><path d="M33 34c3-6 4-6 7 0s4 6 7 0" stroke="#d97706" stroke-width="3" fill="none"/><rect x="31" y="52" width="18" height="12" rx="3" fill="#a99fc8"/>' },
+    avion: { nom: 'L’avion à moteur', qui: 'les frères Wright', date: '1903', an: 1903,
+      svg: '<path d="M10 42l58-16-6 10-18 6 4 18-8 2-6-16-14 4-4 8-6 1 2-12z" fill="#60a5fa" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round"/>' },
+    braille: { nom: 'L’écriture braille', qui: 'Louis Braille', date: '1829', an: 1829,
+      svg: '<rect x="16" y="12" width="48" height="56" rx="8" fill="#fbcfe8"/><g fill="#be185d"><circle cx="30" cy="26" r="5"/><circle cx="30" cy="40" r="5"/><circle cx="50" cy="26" r="5"/><circle cx="50" cy="54" r="5"/><circle cx="30" cy="54" r="5" opacity=".25"/><circle cx="50" cy="40" r="5" opacity=".25"/></g>' },
+    automates: { nom: 'Des horloges à eau et des automates', qui: 'al-Jazari', date: 'vers 1206', an: 1206,
+      svg: '<circle cx="40" cy="40" r="24" fill="#ffedd5" stroke="#ea580c" stroke-width="3"/><path d="M40 24v16l10 8" stroke="#ea580c" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M28 66c4-4 8-4 12 0s8 4 12 0" stroke="#0ea5e9" stroke-width="3" fill="none"/>' },
+    cinema: { nom: 'Le cinématographe', qui: 'les frères Lumière', date: '1895', an: 1895,
+      svg: '<rect x="14" y="30" width="40" height="28" rx="6" fill="#334155"/><circle cx="26" cy="22" r="9" fill="#64748b"/><circle cx="44" cy="22" r="9" fill="#64748b"/><path d="M54 38l14-8v28l-14-8z" fill="#94a3b8"/>' },
+    web: { nom: 'Le web', qui: 'Tim Berners-Lee', date: '1989', an: 1989,
+      svg: '<circle cx="40" cy="40" r="24" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><path d="M16 40h48M40 16c8 8 8 40 0 48M40 16c-8 8-8 40 0 48" stroke="#2563eb" stroke-width="3" fill="none"/>' },
+    dynamite: { nom: 'La dynamite', qui: 'Alfred Nobel', date: '1867', an: 1867 },
+    radio: { nom: 'La radio', qui: 'Guglielmo Marconi', date: 'vers 1895', an: 1895 }
+  };
+
+  var MANCHES = [
+    { nom: 'Antonymes éclair', couleur: '#ff4fa8', temps: 12, questions: [
+      { q: 'allumer', c: ['éteindre', 'brancher', 'briller'] },
+      { q: 'ancien', c: ['moderne', 'vieux', 'antique'] },
+      { q: 'rapide', c: ['lent', 'vif', 'pressé'] },
+      { q: 'réussir', c: ['échouer', 'gagner', 'essayer'] },
+      { q: 'visible', c: ['invisible', 'clair', 'lisible'] },
+      { q: 'monter', c: ['descendre', 'grimper', 'lever'] },
+      { q: 'utile', c: ['inutile', 'pratique', 'efficace'] }
+    ] },
+    { nom: 'Qui a inventé quoi ?', couleur: '#7225e0', temps: 15, questions: [
+      { inv: 'ampoule', c: ['Thomas Edison', 'Graham Bell', 'Gutenberg'] },
+      { inv: 'telephone', c: ['Graham Bell', 'Thomas Edison', 'Louis Braille'] },
+      { inv: 'imprimerie', c: ['Gutenberg', 'Alfred Nobel', 'Tim Berners-Lee'] },
+      { inv: 'braille', c: ['Louis Braille', 'les frères Lumière', 'Gutenberg'] },
+      { inv: 'automates', c: ['al-Jazari', 'Thomas Edison', 'Guglielmo Marconi'] },
+      { inv: 'avion', c: ['les frères Wright', 'les frères Lumière', 'Graham Bell'] },
+      { inv: 'web', c: ['Tim Berners-Lee', 'Alfred Nobel', 'Gutenberg'] }
+    ] },
+    { nom: 'La frise du temps', couleur: '#0d9488', temps: 15, questions: [
+      ['imprimerie', 'telephone'], ['ampoule', 'avion'], ['braille', 'cinema'], ['automates', 'imprimerie'], ['avion', 'web'], ['dynamite', 'telephone'], ['braille', 'radio']
+    ] }
+  ];
+  var PAR_MANCHE = 5, PIECES = 15;
+
+  /* ----------------------------------------------------------- Outils */
+  function $(id) { return document.getElementById(id); }
+  function melanger(t) { t = t.slice(); for (var i = t.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = t[i]; t[i] = t[j]; t[j] = x; } return t; }
+  function envoyer(m) { m.lms = 1; try { parent.postMessage(m, '*'); } catch (e) {} }
+  var CLE = 'lv-labo-inventions', memo = {};
+  try { memo = JSON.parse(localStorage.getItem(CLE) || '{}') || {}; } catch (e) { memo = {}; }
+  function record() { return Number(memo.record || 0); }
+  function sauver() { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) {} }
+
+  /* Sons courts (Web Audio), coupables */
+  var audio = null, sonActif = true;
+  function bip(freqs, duree) {
+    if (!sonActif) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      freqs.forEach(function (f, i) {
+        var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * duree;
+        o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + duree);
+        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + duree);
+      });
+    } catch (e) {}
+  }
+  $('son').addEventListener('click', function () {
+    sonActif = !sonActif; this.setAttribute('aria-pressed', String(sonActif));
+    this.setAttribute('aria-label', sonActif ? 'Son activé' : 'Son coupé'); this.textContent = sonActif ? '♪' : '×';
+  });
+
+  /* ----------------------------------------------------------- Ciel étoilé */
+  (function () {
+    var c = $('ciel'), x = c.getContext('2d'), et = [];
+    function taille() { c.width = innerWidth; c.height = innerHeight; et = []; for (var i = 0; i < 110; i++) et.push({ x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 1.6 + .3, p: Math.random() * 6 }); }
+    taille(); addEventListener('resize', taille);
+    var reduit = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (function dessine(t) {
+      x.clearRect(0, 0, c.width, c.height);
+      et.forEach(function (s) { x.globalAlpha = .35 + .65 * Math.abs(Math.sin((t || 0) / 900 + s.p)); x.fillStyle = '#fff'; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill(); });
+      if (!reduit) requestAnimationFrame(dessine);
+    })();
+  })();
+
+  /* ----------------------------------------------------------- Partie */
+  var p; // état de la partie
+  var pieces = [].slice.call(document.querySelectorAll('#fusee .piece'));
+  function hud() {
+    $('score').textContent = p.score;
+    $('combo').textContent = '×' + p.mult;
+    $('vies').innerHTML = [0, 1, 2].map(function (i) {
+      return '<svg viewBox="0 0 24 24" class="' + (i < p.vies ? '' : 'perdue') + '" aria-hidden="true"><path d="M12 21s-8-5.5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.5-8 11-8 11z" fill="#ff4fa8"/></svg>';
+    }).join('');
+    $('vies').setAttribute('aria-label', 'Vies restantes : ' + p.vies);
+    $('pieces').textContent = 'Pièces : ' + p.pieces + ' / ' + PIECES;
+    $('jauge').style.width = (p.pieces / PIECES * 100) + '%';
+    pieces.forEach(function (el, i) { el.classList.toggle('visible', i < p.pieces); });
+  }
+  function ecran(id) { ['ecranAccueil', 'ecranJeu', 'ecranFin'].forEach(function (e) { $(e).classList.toggle('actif', e === id); }); }
+
+  function nouvellePartie() {
+    p = { manche: 0, n: 0, score: 0, vies: 3, mult: 1, serie: 0, pieces: 0, justes: 0, liste: [] };
+    $('fusee').classList.remove('decolle', 'allumee');
+    MANCHES.forEach(function (m, i) { p.liste[i] = melanger(m.questions).slice(0, PAR_MANCHE); });
+    hud(); ecran('ecranJeu'); poser();
+  }
+
+  var minuteur = null, fin = 0;
+  function poser() {
+    var m = MANCHES[p.manche], item = p.liste[p.manche][p.n], bonne, choix, html = '';
+    $('manche-mini').textContent = 'Manche ' + (p.manche + 1);
+    $('etiquette').textContent = 'Manche ' + (p.manche + 1) + ' · ' + m.nom;
+    $('etiquette').style.background = m.couleur;
+    $('rang').textContent = 'Question ' + (p.n + 1) + ' / ' + PAR_MANCHE;
+    $('info').className = 'info';
+    if (p.manche === 0) {
+      bonne = item.c[0]; choix = melanger(item.c).map(function (c) { return { t: c, ok: c === bonne }; });
+      html = '<div class="consigne">Quel est le contraire de…</div><div class="question">« ' + item.q + ' » ?</div>';
+      p.libelle = 'Antonyme de « ' + item.q + ' »';
+    } else if (p.manche === 1) {
+      var inv = INV[item.inv]; bonne = item.c[0];
+      choix = melanger(item.c).map(function (c) { return { t: c, ok: c === bonne }; });
+      html = '<div class="objet"><svg viewBox="0 0 80 80" aria-hidden="true">' + (inv.svg || '') + '</svg><div><div class="consigne" style="margin:0">Qui a inventé…</div><div class="question">' + inv.nom + ' ?</div></div></div>';
+      p.libelle = 'Inventeur : ' + inv.nom;
+      p.apres = inv.nom + ' : ' + inv.qui + ' (' + inv.date + ').';
+    } else {
+      var a = INV[item[0]], b = INV[item[1]];
+      choix = melanger([a, b]).map(function (x) { return { t: x.nom, sous: '???', ok: x.an === Math.min(a.an, b.an), inv: x }; });
+      bonne = (a.an < b.an ? a : b).nom;
+      html = '<div class="consigne">Laquelle de ces inventions est apparue en premier ?</div>';
+      p.libelle = 'Frise : ' + a.nom + ' / ' + b.nom;
+      p.apres = a.nom + ' : ' + a.date + ' · ' + b.nom + ' : ' + b.date + '.';
+    }
+    if (p.manche === 0) p.apres = 'Le contraire de « ' + item.q + ' » est « ' + bonne + ' ».';
+    p.bonne = bonne;
+    $('zoneQuestion').innerHTML = html;
+    $('reponses').innerHTML = choix.map(function (c, i) {
+      return '<button type="button" data-i="' + i + '">' + (c.inv ? '<svg viewBox="0 0 80 80" width="56" height="56" aria-hidden="true">' + (c.inv.svg || '<circle cx="40" cy="40" r="22" fill="#fee2e2" stroke="#dc2626" stroke-width="3"/>') + '</svg>' : '') + '<span>' + c.t + '</span>' + (c.inv ? '<small class="date" hidden>' + c.inv.date + '</small>' : '') + '</button>';
+    }).join('');
+    p.choix = choix;
+    [].forEach.call($('reponses').querySelectorAll('button'), function (b) { b.addEventListener('click', function () { repondre(Number(b.getAttribute('data-i')), b); }); });
+    var premier = $('reponses').querySelector('button'); if (premier) premier.focus({ preventScroll: true });
+    // Chrono
+    clearInterval(minuteur);
+    var duree = m.temps * 1000; fin = Date.now() + duree;
+    $('chrono').classList.remove('presse');
+    minuteur = setInterval(function () {
+      var reste = Math.max(0, fin - Date.now());
+      $('chronoBarre').style.transform = 'scaleX(' + (reste / duree) + ')';
+      $('chrono').classList.toggle('presse', reste < duree * .3);
+      if (reste <= 0) { clearInterval(minuteur); repondre(-1, null); }
+    }, 80);
+  }
+
+  function flottant(texte, el) {
+    var r = (el || $('panneau')).getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'flottant'; f.textContent = texte; f.style.left = (r.left + r.width / 2 - 30) + 'px'; f.style.top = (r.top + window.scrollY) + 'px';
+    document.body.appendChild(f); setTimeout(function () { f.remove(); }, 1000);
+  }
+
+  function repondre(i, bouton) {
+    clearInterval(minuteur);
+    var m = MANCHES[p.manche], c = i >= 0 ? p.choix[i] : null, juste = !!(c && c.ok);
+    var boutons = [].slice.call($('reponses').querySelectorAll('button'));
+    boutons.forEach(function (b, k) { b.disabled = true; if (p.choix[k].ok) b.classList.add('juste'); var d = b.querySelector('.date'); if (d) d.hidden = false; });
+    envoyer({ type: 'tentative', q: 'Labo des inventions · ' + p.libelle, r: c ? c.t : '(temps écoulé)', ok: juste });
+    var info = $('info');
+    if (juste) {
+      var reste = Math.max(0, fin - Date.now()) / 1000, bonus = Math.round(reste * 5);
+      var gain = (100 + bonus) * p.mult;
+      p.score += gain; p.justes++; p.serie++; p.mult = p.serie >= 6 ? 3 : p.serie >= 3 ? 2 : 1;
+      p.pieces = Math.min(PIECES, p.pieces + 1);
+      flottant('+' + gain, bouton);
+      bip([523, 659, 784], .09);
+      info.className = 'info visible bon'; info.textContent = (p.serie >= 3 ? 'Série de ' + p.serie + ' ! ' : 'Bravo ! ') + p.apres;
+    } else {
+      if (bouton) bouton.classList.add('faux');
+      p.vies--; p.serie = 0; p.mult = 1;
+      bip([330, 247], .14);
+      info.className = 'info visible rate'; info.textContent = (c ? 'Oups ! ' : 'Temps écoulé ! ') + 'La bonne réponse : ' + p.bonne + '. ' + (p.manche === 0 ? '' : p.apres);
+    }
+    hud();
+    setTimeout(suite, juste ? 1500 : 2600);
+  }
+
+  function suite() {
+    if (p.vies <= 0) return terminer(false);
+    p.n++;
+    if (p.n >= PAR_MANCHE) { p.n = 0; p.manche++; if (p.manche >= MANCHES.length) return terminer(true); bip([392, 523, 659, 784], .1); }
+    poser();
+  }
+
+  function medaille(couleur, pleine) {
+    return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 4h10l4 18h-12zM44 4H34l-4 18h12z" fill="' + (pleine ? '#7225e0' : '#d8cfea') + '"/><circle cx="32" cy="40" r="20" fill="' + (pleine ? couleur : '#ece6f6') + '"/><path d="M32 28l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="' + (pleine ? '#fff' : '#d8cfea') + '"/></svg>';
+  }
+
+  function terminer(gagne) {
+    clearInterval(minuteur);
+    var total = MANCHES.length * PAR_MANCHE, nb = p.justes >= 14 ? 3 : p.justes >= 10 ? 2 : p.justes >= 5 ? 1 : 0;
+    var nouveau = p.score > record();
+    if (nouveau) { memo.record = String(p.score); }
+    memo.dernier = String(p.score); memo.justes = p.justes + '/' + total; sauver();
+    envoyer({ type: 'tentative', q: 'Labo des inventions — Score final', r: p.score + ' points · ' + p.justes + '/' + total + ' bonnes réponses' + (gagne ? ' · fusée lancée' : ''), ok: null });
+    $('medailles').innerHTML = medaille('#f59e0b', nb >= 1) + medaille('#94a3b8', nb >= 2) + medaille('#ffd43b', nb >= 3);
+    $('finTitre').textContent = gagne ? (p.pieces >= PIECES ? 'Décollage réussi !' : 'Fusée lancée !') : 'La fusée n’a pas décollé…';
+    $('finTexte').textContent = gagne ? 'Bravo, inventeur ! Tu as donné ' + p.justes + ' bonnes réponses sur ' + total + '.' : 'Tu n’as plus de vies. Relis les leçons de l’unité et retente ta chance !';
+    $('finScore').textContent = p.score + ' pts';
+    $('finRecord').textContent = nouveau ? 'Nouveau record !' : 'Record : ' + record() + ' pts';
+    if (gagne) {
+      $('fusee').classList.add('allumee');
+      bip([262, 330, 392, 523, 659, 784, 1046], .12);
+      setTimeout(function () { $('fusee').classList.add('decolle'); }, 600);
+      setTimeout(function () { ecran('ecranFin'); }, 1400);
+    } else { ecran('ecranFin'); }
+    $('rejouer').focus({ preventScroll: true });
+  }
+
+  $('jouer').addEventListener('click', nouvellePartie);
+  $('rejouer').addEventListener('click', nouvellePartie);
+  $('record').textContent = record() ? 'Ton record : ' + record() + ' points' : '';
+  p = { score: 0, vies: 3, mult: 1, pieces: 3 };
+  hud();
+})();
+</script>
+</body>
+</html>

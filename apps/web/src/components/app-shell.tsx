@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Role } from '@lms/shared';
 import { useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { BoutonConsoIa } from './bouton-conso-ia';
 import { useEspaceEnfant } from './enfant';
 import { Logo } from './logo';
 import { LanguagePills } from './language-pills';
@@ -65,6 +66,7 @@ function useNavItems(): SideItem[] {
       { href: '/exercices', label: t('exercises'), icon: ICONS.puzzle },
       { href: '/devoirs', label: t('homework'), icon: ICONS.clipboard },
       { href: '/statistiques', label: t('stats'), icon: ICONS.chart },
+      { href: '/rapports', label: t('reports'), icon: ICONS.report },
     );
   }
   if (role === 'ADMINISTRATEUR' || role === 'RESPONSABLE_PEDAGOGIQUE') {
@@ -78,7 +80,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   useEspaceEnfant(user?.role === 'ELEVE');
   return (
-    <SidebarShell homeHref="/dashboard" ariaLabel={t('main')} items={useNavItems()}>
+    <SidebarShell
+      homeHref="/dashboard"
+      ariaLabel={t('main')}
+      items={useNavItems()}
+      vedette={
+        user && user.role !== 'ELEVE' && user.role !== 'PARENT' ? (
+          <BoutonConsoIa href="/ia" />
+        ) : undefined
+      }
+    >
       {children}
     </SidebarShell>
   );

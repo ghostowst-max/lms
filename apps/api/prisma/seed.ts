@@ -8,7 +8,9 @@ import { join } from 'node:path';
 import { Prisma, PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { authenticator } from 'otplib';
+import { validerContenu } from '@lms/shared';
 import { encryptSecret } from '../src/auth/crypto';
+import { LeconUnite, SECTIONS_INVENTIONS, UNITE_INVENTIONS } from './contenus/francais-6e-u3';
 
 const DEMO_PASSWORD = 'Demo-Passw0rd-2025';
 const DEMO_TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
@@ -462,6 +464,263 @@ async function ensureCoursActivites(
   return { cree: true, majs: 0 };
 }
 
+/** JSON a cles triees : PostgreSQL (jsonb) ne conserve pas l'ordre des cles. */
+const stable = (v: unknown): string =>
+  JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(
+          Object.entries(x as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)),
+        )
+      : x,
+  );
+
+/**
+ * Cours complet « Francais 6e — Unite 3 : Inventions et decouvertes » (prisma/contenus/
+ * francais-6e-u3.ts) pour les classes de 6eme : 15 lecons, les deux livres interactifs, l'activite
+ * « L'atelier des inventeurs » (integree) et le jeu « Le labo des inventions » (visible aussi dans
+ * « Let's play »). Idempotent : si le cours existe, les pages HTML et les lecons modifiees sont
+ * resynchronisees (nouvelle version publiee).
+ */
+async function ensureUniteInventions(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (!eid) return;
+  const matiere = await prisma.matiere.findFirst({
+    where: { etablissementId: eid, code: 'FR', deletedAt: null },
+  });
+  const niveau = await prisma.niveau.findFirst({
+    where: { etablissementId: eid, nom: '6eme', deletedAt: null },
+  });
+  if (!matiere || !niveau) return;
+  const classes = await prisma.classe.findMany({
+    where: { etablissementId: eid, niveauId: niveau.id, deletedAt: null, archivee: false },
+  });
+  const aff = await prisma.affectation.findFirst({
+    where: {
+      etablissementId: eid,
+      matiereId: matiere.id,
+      classeId: { in: classes.map((k) => k.id) },
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+  if (!aff || classes.length === 0) return;
+  const auteurId = aff.enseignantId;
+  for (const classe of classes)
+    await prisma.affectation.upsert({
+      where: {
+        enseignantId_classeId_matiereId: {
+          enseignantId: auteurId,
+          classeId: classe.id,
+          matiereId: matiere.id,
+        },
+      },
+      update: {},
+      create: {
+        etablissementId: eid,
+        enseignantId: auteurId,
+        classeId: classe.id,
+        matiereId: matiere.id,
+      },
+    });
+
+  const dossier = join(__dirname, 'activites', 'francais-6e-u3');
+  const PAGES: Record<
+    NonNullable<LeconUnite['activite']>,
+    { titre: string; description: string; html: string; integre: boolean }
+  > = {
+    livre1: {
+      titre: 'Livre — Section 1 : Renseigner sur les inventions',
+      description: 'La magie des mots 6e, unité 3 : livre interactif.',
+      html: livreHtml('6e', 0),
+      integre: true,
+    },
+    livre2: {
+      titre: 'Livre — Section 2 : Expliquer un phénomène',
+      description: 'La magie des mots 6e, unité 3 : livre interactif.',
+      html: livreHtml('6e', 1),
+      integre: true,
+    },
+    atelier: {
+      titre: 'L’atelier des inventeurs',
+      description: 'Six ateliers d’entraînement sur l’unité 3, avec étoiles et diplôme.',
+      html: readFileSync(join(dossier, 'atelier-inventeurs.html'), 'utf8'),
+      integre: true,
+    },
+    jeu: {
+      titre: 'Le labo des inventions',
+      description:
+        'Construis ta fusée en répondant juste : antonymes, inventeurs et frise du temps.',
+      html: readFileSync(join(dossier, 'jeu-labo-inventions.html'), 'utf8'),
+      integre: false,
+    },
+  };
+
+  let cours = await prisma.cours.findFirst({
+    where: {
+      etablissementId: eid,
+      niveauId: niveau.id,
+      titre: UNITE_INVENTIONS.titre,
+      deletedAt: null,
+    },
+  });
+  const cree = !cours;
+  if (!cours)
+    cours = await prisma.cours.create({
+      data: {
+        etablissementId: eid,
+        auteurId,
+        matiereId: matiere.id,
+        niveauId: niveau.id,
+        titre: UNITE_INVENTIONS.titre,
+        description: UNITE_INVENTIONS.description,
+        statut: 'PUBLIE',
+        publieLe: new Date(),
+        classes: { create: classes.map((k) => ({ classeId: k.id })) },
+      },
+    });
+  const coursId = cours.id;
+
+  // Pages HTML (repérées par leur titre dans le cours).
+  const jeux: Record<string, string> = {};
+  let ordreJeu = 0;
+  for (const [cle, pg] of Object.entries(PAGES)) {
+    const existant = await prisma.jeu.findFirst({
+      where: { coursId, titre: pg.titre, deletedAt: null },
+    });
+    if (existant) {
+      if (existant.html !== pg.html || existant.integre !== pg.integre)
+        await prisma.jeu.update({
+          where: { id: existant.id },
+          data: {
+            html: pg.html,
+            integre: pg.integre,
+            description: pg.description,
+            version: { increment: 1 },
+          },
+        });
+      jeux[cle] = existant.id;
+    } else {
+      const j = await prisma.jeu.create({
+        data: {
+          etablissementId: eid,
+          coursId,
+          auteurId,
+          titre: pg.titre,
+          description: pg.description,
+          html: pg.html,
+          ordre: ordreJeu,
+          integre: pg.integre,
+        },
+      });
+      jeux[cle] = j.id;
+    }
+    ordreJeu++;
+  }
+
+  // Architecture Section (module) > Sous-section (chapitre) > Unité (leçon). Les éléments existants
+  // sont retrouvés par leur titre et déplacés : la progression des élèves est conservée.
+  let majs = 0;
+  const modulesGardes: string[] = [];
+  const chapitresGardes: string[] = [];
+  for (const [i, sec] of SECTIONS_INVENTIONS.entries()) {
+    const mod =
+      (await prisma.module.findFirst({ where: { coursId, titre: sec.titre, deletedAt: null } })) ??
+      (await prisma.module.create({
+        data: { etablissementId: eid, coursId, titre: sec.titre, ordre: i },
+      }));
+    if (mod.ordre !== i) await prisma.module.update({ where: { id: mod.id }, data: { ordre: i } });
+    modulesGardes.push(mod.id);
+    for (const [k, ss] of sec.sousSections.entries()) {
+      let chapitre = await prisma.chapitre.findFirst({
+        where: { coursId, titre: ss.titre, deletedAt: null },
+      });
+      if (!chapitre)
+        chapitre = await prisma.chapitre.create({
+          data: { etablissementId: eid, coursId, moduleId: mod.id, titre: ss.titre, ordre: k },
+        });
+      else if (chapitre.moduleId !== mod.id || chapitre.ordre !== k)
+        await prisma.chapitre.update({
+          where: { id: chapitre.id },
+          data: { moduleId: mod.id, ordre: k },
+        });
+      chapitresGardes.push(chapitre.id);
+      for (const [j, l] of ss.unites.entries()) {
+        const contenu: Prisma.InputJsonObject = {
+          type: 'doc',
+          content: [
+            ...(l.blocs as unknown as Prisma.InputJsonObject[]),
+            ...(l.activite
+              ? [
+                  {
+                    type: 'activite',
+                    attrs: { jeuId: jeux[l.activite], titre: PAGES[l.activite].titre },
+                  },
+                ]
+              : []),
+          ],
+        };
+        const erreurs = validerContenu(contenu);
+        if (erreurs.length)
+          throw new Error(`Leçon « ${l.titre} » invalide : ${erreurs.join(', ')}`);
+        const lecon = await prisma.lecon.findFirst({
+          where: { coursId, titre: l.titre, deletedAt: null },
+          include: { versionPubliee: true },
+        });
+        if (lecon && (lecon.chapitreId !== chapitre.id || lecon.ordre !== j))
+          await prisma.lecon.update({
+            where: { id: lecon.id },
+            data: { chapitreId: chapitre.id, ordre: j },
+          });
+        if (lecon && stable(lecon.versionPubliee?.contenu) === stable(contenu)) continue;
+        const l2 =
+          lecon ??
+          (await prisma.lecon.create({
+            data: {
+              etablissementId: eid,
+              coursId,
+              chapitreId: chapitre.id,
+              titre: l.titre,
+              ordre: j,
+              brouillon: contenu,
+            },
+          }));
+        const dernier = await prisma.leconVersion.findFirst({
+          where: { leconId: l2.id },
+          orderBy: { numero: 'desc' },
+        });
+        const version = await prisma.leconVersion.create({
+          data: {
+            etablissementId: eid,
+            leconId: l2.id,
+            numero: (dernier?.numero ?? 0) + 1,
+            contenu,
+            libelle: 'Publication',
+            auteurId,
+          },
+        });
+        await prisma.lecon.update({
+          where: { id: l2.id },
+          data: { brouillon: contenu, versionPublieeId: version.id, dernierSnapshotLe: new Date() },
+        });
+        majs++;
+      }
+    }
+  }
+  // Anciens modules / chapitres devenus vides (ancienne structure) : suppression douce.
+  const maintenant = new Date();
+  const ch = await prisma.chapitre.updateMany({
+    where: { coursId, deletedAt: null, id: { notIn: chapitresGardes } },
+    data: { deletedAt: maintenant },
+  });
+  const mo = await prisma.module.updateMany({
+    where: { coursId, deletedAt: null, id: { notIn: modulesGardes } },
+    data: { deletedAt: maintenant },
+  });
+  if (ch.count + mo.count > 0) majs++;
+  if (cree) process.stdout.write('Unite 3 de francais (6e) ajoutee.\n');
+  else if (majs > 0)
+    process.stdout.write(`Unite 3 de francais (6e) : ${majs} lecon(s) mise(s) a jour.\n`);
+}
+
 async function etablissementDemo(): Promise<string | null> {
   const etab = await prisma.etablissement.findUnique({ where: { slug: 'college-demo' } });
   return etab?.id ?? null;
@@ -809,6 +1068,56 @@ async function ensureNomsDemo(): Promise<void> {
   if (n > 0) process.stdout.write(`Noms de demonstration mis a jour : ${n} compte(s).\n`);
 }
 
+/** Genre des prenoms de demonstration (donnee saisie ici, jamais deduite du prenom a l'execution). */
+const GENRE_DEMO: Record<string, 'F' | 'M'> = {
+  Lina: 'F',
+  Yassine: 'M',
+  Salma: 'F',
+  Adam: 'M',
+  Imane: 'F',
+  Rayan: 'M',
+  Aya: 'F',
+  Hamza: 'M',
+  Nour: 'F',
+  Ilyas: 'M',
+  Malak: 'F',
+  Anas: 'M',
+  Hiba: 'F',
+  Omar: 'M',
+  Douae: 'F',
+  Zakaria: 'M',
+  Meryem: 'F',
+  Ayoub: 'M',
+  Kenza: 'F',
+  Mehdi: 'M',
+  Khadija: 'F',
+  Mustapha: 'M',
+  Samira: 'F',
+  Abdelkader: 'M',
+  Latifa: 'F',
+  Hassan: 'M',
+  Nadia: 'F',
+  Youssef: 'M',
+  Rachid: 'M',
+  Karim: 'M',
+};
+
+/** Renseigne le genre (personnage de l'avatar) des comptes de demonstration qui n'en ont pas. */
+async function ensureGenresDemo(): Promise<void> {
+  const comptes = await prisma.utilisateur.findMany({
+    where: { email: { endsWith: `@${DOMAIN}` }, genre: null },
+    select: { id: true, prenom: true },
+  });
+  let n = 0;
+  for (const u of comptes) {
+    const genre = GENRE_DEMO[u.prenom];
+    if (!genre) continue;
+    await prisma.utilisateur.update({ where: { id: u.id }, data: { genre } });
+    n++;
+  }
+  if (n > 0) process.stdout.write(`Genres de demonstration renseignes : ${n} compte(s).\n`);
+}
+
 /** Compte plateforme (hors etablissement scolaire) : idempotent, cree meme si la demo existe deja. */
 async function ensureSuperAdmin(): Promise<void> {
   const email = `superadmin@${DOMAIN}`;
@@ -844,7 +1153,9 @@ async function main(): Promise<void> {
     await ensureMagieDesMots();
     await ensureMathsU3();
     await ensureLeconVideo();
+    await ensureUniteInventions();
     await ensureActiviteDemo();
+    await ensureGenresDemo();
     return;
   }
   const passwordHash = await argon2.hash(DEMO_PASSWORD, { type: argon2.argon2id });
@@ -999,7 +1310,9 @@ async function main(): Promise<void> {
   await ensureMagieDesMots();
   await ensureMathsU3();
   await ensureLeconVideo();
+  await ensureUniteInventions();
   await ensureActiviteDemo();
+  await ensureGenresDemo();
 
   process.stdout.write(
     `Seed termine. Mot de passe : ${DEMO_PASSWORD} ; secret TOTP du personnel : ${DEMO_TOTP_SECRET} ` +

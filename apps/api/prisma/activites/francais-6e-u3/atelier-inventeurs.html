@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'atelier des inventeurs — Français 6e, unité 3</title>
+<style>
+  :root {
+    --encre: #24164a; --texte: #3b3155; --doux: #6b5f86; --fond: #fbf7f0; --carte: #fff;
+    --bord: #efe6d6; --relief: #e7dcc6; --violet: #7225e0; --violet-f: #4b1597; --jaune: #ffd43b;
+    --vert: #16a34a; --vert-doux: #e7f8ec; --rouge: #dc2626; --rouge-doux: #fde8e8;
+    --rond: ui-rounded, 'Arial Rounded MT Bold', 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--fond); color: var(--texte); min-height: 100vh; font-size: 17px; line-height: 1.5; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+  h1, h2, h3 { font-family: var(--rond); color: var(--encre); margin: 0; }
+  .page { max-width: 1060px; margin: 0 auto; padding: 18px 18px 40px; }
+
+  /* En-tete */
+  .entete { position: relative; overflow: hidden; border-radius: 30px; padding: 26px 28px; color: #fff; background: linear-gradient(135deg, #9b4dff, #5a17b8); box-shadow: 0 6px 0 #3d0f82; display: flex; align-items: center; gap: 22px; }
+  .entete h1 { color: #fff; font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.1; }
+  .entete p { margin: 6px 0 0; font-size: 1.05rem; opacity: .95; max-width: 560px; }
+  .entete .deco { position: absolute; border-radius: 50%; pointer-events: none; }
+  .entete .bilan { margin-inline-start: auto; position: relative; background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.35); border-radius: 22px; padding: 12px 18px; text-align: center; min-width: 150px; }
+  .entete .bilan b { display: block; font-family: var(--rond); font-size: 2rem; line-height: 1; }
+  .ampoule { flex-shrink: 0; width: 92px; height: 92px; position: relative; animation: flotte 4s ease-in-out infinite; }
+  @keyframes flotte { 50% { transform: translateY(-8px) rotate(4deg); } }
+
+  /* Carte des ateliers */
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; margin-top: 24px; }
+  .atelier { position: relative; text-align: start; border: 2px solid var(--bord); background: var(--carte); border-radius: 26px; padding: 0; overflow: hidden; box-shadow: 0 6px 0 var(--relief); transition: transform .15s, box-shadow .15s; display: flex; flex-direction: column; }
+  .atelier:hover { transform: translateY(-4px) rotate(-.4deg); box-shadow: 0 10px 0 var(--relief); }
+  .atelier .bandeau { height: 96px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .atelier .bandeau i { position: absolute; border-radius: 50%; opacity: .35; background: #fff; }
+  .atelier .icone { width: 62px; height: 62px; border-radius: 20px; background: rgba(255,255,255,.95); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 rgba(0,0,0,.15); position: relative; }
+  .atelier .corps { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .atelier h2 { font-size: 1.25rem; }
+  .atelier .num { font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--doux); }
+  .etoiles { display: flex; gap: 4px; margin-top: auto; padding-top: 8px; }
+  .etoiles svg { width: 26px; height: 26px; }
+  .statut { position: absolute; top: 12px; inset-inline-end: 12px; background: #fff; border-radius: 999px; padding: 3px 10px; font-size: .78rem; font-weight: 800; color: var(--encre); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+  .statut.fait { background: var(--vert); color: #fff; }
+
+  /* Atelier ouvert */
+  .vue { display: none; }
+  .vue.active { display: block; animation: entre .35s ease; }
+  @keyframes entre { from { opacity: 0; transform: translateY(14px); } }
+  .barre-haut { display: flex; align-items: center; gap: 14px; margin: 22px 0 14px; flex-wrap: wrap; }
+  .retour { border: 2px solid var(--bord); background: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 800; color: var(--encre); box-shadow: 0 3px 0 var(--relief); }
+  .points { display: flex; gap: 6px; margin-inline-start: auto; }
+  .points span { width: 14px; height: 14px; border-radius: 50%; background: #e5dcf5; transition: transform .2s, background .2s; }
+  .points span.cours { background: var(--violet); transform: scale(1.3); }
+  .points span.bon { background: var(--vert); }
+  .points span.moyen { background: #f59e0b; }
+  .points span.rate { background: var(--rouge); }
+  .carte-q { background: #fff; border: 2px solid var(--bord); border-radius: 30px; box-shadow: 0 7px 0 var(--relief); overflow: hidden; }
+  .carte-q .tete { padding: 18px 24px; color: #fff; display: flex; align-items: center; gap: 14px; }
+  .carte-q .tete h2 { color: #fff; font-size: 1.35rem; }
+  .carte-q .tete small { display: block; opacity: .9; font-weight: 700; }
+  .carte-q .contenu { padding: 24px; }
+  .enonce { font-size: 1.3rem; font-weight: 700; color: var(--encre); margin: 0 0 18px; }
+  .enonce mark { background: linear-gradient(transparent 55%, #ffe56b 55%); color: inherit; padding: 0 2px; }
+  .choix { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .choix button { border: 2px solid var(--bord); background: #fff; border-radius: 20px; padding: 14px 16px; font-size: 1.12rem; font-weight: 700; color: var(--encre); text-align: start; box-shadow: 0 4px 0 var(--relief); transition: transform .12s, border-color .12s, background .12s; display: flex; align-items: center; gap: 12px; }
+  .choix button:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--violet); }
+  .choix button .lettre { flex-shrink: 0; width: 34px; height: 34px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-family: var(--rond); }
+  .choix button.choisi { border-color: var(--violet); background: #f3ebff; box-shadow: 0 4px 0 #c7a8ff; }
+  .choix button.juste { border-color: var(--vert); background: var(--vert-doux); box-shadow: 0 4px 0 #9fe0b6; }
+  .choix button.faux { border-color: var(--rouge); background: var(--rouge-doux); box-shadow: 0 4px 0 #f5b5b5; animation: secoue .4s; }
+  @keyframes secoue { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .saisie { display: flex; gap: 10px; flex-wrap: wrap; }
+  .saisie input { flex: 1; min-width: 220px; font-size: 1.25rem; padding: 14px 18px; border: 2px solid var(--bord); border-radius: 18px; box-shadow: inset 0 2px 4px rgba(0,0,0,.05); color: var(--encre); font-weight: 700; }
+  .saisie input.juste { border-color: var(--vert); background: var(--vert-doux); }
+  .saisie input.faux { border-color: var(--rouge); background: var(--rouge-doux); animation: secoue .4s; }
+  .actions { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; align-items: center; }
+  .btn { border: 0; border-radius: 999px; padding: 13px 26px; font-weight: 800; font-size: 1.08rem; color: #fff; background: var(--violet); box-shadow: 0 5px 0 var(--violet-f); transition: transform .12s; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--violet-f); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.jaune { background: var(--jaune); color: var(--encre); box-shadow: 0 5px 0 #d9a900; }
+  .retour-msg { margin-top: 18px; border-radius: 20px; padding: 14px 18px; display: none; gap: 12px; align-items: flex-start; font-size: 1.05rem; }
+  .retour-msg.visible { display: flex; animation: entre .25s ease; }
+  .retour-msg.bon { background: var(--vert-doux); color: #14532d; border: 2px solid #9fe0b6; }
+  .retour-msg.aide { background: #fff6c7; color: #5c3d00; border: 2px solid #f5d76e; }
+  .retour-msg.rate { background: var(--rouge-doux); color: #7f1d1d; border: 2px solid #f5b5b5; }
+  .retour-msg .pastille { flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; }
+
+  /* Fin d'atelier et diplome */
+  .fin { text-align: center; padding: 34px 24px; }
+  .fin .grandes svg { width: 64px; height: 64px; margin: 0 4px; animation: pop .5s cubic-bezier(.3,1.6,.5,1) backwards; }
+  .fin .grandes svg:nth-child(2) { animation-delay: .15s; } .fin .grandes svg:nth-child(3) { animation-delay: .3s; }
+  @keyframes pop { from { transform: scale(0) rotate(-40deg); } }
+  .fin h2 { font-size: 1.8rem; margin: 12px 0 6px; }
+  .diplome { display: none; margin-top: 26px; position: relative; border-radius: 30px; padding: 34px 28px; text-align: center; background: #fffdf5; border: 6px double #d9a900; box-shadow: 0 8px 0 #ecd27a; }
+  .diplome.visible { display: block; animation: entre .5s ease; }
+  .diplome h2 { font-size: 2.1rem; color: #5a17b8; }
+  .diplome .sceau { width: 96px; height: 96px; margin: 0 auto 10px; }
+  canvas#confettis { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  @media (max-width: 640px) { .entete { flex-direction: column; text-align: center; } .entete .bilan { margin: 0; } }
+</style>
+</head>
+<body>
+<canvas id="confettis" aria-hidden="true"></canvas>
+<div class="page">
+  <header class="entete">
+    <span class="deco" style="width:220px;height:220px;background:#ff7ac6;opacity:.35;top:-90px;inset-inline-end:120px"></span>
+    <span class="deco" style="width:140px;height:140px;background:#ffd43b;opacity:.4;bottom:-70px;inset-inline-start:-30px"></span>
+    <svg class="ampoule" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="42" r="30" fill="#ffe27a"/>
+      <circle cx="50" cy="42" r="30" fill="none" stroke="#fff" stroke-width="4" opacity=".6"/>
+      <path d="M40 46c3-8 7-8 10 0s7 8 10 0" stroke="#d97706" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <rect x="38" y="70" width="24" height="8" rx="3" fill="#c7c0dd"/><rect x="40" y="79" width="20" height="7" rx="3" fill="#a99fc8"/>
+      <path d="M14 20l8 6M86 20l-8 6M8 46h9M83 46h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <div style="position:relative">
+      <h1>L'atelier des inventeurs</h1>
+      <p>Six ateliers pour t'entraîner sur l'unité 3. Réponds juste du premier coup pour gagner trois étoiles, et décroche ton diplôme d'inventeur !</p>
+    </div>
+    <div class="bilan" aria-live="polite"><b id="totalEtoiles">0</b>étoiles sur 18</div>
+  </header>
+
+  <section id="vueCarte" class="vue active" aria-label="Choisis un atelier">
+    <div class="grille" id="grille"></div>
+    <div class="diplome" id="diplome" role="status">
+      <svg class="sceau" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="40" fill="#ffd43b"/><circle cx="50" cy="50" r="31" fill="#fff3c4"/>
+        <path d="M50 28l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#d97706"/>
+        <path d="M32 84l-6 14 12-4 6 10 6-16M68 84l6 14-12-4-6 10-6-16" fill="#7225e0"/>
+      </svg>
+      <h2>Diplôme d'inventeur</h2>
+      <p style="font-size:1.15rem;margin:8px 0 0">Bravo ! Tu as terminé les six ateliers avec <b id="diplomeEtoiles">0</b> étoiles sur 18.</p>
+      <p style="color:var(--doux);margin:6px 0 0">Tu maîtrises la négation, l'impératif, la cause et la conséquence, le conditionnel, « tout » et le vocabulaire de l'invention.</p>
+      <div class="actions" style="justify-content:center"><button class="btn jaune" id="toutRecommencer" type="button">Tout recommencer</button></div>
+    </div>
+  </section>
+
+  <section id="vueAtelier" class="vue" aria-live="polite">
+    <div class="barre-haut">
+      <button class="retour" id="retour" type="button">← Les ateliers</button>
+      <div class="points" id="points" aria-hidden="true"></div>
+    </div>
+    <div class="carte-q">
+      <div class="tete" id="tete"></div>
+      <div class="contenu" id="contenu"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /* ------------------------------------------------------------------ Données */
+  var ATELIERS = [
+    { id: 'a1', titre: 'La négation', sous: 'ne… pas, ne… jamais, personne ne…', couleur: '#dc2626', fond: 'linear-gradient(135deg,#ff6b6b,#dc2626)',
+      icone: '<circle cx="24" cy="24" r="15" fill="none" stroke="#dc2626" stroke-width="5"/><path d="M14 34L34 14" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>',
+      q: [
+        { t: 'Quelle phrase est à la forme négative ?', c: ['La lampe s’allume.', 'La lampe ne s’allume pas.', 'La lampe s’allume-t-elle ?'], r: 1, aide: 'Cherche les deux mots qui entourent le verbe : ne… pas.' },
+        { t: 'Mets à la forme négative : « Le robot parle. »', s: ['le robot ne parle pas'], aide: 'Place « ne » avant le verbe et « pas » après : Le robot ne… pas.' },
+        { t: 'Complète : « Il ___ a ___ abandonné. »', c: ['n’ … pas', 'ne … pas', 'pas … ne'], r: 0, aide: 'Devant une voyelle, « ne » devient « n’ ». Au passé composé, la négation entoure l’auxiliaire.' },
+        { t: 'Quel est le contraire de « Ali invente <mark>toujours</mark> » ?', c: ['Ali n’invente jamais.', 'Ali n’invente plus.', 'Ali invente rarement.'], r: 0, aide: 'Le contraire de « toujours » est « jamais ».' },
+        { t: 'Quelle phrase est bien écrite ?', c: ['Personne a vu le robot.', 'Personne n’a pas vu le robot.', 'Personne n’a vu le robot.'], r: 2, aide: '« Personne » remplace « pas » : on écrit « personne ne… » sans « pas ».' }
+      ] },
+    { id: 'a2', titre: 'L’impératif', sous: 'Donner un ordre ou un conseil', couleur: '#d97706', fond: 'linear-gradient(135deg,#ffc23a,#f97316)',
+      icone: '<path d="M10 20l20-9v26l-20-9z" fill="#f97316"/><rect x="6" y="19" width="8" height="10" rx="3" fill="#d97706"/><path d="M34 17c4 3 4 11 0 14M38 13c7 6 7 16 0 22" stroke="#d97706" stroke-width="3" fill="none" stroke-linecap="round"/>',
+      q: [
+        { t: '« Brancher » à l’impératif, 2e personne du singulier :', c: ['Branches !', 'Branche !', 'Branchez !'], r: 1, aide: 'Les verbes du 1er groupe ne prennent pas de « s » à l’impératif (tu).' },
+        { t: 'Conjugue « allumer » (nous) : « ___ la lampe ! »', s: ['allumons'], aide: 'Avec « nous », la terminaison est « -ons ».' },
+        { t: 'Quelle phrase contient un verbe à l’impératif ?', c: ['Vous appuyez sur le bouton.', 'Appuyez sur le bouton.', 'Il appuie sur le bouton.'], r: 1, aide: 'À l’impératif, il n’y a pas de sujet.' },
+        { t: 'Choisis la bonne écriture :', c: ['Pense-y !', 'Penses-y !', 'Pensent-y !'], r: 1, aide: 'Devant « y » et « en », on ajoute un « s » pour la prononciation.' },
+        { t: 'Mets à l’impératif : « Vous rangez le matériel. » → « ___ le matériel ! »', s: ['rangez'], aide: 'Supprime simplement le sujet « vous ».' }
+      ] },
+    { id: 'a3', titre: 'Cause et conséquence', sous: 'car, parce que, donc, c’est pourquoi', couleur: '#0b7471', fond: 'linear-gradient(135deg,#2dd4bf,#0d9488)',
+      icone: '<rect x="6" y="18" width="16" height="12" rx="6" fill="none" stroke="#0d9488" stroke-width="4"/><rect x="26" y="18" width="16" height="12" rx="6" fill="none" stroke="#0d9488" stroke-width="4"/><path d="M18 24h12" stroke="#0b7471" stroke-width="4" stroke-linecap="round"/>',
+      q: [
+        { t: '« L’eau s’évapore <mark>car le soleil la chauffe</mark>. » La partie surlignée exprime :', c: ['la cause', 'la conséquence'], r: 0, aide: 'Demande-toi : pourquoi l’eau s’évapore-t-elle ?' },
+        { t: '« La batterie est vide, <mark>donc le robot s’arrête</mark>. » La partie surlignée exprime :', c: ['la cause', 'la conséquence'], r: 1, aide: '« Donc » annonce le résultat, ce qui se produit ensuite.' },
+        { t: 'Complète : « ___ l’ampoule, on peut lire le soir. »', c: ['À cause de', 'Grâce à', 'Donc'], r: 1, aide: 'La cause est positive : on utilise « grâce à ».' },
+        { t: 'Complète : « Il pleut beaucoup, ___ les rivières débordent. »', c: ['parce que', 'car', 'c’est pourquoi'], r: 2, aide: 'La suite de la phrase est un résultat : il faut un mot de conséquence.' },
+        { t: 'Quel mot introduit une cause ?', c: ['donc', 'puisque', 'alors'], r: 1, aide: '« Donc » et « alors » annoncent une conséquence.' }
+      ] },
+    { id: 'a4', titre: 'Le conditionnel', sous: 'Imaginer, souhaiter, demander poliment', couleur: '#1d4ed8', fond: 'linear-gradient(135deg,#60a5fa,#2563eb)',
+      icone: '<path d="M14 32a8 8 0 010-16 11 11 0 0121-2 7 7 0 012 14z" fill="#60a5fa"/><path d="M18 38l2-4M26 38l2-4M34 38l2-4" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>',
+      q: [
+        { t: 'Si j’étais inventeur, je (créer) ___ un robot.', s: ['creerais'], accents: 'créerais', aide: 'Infinitif + terminaison de l’imparfait : je créer + ais.' },
+        { t: 'Nous (finir) ___ le projet si nous avions le temps.', c: ['finirons', 'finissions', 'finirions'], r: 2, aide: 'Au conditionnel, on entend le « r » + « -ions ».' },
+        { t: 'Quelle phrase est au conditionnel ?', c: ['Je voudrais un livre.', 'Je voudrai un livre demain.', 'Je veux un livre.'], r: 0, aide: 'La terminaison du conditionnel avec « je » est « -rais ».' },
+        { t: 'Vous (inventer) ___ une machine extraordinaire.', s: ['inventeriez'], aide: 'inventer + iez.' },
+        { t: 'Ils (aimer) ___ voler comme un oiseau.', c: ['aimeront', 'aimeraient', 'aimaient'], r: 1, aide: 'Il faut le « r » du futur et la terminaison « -aient ».' }
+      ] },
+    { id: 'a5', titre: 'tout, toute, tous, toutes', sous: 'Accorder avec le nom', couleur: '#7c3aed', fond: 'linear-gradient(135deg,#c084fc,#7c3aed)',
+      icone: '<rect x="8" y="10" width="32" height="8" rx="4" fill="#c084fc"/><rect x="8" y="21" width="32" height="8" rx="4" fill="#a855f7"/><rect x="8" y="32" width="32" height="8" rx="4" fill="#7c3aed"/>',
+      q: [
+        { t: '« ___ les inventeurs sont curieux. »', c: ['Tout', 'Tous', 'Toutes'], r: 1, aide: '« Les inventeurs » : masculin pluriel.' },
+        { t: '« Edison a travaillé ___ la nuit. »', c: ['tout', 'toute', 'toutes'], r: 1, aide: '« La nuit » : féminin singulier.' },
+        { t: '« ___ les machines fonctionnent. »', c: ['Tous', 'Toute', 'Toutes'], r: 2, aide: '« Les machines » : féminin pluriel.' },
+        { t: '« J’ai lu ___ le livre. »', c: ['tout', 'toute', 'tous'], r: 0, aide: '« Le livre » : masculin singulier.' },
+        { t: 'Complète : « ___ les élèves présentent leur projet. »', s: ['tous'], aide: 'Masculin pluriel… et sans « t » à la fin !' }
+      ] },
+    { id: 'a6', titre: 'Mots et inventions', sous: 'Antonymes, lexique, -eil / -eille', couleur: '#be185d', fond: 'linear-gradient(135deg,#f472b6,#db2777)',
+      icone: '<circle cx="24" cy="20" r="11" fill="#fbcfe8" stroke="#db2777" stroke-width="3"/><path d="M19 32h10M20 37h8" stroke="#be185d" stroke-width="3" stroke-linecap="round"/><path d="M20 21l3 3 6-7" stroke="#be185d" stroke-width="3" fill="none" stroke-linecap="round"/>',
+      q: [
+        { t: 'Antonyme de « possible » :', c: ['inpossible', 'impossible', 'dépossible'], r: 1, aide: 'Devant « p », on écrit « im- ».' },
+        { t: 'Antonyme de « brancher » :', c: ['débrancher', 'imbrancher', 'malbrancher'], r: 0, aide: 'Le préfixe « dé- » exprime le contraire d’une action.' },
+        { t: 'Le premier modèle d’une invention, que l’on teste, s’appelle :', c: ['un brevet', 'un prototype', 'une découverte'], r: 1, aide: 'Le brevet protège l’invention ; ce n’est pas un modèle.' },
+        { t: 'Quel mot est bien écrit ?', c: ['le réveille', 'le réveil', 'le réveuil'], r: 1, aide: 'Les noms masculins se terminent par « -il ».' },
+        { t: 'Écris le nom de l’insecte qui fait le miel : « une abe… »', s: ['abeille', 'une abeille'], aide: 'Nom féminin : il se termine par « -ille ».' }
+      ] }
+  ];
+
+  /* ------------------------------------------------------------------ État (enregistré) */
+  var CLE = 'lv-atelier-inventeurs';
+  var etat = {};
+  try { etat = JSON.parse(localStorage.getItem(CLE) || '{}') || {}; } catch (e) { etat = {}; }
+  function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) {} }
+  function envoyer(m) { m.lms = 1; try { parent.postMessage(m, '*'); } catch (e) {} }
+
+  function etoiles(a) { return Number(etat[a.id + '-etoiles'] || 0); }
+  function totalEtoiles() { return ATELIERS.reduce(function (s, a) { return s + etoiles(a); }, 0); }
+  function termine(a) { return etat[a.id + '-fini'] === '1'; }
+
+  var ETOILE = function (pleine) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="' +
+      (pleine ? '#ffd43b' : '#ece6f6') + '" stroke="' + (pleine ? '#d9a900' : '#d8cfea') + '" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  };
+
+  /* ------------------------------------------------------------------ Carte des ateliers */
+  var grille = document.getElementById('grille');
+  function dessinerCarte() {
+    grille.innerHTML = '';
+    ATELIERS.forEach(function (a, i) {
+      var e = etoiles(a), b = document.createElement('button');
+      b.type = 'button'; b.className = 'atelier';
+      b.setAttribute('aria-label', 'Atelier ' + (i + 1) + ' : ' + a.titre + (termine(a) ? ', terminé, ' + e + ' étoiles sur 3' : ''));
+      b.innerHTML =
+        '<span class="bandeau" style="background:' + a.fond + '"><i style="width:90px;height:90px;top:-30px;inset-inline-end:-20px"></i><i style="width:50px;height:50px;bottom:-20px;inset-inline-start:20px"></i>' +
+        '<span class="icone"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true">' + a.icone + '</svg></span></span>' +
+        '<span class="statut' + (termine(a) ? ' fait' : '') + '">' + (termine(a) ? '✓ Terminé' : '5 questions') + '</span>' +
+        '<span class="corps"><span class="num">Atelier ' + (i + 1) + '</span><h2>' + a.titre + '</h2><span>' + a.sous + '</span>' +
+        '<span class="etoiles">' + ETOILE(e >= 1) + ETOILE(e >= 2) + ETOILE(e >= 3) + '</span></span>';
+      b.addEventListener('click', function () { ouvrir(i); });
+      grille.appendChild(b);
+    });
+    var tot = totalEtoiles();
+    document.getElementById('totalEtoiles').textContent = tot;
+    var tous = ATELIERS.every(termine), dip = document.getElementById('diplome');
+    dip.classList.toggle('visible', tous);
+    document.getElementById('diplomeEtoiles').textContent = tot;
+  }
+
+  /* ------------------------------------------------------------------ Atelier */
+  var vueCarte = document.getElementById('vueCarte'), vueAtelier = document.getElementById('vueAtelier');
+  var tete = document.getElementById('tete'), contenu = document.getElementById('contenu'), points = document.getElementById('points');
+  var cour = null; // { a, i, q, essais, score, resultats[] }
+
+  function montrer(vue) {
+    [vueCarte, vueAtelier].forEach(function (v) { v.classList.toggle('active', v === vue); });
+    window.scrollTo(0, 0);
+  }
+  function ouvrir(i) {
+    var a = ATELIERS[i];
+    cour = { a: a, n: i, q: 0, essais: 0, score: 0, resultats: [] };
+    tete.style.background = a.fond;
+    montrer(vueAtelier);
+    question();
+  }
+  function normaliser(s) {
+    return String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/[.!?;,«»"]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function sansAccents(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+  function dessinerPoints() {
+    points.innerHTML = cour.a.q.map(function (_, k) {
+      var r = cour.resultats[k];
+      return '<span class="' + (k === cour.q && r === undefined ? 'cours' : r === 1 ? 'bon' : r === .5 ? 'moyen' : r === 0 ? 'rate' : '') + '"></span>';
+    }).join('');
+  }
+
+  function question() {
+    var a = cour.a, q = a.q[cour.q];
+    cour.essais = 0;
+    dessinerPoints();
+    tete.innerHTML = '<span class="icone" style="width:52px;height:52px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">' + a.icone + '</svg></span>' +
+      '<div><small>Atelier ' + (cour.n + 1) + ' · Question ' + (cour.q + 1) + ' sur ' + a.q.length + '</small><h2>' + a.titre + '</h2></div>';
+    var h = '<p class="enonce" id="enonce">' + q.t + '</p>';
+    if (q.c) {
+      h += '<div class="choix" role="group" aria-labelledby="enonce">' + q.c.map(function (c, k) {
+        return '<button type="button" data-k="' + k + '"><span class="lettre" style="background:' + a.couleur + '">' + 'ABC'[k] + '</span>' + c + '</button>';
+      }).join('') + '</div>';
+    } else {
+      h += '<div class="saisie"><label class="sr" for="rep">Ta réponse</label><input id="rep" autocomplete="off" spellcheck="false" placeholder="Écris ta réponse ici"></div>';
+    }
+    h += '<div class="actions"><button class="btn" id="verifier" type="button" disabled>Je vérifie</button></div>' +
+      '<div class="retour-msg" id="msg" role="status"></div>';
+    contenu.innerHTML = h;
+    var verif = document.getElementById('verifier');
+    if (q.c) {
+      [].forEach.call(contenu.querySelectorAll('.choix button'), function (b) {
+        b.addEventListener('click', function () {
+          [].forEach.call(contenu.querySelectorAll('.choix button'), function (x) { x.classList.remove('choisi', 'faux'); x.setAttribute('aria-pressed', 'false'); });
+          b.classList.add('choisi'); b.setAttribute('aria-pressed', 'true'); verif.disabled = false;
+        });
+      });
+    } else {
+      var inp = document.getElementById('rep');
+      inp.addEventListener('input', function () { verif.disabled = !inp.value.trim(); inp.classList.remove('faux'); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !verif.disabled) verifier(); });
+      inp.focus();
+    }
+    verif.addEventListener('click', verifier);
+  }
+
+  function verifier() {
+    var a = cour.a, q = a.q[cour.q], msg = document.getElementById('msg');
+    var juste = false, reponse = '', accentOublie = false, choisi;
+    if (q.c) {
+      choisi = contenu.querySelector('.choix button.choisi');
+      if (!choisi) return;
+      reponse = q.c[Number(choisi.getAttribute('data-k'))];
+      juste = Number(choisi.getAttribute('data-k')) === q.r;
+    } else {
+      var inp = document.getElementById('rep'), v = normaliser(inp.value);
+      reponse = inp.value.trim();
+      juste = q.s.some(function (s) { return sansAccents(normaliser(s)) === sansAccents(v); });
+      if (juste && q.accents && v.indexOf(q.accents) < 0 && sansAccents(v) === sansAccents(q.accents)) accentOublie = true;
+    }
+    cour.essais++;
+    var libelle = 'Atelier ' + (cour.n + 1) + ' (' + a.titre + ') · Q' + (cour.q + 1) + ' — ' + q.t.replace(/<[^>]+>/g, '');
+    envoyer({ type: 'tentative', q: libelle, r: reponse, ok: juste });
+    etat[a.id + '-q' + (cour.q + 1)] = reponse;
+    sauver();
+
+    var bonne = q.c ? q.c[q.r] : (q.accents || q.s[0]);
+    if (juste) {
+      var pts = cour.essais === 1 ? 1 : .5;
+      cour.resultats[cour.q] = pts; cour.score += pts;
+      if (q.c) choisi.classList.add('juste'); else document.getElementById('rep').classList.add('juste');
+      msg.className = 'retour-msg visible bon';
+      msg.innerHTML = '<span class="pastille" style="background:var(--vert)">✓</span><div><b>' + (cour.essais === 1 ? ['Bravo !', 'Excellent !', 'Super !', 'Parfait !'][cour.q % 4] : 'Bien rattrapé !') + '</b> ' +
+        (accentOublie ? 'N’oublie pas l’accent : <b>' + q.accents + '</b>.' : '') + '</div>';
+      suivant();
+    } else if (cour.essais === 1) {
+      if (q.c) choisi.classList.add('faux'); else document.getElementById('rep').classList.add('faux');
+      msg.className = 'retour-msg visible aide';
+      msg.innerHTML = '<span class="pastille" style="background:#f59e0b">?</span><div><b>Pas tout à fait.</b> Coup de pouce : ' + q.aide + ' Essaie encore !</div>';
+      document.getElementById('verifier').disabled = true;
+    } else {
+      cour.resultats[cour.q] = 0;
+      if (q.c) {
+        choisi.classList.add('faux');
+        [].forEach.call(contenu.querySelectorAll('.choix button'), function (b) { if (Number(b.getAttribute('data-k')) === q.r) b.classList.add('juste'); });
+      } else document.getElementById('rep').classList.add('faux');
+      msg.className = 'retour-msg visible rate';
+      msg.innerHTML = '<span class="pastille" style="background:var(--rouge)">!</span><div>La bonne réponse était : <b>' + bonne + '</b>. ' + q.aide + '</div>';
+      suivant();
+    }
+    dessinerPoints();
+  }
+
+  function suivant() {
+    [].forEach.call(contenu.querySelectorAll('.choix button, #rep'), function (x) { x.disabled = true; });
+    var act = contenu.querySelector('.actions');
+    var dernier = cour.q === cour.a.q.length - 1;
+    act.innerHTML = '<button class="btn jaune" id="suite" type="button">' + (dernier ? 'Voir mon résultat' : 'Question suivante →') + '</button>';
+    var s = document.getElementById('suite');
+    s.addEventListener('click', function () { if (dernier) fin(); else { cour.q++; question(); } });
+    s.focus();
+  }
+
+  function fin() {
+    var a = cour.a, total = a.q.length, ratio = cour.score / total;
+    var e = ratio >= .9 ? 3 : ratio >= .6 ? 2 : ratio > 0 ? 1 : 0;
+    etat[a.id + '-etoiles'] = String(Math.max(e, etoiles(a)));
+    etat[a.id + '-score'] = String(cour.score);
+    etat[a.id + '-fini'] = '1';
+    sauver();
+    envoyer({ type: 'tentative', q: 'Atelier ' + (cour.n + 1) + ' (' + a.titre + ') — Score', r: cour.score + '/' + total + ' · ' + e + ' étoile(s)', ok: null });
+    dessinerPoints();
+    tete.querySelector('small').textContent = 'Atelier ' + (cour.n + 1) + ' terminé';
+    contenu.innerHTML = '<div class="fin"><div class="grandes">' + ETOILE(e >= 1) + ETOILE(e >= 2) + ETOILE(e >= 3) + '</div>' +
+      '<h2>' + (e === 3 ? 'Inventeur de génie !' : e === 2 ? 'Très bien joué !' : 'Continue, tu progresses !') + '</h2>' +
+      '<p style="font-size:1.15rem">Tu as obtenu <b>' + String(cour.score).replace('.', ',') + ' points sur ' + total + '</b>.</p>' +
+      '<div class="actions" style="justify-content:center"><button class="btn" id="refaire" type="button">Refaire l’atelier</button><button class="btn jaune" id="ateliers" type="button">Retour aux ateliers</button></div></div>';
+    document.getElementById('refaire').addEventListener('click', function () { ouvrir(cour.n); });
+    document.getElementById('ateliers').addEventListener('click', retour);
+    if (e === 3) confettis();
+    if (ATELIERS.every(termine)) envoyer({ type: 'tentative', q: 'Diplôme d’inventeur', r: totalEtoiles() + ' étoiles sur 18', ok: null });
+  }
+
+  function retour() { dessinerCarte(); montrer(vueCarte); if (ATELIERS.every(termine)) confettis(); }
+  document.getElementById('retour').addEventListener('click', retour);
+  document.getElementById('toutRecommencer').addEventListener('click', function () {
+    etat = {}; sauver(); dessinerCarte();
+  });
+
+  /* ------------------------------------------------------------------ Confettis */
+  function confettis() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var c = document.getElementById('confettis'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight;
+    var couleurs = ['#7225e0', '#ffd43b', '#ff7ac6', '#2dd4bf', '#60a5fa', '#f97316'], p = [];
+    for (var i = 0; i < 140; i++) p.push({ x: Math.random() * W, y: -20 - Math.random() * H * .5, v: 2 + Math.random() * 4, r: Math.random() * 6.3, s: 6 + Math.random() * 7, c: couleurs[i % 6], d: Math.random() * .2 - .1 });
+    var t = 0;
+    (function anime() {
+      x.clearRect(0, 0, W, H);
+      p.forEach(function (o) { o.y += o.v; o.x += Math.sin(t / 20 + o.r) * 1.2; o.r += o.d; x.save(); x.translate(o.x, o.y); x.rotate(o.r); x.fillStyle = o.c; x.fillRect(-o.s / 2, -o.s / 4, o.s, o.s / 2); x.restore(); });
+      if (++t < 200) requestAnimationFrame(anime); else x.clearRect(0, 0, W, H);
+    })();
+  }
+
+  dessinerCarte();
+})();
+</script>
+</body>
+</html>

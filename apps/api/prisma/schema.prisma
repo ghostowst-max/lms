@@ -56,6 +56,7 @@ model Etablissement {
   reponsesActivites   ReponseActivite[]
   visionnages         VisionnageVideo[]
   activitesJour       ActiviteJour[]
+  appelsIA            AppelIA[]
 }
 
 model Utilisateur {
@@ -67,6 +68,8 @@ model Utilisateur {
   role            Role
   passwordHash    String
   mineur          Boolean   @default(false)
+  /// « F » ou « M » (facultatif) : sert uniquement à choisir le personnage dessiné de l'avatar.
+  genre           String?
   actif           Boolean   @default(true)
   archive         Boolean   @default(false)
   totpSecretEnc   String?
@@ -99,6 +102,7 @@ model Utilisateur {
   reponsesActivites   ReponseActivite[]
   visionnages         VisionnageVideo[]
   activitesJour       ActiviteJour[]
+  appelsIA            AppelIA[]
   consentementsRecus  ConsentementParental[] @relation("consentEleve")
   consentementsDonnes ConsentementParental[] @relation("consentParent")
 
@@ -838,4 +842,29 @@ model ActiviteJour {
 
   @@unique([eleveId, jour])
   @@index([etablissementId, jour])
+}
+
+// Journal des appels au service IA (budget, suivi des couts) : une ligne par appel, en ajout seul
+// (pas de mise a jour ni de suppression logique, comme TraceApprentissage). Aucun contenu
+// pedagogique ni donnee d'eleve n'y est stocke : seulement la fonction, le modele et l'usage.
+model AppelIA {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  etablissementId   String   @db.Uuid
+  utilisateurId     String?  @db.Uuid
+  fonction          String
+  modele            String?
+  statut            String
+  codeErreur        String?
+  tokensEntree      Int      @default(0)
+  tokensSortie      Int      @default(0)
+  tokensCacheLus    Int      @default(0)
+  tokensCacheEcrits Int      @default(0)
+  coutMicroUsd      Int      @default(0)
+  dureeMs           Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  utilisateur   Utilisateur?  @relation(fields: [utilisateurId], references: [id])
+
+  @@index([etablissementId, createdAt])
 }

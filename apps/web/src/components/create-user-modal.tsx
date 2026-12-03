@@ -53,6 +53,7 @@ export function CreateUserModal({
           email: String(d.get('email')),
           ...(effectiveRole === 'ELEVE' && classe ? { classeId: classe } : {}),
           ...(effectiveRole === 'ELEVE' ? { mineur: d.get('mineur') === 'on' } : {}),
+          ...(d.get('genre') === 'F' || d.get('genre') === 'M' ? { genre: d.get('genre') } : {}),
         },
       });
       toast('success', t('created'));
@@ -88,6 +89,11 @@ export function CreateUserModal({
         <Input name="prenom" label={t('firstName')} required maxLength={80} />
         <Input name="nom" label={c('name')} required maxLength={80} />
         <Input name="email" type="email" label={t('email')} required hint={t('inviteHint')} />
+        <Select name="genre" label={t('genre')} hint={t('genreHint')} defaultValue="">
+          <option value="">{t('genreNone')}</option>
+          <option value="F">{t('genreF')}</option>
+          <option value="M">{t('genreM')}</option>
+        </Select>
         {effectiveRole === 'ELEVE' && !classeId && classes && (
           <Select name="classeId" label={t('classOptional')} defaultValue="">
             <option value="">{t('noClass')}</option>

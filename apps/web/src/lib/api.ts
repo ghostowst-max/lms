@@ -123,6 +123,14 @@ export function apiEnvoi<T>(
   })();
 }
 
+/** Telecharge une ressource binaire (ex. rapport PDF) avec la meme authentification. */
+export async function apiBlob(path: string): Promise<Blob> {
+  let res = await rawFetch(path, {});
+  if (res.status === 401 && (await refreshSession())) res = await rawFetch(path, {});
+  if (!res.ok) throw new ApiError(res.status);
+  return res.blob();
+}
+
 /** Telecharge une ressource texte (ex. export CSV) avec la meme authentification. */
 export async function apiText(path: string): Promise<string> {
   let res = await rawFetch(path, {});

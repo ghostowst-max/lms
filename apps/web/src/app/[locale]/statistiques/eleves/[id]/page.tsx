@@ -12,6 +12,7 @@ import {
   Barre,
   ChoixPeriode,
   couleurTaux,
+  DetailEngagement,
   GrapheActivite,
   ICONES_STATS,
   Kpi,
@@ -21,7 +22,8 @@ import {
   useDuree,
   useQuand,
 } from '@/components/stats';
-import { Alert, Badge, Icon, Table } from '@/components/ui';
+import { Alert, Badge, buttonClass, Icon, ICON_PATHS, Table } from '@/components/ui';
+import { Link } from '@/i18n/navigation';
 import { useLoad } from '@/lib/use-load';
 
 function FicheEleve({ eleveId }: { eleveId: string }) {
@@ -65,7 +67,13 @@ function FicheEleve({ eleveId }: { eleveId: string }) {
     <div className="flex flex-col gap-6">
       {retour}
       <header className="card flex flex-wrap items-center gap-5 p-5 sm:p-6">
-        <Avatar prenom={s.eleve.prenom} nom={s.eleve.nom} taille={64} />
+        <Avatar
+          prenom={s.eleve.prenom}
+          nom={s.eleve.nom}
+          taille={64}
+          genre={s.eleve.genre}
+          id={s.eleve.id}
+        />
         <div className="flex min-w-[12rem] flex-1 flex-col gap-1.5">
           <h1 className="text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">
             {s.eleve.prenom} {s.eleve.nom}
@@ -82,7 +90,16 @@ function FicheEleve({ eleveId }: { eleveId: string }) {
           </span>
           <ChoixPeriode valeur={jours} onChange={setJours} />
         </div>
+        <Link
+          href={`/rapports?classe=${s.classe.id}&eleve=${s.eleve.id}&jours=${jours}`}
+          className={buttonClass('secondary')}
+        >
+          <Icon d={ICON_PATHS.file} className="size-4" />
+          {t('report')}
+        </Link>
       </header>
+
+      <DetailEngagement e={k.engagement} />
 
       <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
         <Kpi

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { EtatIa } from '@/components/etat-ia';
 import { Table } from '@/components/ui';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth-context';
@@ -153,6 +154,8 @@ export default function AdminDashboard() {
           href="/admin/cours"
         />
       </section>
+
+      <EtatIa />
 
       <section aria-labelledby="ad-classes">
         <h2 id="ad-classes" className="mb-3 text-xl">

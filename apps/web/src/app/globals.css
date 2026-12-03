@@ -1418,3 +1418,74 @@ details[open] > .accueil-reponse {
   --serie-lecture: #9061f9;
   --serie-video: #0f9d8f;
 }
+
+/* ---------- Accueil : accroches (bandeau, offre, defi) ---------- */
+.accroche-annonce {
+  background: linear-gradient(90deg, #5a17b8, #7225e0, #c026d3, #7225e0, #5a17b8);
+  background-size: 300% 100%;
+  animation: accueil-degrade 14s linear infinite;
+}
+dialog.accroche-dialog[open] {
+  animation: accroche-entre 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+dialog.accroche-dialog::backdrop {
+  background: rgb(36 22 74 / 0.55);
+  backdrop-filter: blur(4px);
+}
+@keyframes accroche-entre {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.92);
+  }
+}
+.accroche-cadeau {
+  transform-origin: 50% 90%;
+  animation: accroche-cadeau 2.4s ease-in-out infinite;
+}
+@keyframes accroche-cadeau {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(-8deg) scale(1.05);
+  }
+  84% {
+    transform: rotate(8deg) scale(1.05);
+  }
+  92% {
+    transform: rotate(-4deg);
+  }
+}
+.accroche-mascotte {
+  animation: accroche-saut 3.2s ease-in-out infinite;
+}
+@keyframes accroche-saut {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+  }
+  86% {
+    transform: translateY(-12px);
+  }
+  92% {
+    transform: translateY(0);
+  }
+  96% {
+    transform: translateY(-5px);
+  }
+}
+.accroche-bulle {
+  animation: accueil-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .accroche-annonce,
+  .accroche-cadeau,
+  .accroche-mascotte,
+  .accroche-bulle,
+  dialog.accroche-dialog[open] {
+    animation: none;
+  }
+}

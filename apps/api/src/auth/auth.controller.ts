@@ -111,6 +111,7 @@ export class AuthController {
         id: true,
         prenom: true,
         nom: true,
+        genre: true,
         role: true,
         etablissementId: true,
         totpActive: true,

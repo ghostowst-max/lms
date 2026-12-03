@@ -175,7 +175,7 @@ export function ApercuStats() {
                         href={`/statistiques/eleves/${e.id}?classe=${s.classe.id}`}
                         className="group flex items-center gap-3 py-2.5"
                       >
-                        <Avatar prenom={e.prenom} nom={e.nom} />
+                        <Avatar prenom={e.prenom} nom={e.nom} genre={e.genre} id={e.id} />
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
                           <span className="font-semibold text-text group-hover:text-primary">
                             {e.prenom} {e.nom}

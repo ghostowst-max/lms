@@ -87,9 +87,9 @@ test("l'enseignant ecrit et publie un cours, l'eleve le lit, fait l'exercice inc
   await page.getByRole('button', { name: 'Créer' }).click();
   await expect(page.getByRole('heading', { name: cours, level: 1 })).toBeVisible();
 
-  await ajouter(page, 'Nouveau module', 'Premiers pas');
-  await ajouter(page, 'Nouveau chapitre dans « Premiers pas »', 'Comprendre');
-  await ajouter(page, 'Nouvelle leçon dans « Comprendre »', 'Partager un gâteau');
+  await ajouter(page, 'Nouvelle section', 'Premiers pas');
+  await ajouter(page, 'Nouvelle sous-section dans « Premiers pas »', 'Comprendre');
+  await ajouter(page, 'Nouvelle unité dans « Comprendre »', 'Partager un gâteau');
   await page.getByRole('link', { name: 'Partager un gâteau' }).click();
   await expect(page.getByRole('heading', { name: /Partager un gâteau/, level: 1 })).toBeVisible();
 
@@ -134,7 +134,7 @@ test("l'enseignant ecrit et publie un cours, l'eleve le lit, fait l'exercice inc
   await loginAs(page, 'eleve01@demo.lms.test', false);
   await page.goto('/fr/cours');
   await page.getByRole('link', { name: cours }).click();
-  await expect(page.getByTestId('avancement')).toHaveText('0 leçon(s) terminée(s) sur 1');
+  await expect(page.getByTestId('avancement')).toHaveText('0 unité(s) terminée(s) sur 1');
   await page.getByRole('link', { name: 'Commencer le cours' }).click();
 
   const lecon = page.getByTestId('rich-content');
@@ -153,9 +153,9 @@ test("l'enseignant ecrit et publie un cours, l'eleve le lit, fait l'exercice inc
 
   // Fin de lecture, puis le cours affiche l'avancement.
   await page.getByRole('button', { name: 'Marquer comme terminée' }).click();
-  await expect(page.getByTestId('lecon-terminee')).toHaveText('Leçon terminée.');
+  await expect(page.getByTestId('lecon-terminee')).toHaveText('Unité terminée.');
   await page.getByRole('link', { name: /Retour au cours/ }).click();
-  await expect(page.getByTestId('avancement')).toHaveText('1 leçon(s) terminée(s) sur 1');
+  await expect(page.getByTestId('avancement')).toHaveText('1 unité(s) terminée(s) sur 1');
 });
 
 test("un eleve d'une autre classe ne voit pas le cours et ne peut pas le modifier", async ({

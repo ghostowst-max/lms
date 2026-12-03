@@ -337,6 +337,21 @@ export const visionnageSchema = z.object({
 /** Périodes proposées pour les statistiques (jours). */
 export const PERIODES_STATS = [7, 30, 90] as const;
 
+/** Destinataires possibles d'un rapport PDF. */
+export const DESTINATAIRES_RAPPORT = ['PARENTS', 'ETABLISSEMENT'] as const;
+/**
+ * Envoi d'un rapport par e-mail. Sans `eleveId` : rapport de classe à l'établissement ; « PARENTS »
+ * envoie alors à chaque famille le rapport de SON enfant (jamais celui de la classe).
+ */
+export const envoiRapportSchema = z.object({
+  classeId: z.string().uuid(),
+  eleveId: z.string().uuid().optional(),
+  jours: z.union([z.literal(7), z.literal(30), z.literal(90)]),
+  destinataires: z.array(z.enum(DESTINATAIRES_RAPPORT)).min(1).max(2),
+  message: z.string().trim().max(1000).optional(),
+});
+export type EnvoiRapport = z.infer<typeof envoiRapportSchema>;
+
 export const progressionSchema = z.object({
   /** Position de lecture : fraction de la leçon (0 à 1). */
   position: z.number().min(0).max(1),

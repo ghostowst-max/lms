@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Logo } from '@/components/logo';
+import { Personnage } from '@/components/personnage';
 import { LanguagePills } from '@/components/language-pills';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Icon } from '@/components/ui';
@@ -35,6 +36,7 @@ export const ICONS = {
   settings:
     'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
   chart: 'M4 20h16M7 16v-5M12 16V7M17 16v-8',
+  report: 'M7 3h7l5 5v13H7zM14 3v5h5M10 17v-3M13 17v-5M16 17v-2',
   dot: 'M12 12h.01',
 };
 
@@ -51,11 +53,13 @@ function NavLinks({
   more,
   moreLabel,
   ariaLabel,
+  vedette,
 }: {
   items: SideItem[];
   more?: SideLink[];
   moreLabel?: string;
   ariaLabel: string;
+  vedette?: ReactNode;
 }) {
   const pathname = usePathname();
   return (
@@ -88,6 +92,7 @@ function NavLinks({
           );
         })}
       </ul>
+      {vedette}
       {more && more.length > 0 && (
         <div>
           <p className="mb-1.5 px-3.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
@@ -131,14 +136,23 @@ function AccountCard() {
   if (!user) return null;
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface-2 p-2.5">
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
-        style={{ background: 'linear-gradient(135deg, #3b4fd8, #6d28d9)' }}
-      >
-        {user.prenom[0]}
-        {user.nom[0]}
-      </span>
+      {user.genre ? (
+        <Personnage
+          genre={user.genre}
+          graine={user.id}
+          taille={44}
+          className="ring-2 ring-surface"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
+          style={{ background: 'linear-gradient(135deg, #3b4fd8, #6d28d9)' }}
+        >
+          {user.prenom[0]}
+          {user.nom[0]}
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold leading-tight text-text">
           {user.prenom} {user.nom}
@@ -180,6 +194,7 @@ export function SidebarShell({
   more,
   moreLabel,
   ariaLabel,
+  vedette,
   children,
 }: {
   homeHref: string;
@@ -187,6 +202,8 @@ export function SidebarShell({
   more?: SideLink[];
   moreLabel?: string;
   ariaLabel: string;
+  /** Bouton mis en avant sous les entrées principales (ex. consommation IA). */
+  vedette?: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations('common');
@@ -202,7 +219,13 @@ export function SidebarShell({
         <Link href={homeHref} aria-label={t('appName')} className="w-fit rounded-xl px-2">
           <Logo size={36} textClass="text-text" />
         </Link>
-        <NavLinks items={items} more={more} moreLabel={moreLabel} ariaLabel={ariaLabel} />
+        <NavLinks
+          items={items}
+          more={more}
+          moreLabel={moreLabel}
+          ariaLabel={ariaLabel}
+          vedette={vedette}
+        />
         <div className="mt-auto">
           <SidebarFooter />
         </div>
@@ -230,7 +253,13 @@ export function SidebarShell({
             hidden={!open}
             className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-border px-4 pb-4 pt-3"
           >
-            <NavLinks items={items} more={more} moreLabel={moreLabel} ariaLabel={ariaLabel} />
+            <NavLinks
+              items={items}
+              more={more}
+              moreLabel={moreLabel}
+              ariaLabel={ariaLabel}
+              vedette={vedette}
+            />
             <div className="mt-6">
               <SidebarFooter />
             </div>

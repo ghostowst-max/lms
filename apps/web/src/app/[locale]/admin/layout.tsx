@@ -3,6 +3,7 @@
 import { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { RequireAuth } from '@/components/app-shell';
+import { BoutonConsoIa } from '@/components/bouton-conso-ia';
 import { ICONS, SidebarShell } from '@/components/sidebar-shell';
 import { useAuth } from '@/lib/auth-context';
 
@@ -15,6 +16,7 @@ function AdminShell({ children }: { children: ReactNode }) {
       homeHref="/admin"
       ariaLabel={t('title')}
       moreLabel={t('side.more')}
+      vedette={isAdmin ? <BoutonConsoIa href="/admin/ia" /> : undefined}
       items={
         isAdmin
           ? [

@@ -102,3 +102,8 @@ export const yearRolloverSchema = z.object({
 });
 
 export const csvImportKindSchema = z.enum(['eleves', 'enseignants']);
+
+/** Genre facultatif d'un utilisateur : sert uniquement au personnage dessiné de l'avatar. */
+export const GENRES = ['F', 'M'] as const;
+export type Genre = (typeof GENRES)[number];
+export const genreSchema = z.enum(GENRES);

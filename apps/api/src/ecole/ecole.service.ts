@@ -49,6 +49,7 @@ export class EcoleService {
       email: string;
       classeId?: string;
       mineur?: boolean;
+      genre?: 'F' | 'M';
     },
     ip: string | null,
   ) {
@@ -73,6 +74,7 @@ export class EcoleService {
         role: dto.role,
         passwordHash,
         mineur: dto.role === 'ELEVE' ? (dto.mineur ?? true) : false,
+        genre: dto.genre ?? null,
       },
     });
     if (dto.classeId && dto.role === 'ELEVE') {
@@ -83,6 +85,18 @@ export class EcoleService {
     await this.auth.forgotPassword(email);
     await this.log(u, 'USER_CREATE', 'Utilisateur', created.id, ip);
     return { id: created.id };
+  }
+
+  /** Genre (personnage de l'avatar) d'un élève ou d'un enseignant de l'établissement. */
+  async definirGenre(u: AuthUser, userId: string, genre: 'F' | 'M' | null, ip: string | null) {
+    const db = this.db(u);
+    const cible = await db.utilisateur.findFirst({
+      where: { id: userId, role: { in: ['ELEVE', 'ENSEIGNANT'] } },
+      select: { id: true },
+    });
+    if (!cible) throw new NotFoundException('Utilisateur introuvable');
+    await db.utilisateur.update({ where: { id: userId }, data: { genre } });
+    await this.log(u, 'USER_UPDATE', 'Utilisateur', userId, ip);
   }
 
   /** Vue complète d'une classe : élèves, enseignants par matière, cours donnés et cours disponibles. */
@@ -98,7 +112,9 @@ export class EcoleService {
       db.inscription.findMany({
         where: { classeId, active: true },
         include: {
-          eleve: { select: { id: true, prenom: true, nom: true, email: true, actif: true } },
+          eleve: {
+            select: { id: true, prenom: true, nom: true, email: true, actif: true, genre: true },
+          },
         },
         orderBy: { eleve: { nom: 'asc' } },
       }),
@@ -230,6 +246,7 @@ export class EcoleService {
         nom: true,
         email: true,
         actif: true,
+        genre: true,
         inscriptions: {
           where: { active: true, deletedAt: null },
           select: { classe: { select: { id: true, nom: true } } },
@@ -242,6 +259,7 @@ export class EcoleService {
       nom: r.nom,
       email: r.email,
       actif: r.actif,
+      genre: r.genre,
       classes: r.inscriptions.map((i) => i.classe),
     }));
   }

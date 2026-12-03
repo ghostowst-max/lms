@@ -22,6 +22,10 @@ import { ImportsController } from './imports/imports.controller';
 import { ImportsService } from './imports/imports.service';
 import { MailModule } from './mail/mail.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { IaController } from './ia/ia.controller';
+import { IaService } from './ia/ia.service';
+import { RapportsController } from './rapports/rapports.controller';
+import { RapportsService } from './rapports/rapports.service';
 import { RgpdController } from './rgpd/rgpd.controller';
 import { RgpdService } from './rgpd/rgpd.service';
 import { SuperAdminController } from './super-admin/super-admin.controller';
@@ -52,6 +56,8 @@ import { StructureService } from './structure/structure.service';
     SuperAdminController,
     EcoleController,
     StatistiquesController,
+    RapportsController,
+    IaController,
   ],
   providers: [
     StructureService,
@@ -66,6 +72,8 @@ import { StructureService } from './structure/structure.service';
     DevoirsService,
     TracesService,
     StatistiquesService,
+    RapportsService,
+    IaService,
     // Ordre : limitation de debit -> authentification -> roles.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },

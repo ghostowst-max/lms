@@ -651,11 +651,52 @@ export class CoursService {
       db.lecon.findMany({
         where: { coursId, versionPublieeId: { not: null } },
         orderBy: { ordre: 'asc' },
-        select: { id: true, chapitreId: true, titre: true },
+        select: {
+          id: true,
+          chapitreId: true,
+          titre: true,
+          versionPubliee: { select: { contenu: true } },
+        },
       }),
       db.progressionLecture.findMany({ where: { eleveId: user.id, coursId } }),
     ]);
     const prog = new Map(progs.map((p) => [p.leconId, p]));
+    // Type d'unité (icône de la navigation) : vidéo, jeu, activité, exercice ou texte.
+    const blocs = new Map(
+      lecons.map((l) => {
+        const types: string[] = [];
+        const jeux: string[] = [];
+        const rec = (n: NoeudDoc) => {
+          types.push(n.type);
+          if (n.type === 'activite' && typeof n.attrs?.['jeuId'] === 'string')
+            jeux.push(n.attrs['jeuId']);
+          n.content?.forEach(rec);
+        };
+        rec((l.versionPubliee?.contenu ?? { type: 'doc' }) as unknown as NoeudDoc);
+        return [l.id, { types, jeux }] as const;
+      }),
+    );
+    const jeuxLibres = new Set(
+      (
+        await db.jeu.findMany({
+          where: {
+            coursId,
+            integre: false,
+            id: { in: [...blocs.values()].flatMap((b) => b.jeux) },
+          },
+          select: { id: true },
+        })
+      ).map((j) => j.id),
+    );
+    const typeUnite = (id: string): 'video' | 'jeu' | 'activite' | 'exercice' | 'texte' => {
+      const b = blocs.get(id);
+      if (!b) return 'texte';
+      if (b.jeux.some((j) => jeuxLibres.has(j))) return 'jeu';
+      if (b.types.includes('video')) return 'video';
+      if (b.jeux.length) return 'activite';
+      if (b.types.includes('exercice')) return 'exercice';
+      return 'texte';
+    };
     const arbre = modules
       .map((m) => ({
         id: m.id,
@@ -670,6 +711,7 @@ export class CoursService {
               .map((l) => ({
                 id: l.id,
                 titre: l.titre,
+                type: typeUnite(l.id),
                 termine: prog.get(l.id)?.termine ?? false,
                 position: prog.get(l.id)?.position ?? 0,
               })),

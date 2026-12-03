@@ -307,10 +307,10 @@ export default function LoginPage() {
         </svg>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/login-hero.png"
+          src="/accueil-eleve.png"
           alt={l('heroAlt')}
-          width={1120}
-          height={952}
+          width={1000}
+          height={796}
           className="relative block h-auto max-h-[min(560px,46dvh)] w-full max-w-[560px] object-contain"
         />
         <div className="relative flex max-w-[480px] flex-col gap-3">

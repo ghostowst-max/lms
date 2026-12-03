@@ -217,7 +217,13 @@
       "noCourses": "No published course yet. A teacher must publish a course first.",
       "saveCourses": "Save courses",
       "coursesSaved": "Class courses saved.",
-      "actions": "Actions"
+      "actions": "Actions",
+      "genre": "Avatar",
+      "genreHint": "Picks the drawn avatar character (girl or boy). Optional.",
+      "genreNone": "Not set",
+      "genreF": "Girl",
+      "genreM": "Boy",
+      "genreSaved": "Avatar saved."
     },
     "side": {
       "more": "Management",
@@ -249,7 +255,41 @@
       "published": "Published",
       "archived": "Archived",
       "save": "Save",
-      "classesSaved": "Course classes saved."
+      "classesSaved": "Course classes saved.",
+      "genre": "Avatar",
+      "genreHint": "Picks the drawn avatar character (girl or boy). Optional.",
+      "genreNone": "Not set",
+      "genreF": "Girl",
+      "genreM": "Boy",
+      "genreSaved": "Avatar saved."
+    },
+    "ia": {
+      "title": "Artificial intelligence",
+      "statusOn": "Operational",
+      "statusOff": "Disabled",
+      "statusDown": "Unavailable",
+      "loadError": "AI service status unavailable.",
+      "service": "AI service",
+      "reachable": "Reachable",
+      "unreachable": "Unreachable (service not running?)",
+      "switch": "Switch",
+      "on": "On",
+      "off": "Off (IA_ACTIVE=false)",
+      "key": "Provider key",
+      "keyOk": "Present",
+      "keyMissing": "Missing",
+      "model": "Model",
+      "effort": "effort {e}",
+      "month": "This month’s usage",
+      "budget": "Share of the monthly budget used",
+      "calls": "{n} call(s) this month",
+      "howTo": "To enable AI: add ANTHROPIC_API_KEY and IA_ACTIVE=true to the server .env file, then restart the AI service.",
+      "test": "Test the configuration",
+      "testing": "Testing…",
+      "privacy": "No student data is sent during this test.",
+      "testOk": "The model replied: “{message}” (cost {cout}, {duree} s).",
+      "testKo": "The test failed (code {code}).",
+      "details": "See details"
     }
   },
   "exercices": {
@@ -442,21 +482,21 @@
     "rename": "Rename",
     "moveUp": "Move up",
     "moveDown": "Move down",
-    "module": "Module",
-    "chapter": "Chapter",
-    "lesson": "Lesson",
+    "module": "Section",
+    "chapter": "Subsection",
+    "lesson": "Unit",
     "structure": "Course structure",
-    "noModules": "This course has no module yet.",
-    "newModule": "New module",
-    "newChapter": "New chapter in \"{module}\"",
-    "newLesson": "New lesson in \"{chapter}\"",
+    "noModules": "This course has no section yet.",
+    "newModule": "New section",
+    "newChapter": "New subsection in “{module}”",
+    "newLesson": "New unit in “{chapter}”",
     "inPublished": "in the published version",
     "notPublished": "not published yet",
     "duplicate": "Duplicate this course",
     "duplicated": "Copy created.",
     "readOnly": "You have read-only access to this course.",
     "errForbidden": "You are not assigned to this subject.",
-    "progressShort": "{done} / {total} lessons",
+    "progressShort": "{done} / {total} units",
     "fields": {
       "title": "Title",
       "description": "Description",
@@ -525,17 +565,38 @@
       "doExercise": "Do the exercise: {title}",
       "notFound": "Lesson not found.",
       "backToCourse": "Back to course \"{title}\"",
-      "done": "Lesson completed.",
+      "done": "Unit completed.",
       "markDone": "Mark as completed",
-      "progress": "{done} of {total} lesson(s) completed",
+      "progress": "{done} unit(s) completed out of {total}",
       "start": "Start the course",
       "resume": "Resume: {title}",
       "outline": "Course outline",
       "lessonDone": "completed",
       "inProgress": "in progress",
-      "previous": "Previous lesson",
-      "next": "Next lesson",
-      "lessonNav": "Lesson navigation"
+      "previous": "Previous unit",
+      "next": "Next unit",
+      "lessonNav": "Unit navigation",
+      "breadcrumb": "Breadcrumb",
+      "section": "Section {n}",
+      "showOutline": "Show outline",
+      "hideOutline": "Hide outline",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "unitsDone": "{done}/{total} units completed",
+      "subsectionDone": "Subsection completed",
+      "structureLine": "{sections, plural, one {# section} other {# sections}} · {units, plural, one {# unit} other {# units}}",
+      "sequence": "Units of the subsection “{title}”",
+      "unitOf": "Unit {n} of {total}",
+      "previousUnit": "Previous",
+      "nextUnit": "Next",
+      "resumeHere": "Resume here",
+      "types": {
+        "texte": "Lesson",
+        "video": "Video",
+        "activite": "Activity",
+        "exercice": "Exercise",
+        "jeu": "Game"
+      }
     },
     "editor": {
       "label": "Lesson content",
@@ -662,7 +723,7 @@
     "privacy": "Privacy",
     "terms": "Terms of use",
     "brandPanel": "Platform presentation",
-    "heroAlt": "A smiling student learning on a laptop, surrounded by video lessons, books and a tablet",
+    "heroAlt": "An enthusiastic young pupil sitting cross-legged, working on a laptop, surrounded by books, videos and a tablet",
     "sloganStart": "Learn, grow,",
     "sloganAccent": "excel.",
     "sloganText": "Your partner for digital innovation and professional training."
@@ -676,7 +737,8 @@
     "homework": "Assignments",
     "myHomework": "My assignments",
     "admin": "Administration",
-    "stats": "Statistics"
+    "stats": "Statistics",
+    "reports": "Reports"
   },
   "jeux": {
     "title": "Let's play",
@@ -813,7 +875,7 @@
       "discover": "Discover",
       "levels": "From Year 1 to Year 7"
     },
-    "heroAlt": "A smiling pupil learning on a laptop, surrounded by videos, books and a tablet",
+    "heroAlt": "An enthusiastic young pupil sitting cross-legged, working on a laptop, surrounded by books, videos and a tablet",
     "floats": {
       "exercise": "Exercise done!",
       "book": "Interactive book",
@@ -958,7 +1020,95 @@
       "privacy": "Privacy",
       "terms": "Terms of use"
     },
-    "marquee": ["Read", "Write", "Count", "Play", "Understand", "Progress", "Succeed"]
+    "marquee": ["Read", "Write", "Count", "Play", "Understand", "Progress", "Succeed"],
+    "promo": {
+      "annonce": {
+        "label": "Announcement",
+        "badge": "New",
+        "text": "The “Inventions and discoveries” unit for Year 7 is online, with a workshop and a game!",
+        "link": "Discover",
+        "close": "Close the announcement"
+      },
+      "offre": {
+        "badge": "2026-2027 back-to-school offer",
+        "title": "Bring your school on board!",
+        "text": "Parents and schools: discover the platform that makes learning as fun as a game, from Year 1 to Year 7.",
+        "points": [
+          "Free demonstration for your school",
+          "Support for teachers to get started",
+          "Interactive books, videos, games and progress tracking"
+        ],
+        "cta": "Request a demo",
+        "ctaAlt": "Discover the platform",
+        "later": "Later",
+        "close": "Close the offer",
+        "mailSubject": "Education Time demo request"
+      },
+      "defi": {
+        "open": "Open the daily challenge",
+        "bubble": "Up for a challenge? 3 questions!",
+        "title": "Daily challenge",
+        "progress": "Question {n} of {total}",
+        "finished": "Challenge complete!",
+        "good": "Well done, that’s right!",
+        "bad": "Almost! The right answer: {answer}.",
+        "next": "Next question",
+        "seeScore": "See my score",
+        "end3": "Champion! 3 stars out of 3",
+        "end2": "Great! {score} stars out of 3",
+        "end1": "Nice try! {score} star(s) out of 3",
+        "endText": "Education Time has hundreds of challenges like this one. Ask your school or your parents!",
+        "cta": "Log in",
+        "close": "Close",
+        "questions": [
+          {
+            "q": "What is the opposite of “fast”?",
+            "c": ["slow", "quick", "rapid"],
+            "r": 0
+          },
+          {
+            "q": "What is 7 × 8?",
+            "c": ["54", "56", "64"],
+            "r": 1
+          },
+          {
+            "q": "Who invented the telephone?",
+            "c": ["Graham Bell", "Thomas Edison", "Gutenberg"],
+            "r": 0
+          },
+          {
+            "q": "Which word is a verb?",
+            "c": ["run", "house", "pretty"],
+            "r": 0
+          },
+          {
+            "q": "How many sides does a hexagon have?",
+            "c": ["5", "6", "8"],
+            "r": 1
+          },
+          {
+            "q": "Which planet is closest to the Sun?",
+            "c": ["Mercury", "Mars", "Venus"],
+            "r": 0
+          },
+          {
+            "q": "What is the plural of “mouse”?",
+            "c": ["mouses", "mice", "mousen"],
+            "r": 1
+          },
+          {
+            "q": "How many minutes are there in an hour?",
+            "c": ["100", "60", "30"],
+            "r": 1
+          },
+          {
+            "q": "What is the capital of Morocco?",
+            "c": ["Casablanca", "Rabat", "Fez"],
+            "r": 1
+          }
+        ]
+      }
+    }
   },
   "stats": {
     "title": "Statistics",
@@ -1081,7 +1231,8 @@
       "activity": "Activity",
       "answers": "Answers given",
       "checks": "Checks",
-      "updated": "Updated"
+      "updated": "Updated",
+      "engagement": "Engagement"
     },
     "caption": {
       "students": "Pupils in class {classe}",
@@ -1114,6 +1265,176 @@
       "s": "{s} s",
       "m": "{m} min",
       "h": "{h} h {m}"
+    },
+    "report": "PDF report",
+    "engagement": {
+      "classTitle": "Class engagement",
+      "classHint": "Score out of 100 for each student: attendance, time spent, lessons, videos, exercises and activities, homework handed in and logins. Success is not part of it.",
+      "average": "Average",
+      "students": "{n, plural, =0 {no students} one {# student} other {# students}}",
+      "studentTitle": "Engagement",
+      "notSuccess": "Measures effort and attendance, not results.",
+      "weight": "{p}% of score",
+      "levels": {
+        "TRES_ENGAGE": "Highly engaged",
+        "ENGAGE": "Engaged",
+        "PEU_ENGAGE": "Low engagement",
+        "DECROCHE": "Needs follow-up"
+      },
+      "levelHints": {
+        "TRES_ENGAGE": "70 and above: regular, complete work",
+        "ENGAGE": "45 to 69: good pace, a few gaps",
+        "PEU_ENGAGE": "25 to 44: irregular attendance",
+        "DECROCHE": "Below 25: contact soon"
+      },
+      "parts": {
+        "regularite": "Regularity (active days)",
+        "temps": "Learning time",
+        "lecons": "Course lessons",
+        "videos": "Videos watched",
+        "pratique": "Exercises and activities",
+        "devoirs": "Homework handed in",
+        "connexions": "Platform logins"
+      },
+      "units": {
+        "regularite": "{n} active day(s) of {objectif} expected",
+        "temps": "{n} min of {objectif} min expected",
+        "lecons": "{n} completed of {objectif}",
+        "videos": "{n} completed of {objectif}",
+        "pratique": "{n} answer(s) of {objectif} expected",
+        "devoirs": "{n} handed in of {objectif}",
+        "connexions": "{n} login(s) of {objectif} expected"
+      }
+    }
+  },
+  "rapports": {
+    "title": "Reports",
+    "subtitle": "Generate a clear PDF report (charts, indicators, details) for a class or a student, then send it to parents or to the school.",
+    "noClass": "No class is assigned to you yet.",
+    "step1": "Which report?",
+    "kind": "Report type",
+    "kinds": {
+      "classe": "Class report",
+      "classeHint": "Overview: activity, engagement, homework, exercises and student table.",
+      "eleve": "Student report",
+      "eleveHint": "Individual follow-up: time, lessons, exercises, homework, videos and summary."
+    },
+    "class": "Class",
+    "student": "Student",
+    "noStudent": "No student",
+    "nbStudents": "{n} students",
+    "period": "Period",
+    "step2": "Download the PDF",
+    "step2Hint": "The report carries the Education Time logo and the school watermark.",
+    "contentClasse": [
+      "Key indicators and trends",
+      "Day-by-day activity chart",
+      "Student engagement (ring)",
+      "Course completion",
+      "Homework and exercises to review",
+      "Detailed student table and key points"
+    ],
+    "contentEleve": [
+      "Key indicators for the student",
+      "Day-by-day activity chart",
+      "Lesson progress (ring) and per course",
+      "Homework with grades and status",
+      "Recent exercises and watched videos",
+      "Strengths and areas to work on"
+    ],
+    "download": "Download PDF",
+    "preview": "Preview",
+    "generating": "Generating…",
+    "pdfError": "The report could not be generated. Please try again.",
+    "step3": "Send by email",
+    "step3Hint": "The PDF is attached to the email. Choose one or more recipients.",
+    "recipients": "Recipients",
+    "dest": {
+      "PARENTS": "Parents",
+      "PARENTSHint": "Parents linked to the student receive their report.",
+      "PARENTSHintClasse": "Each family only receives their own child’s report (never the class report).",
+      "ETABLISSEMENT": "School",
+      "ETABLISSEMENTHint": "School management and pedagogical leads receive the report."
+    },
+    "message": "Message for recipients (optional)",
+    "messageHint": "Added to the email and at the top of the report. Up to 1,000 characters.",
+    "send": "Send the report",
+    "sending": "Sending…",
+    "pickRecipient": "Choose at least one recipient.",
+    "confirmTitle": "Confirm sending",
+    "confirmText": "The report “{cible}” will be emailed to:",
+    "cancel": "Cancel",
+    "confirm": "Send",
+    "sent": "{n} email(s) sent: {p} to parents, {e} to the school.",
+    "nothingSent": "No email was sent.",
+    "failures": "{n} failed.",
+    "noParent": "No linked parent (report not sent): {liste}.",
+    "sendError": "Sending failed. Please try again.",
+    "notFound": "Class or student not found."
+  },
+  "ia": {
+    "usage": {
+      "title": "AI usage",
+      "introSchool": "Cost and tokens used by AI in your school, day by day.",
+      "introPlatform": "Cost and tokens used by AI across the platform, by school.",
+      "prev": "Previous month",
+      "next": "Next month",
+      "loading": "Loading…",
+      "loadError": "Usage unavailable.",
+      "summary": "Month totals",
+      "totalCost": "Total cost",
+      "ofBudget": "{p} of budget",
+      "input": "Input tokens",
+      "output": "Output tokens",
+      "tokens": "Tokens",
+      "cacheRead": "including {n} read from cache",
+      "calls": "Calls",
+      "callsN": "{n} call(s)",
+      "errors": "{n} error(s)",
+      "noErrors": "no errors",
+      "cost": "Cost",
+      "view": "Chart view",
+      "costPerDay": "Cost per day",
+      "tokensPerDay": "Tokens per day",
+      "chartCost": "Chart of AI cost per day of the month. Details are in the day-by-day data table.",
+      "chartTokens": "Chart of input and output tokens per day of the month. Details are in the day-by-day data table.",
+      "chartHint": "Hover a bar (or use the arrow keys) to see the day’s details.",
+      "empty": "No AI calls this month.",
+      "byFunction": "By function",
+      "byModel": "By model",
+      "byUser": "By user",
+      "bySchool": "By school",
+      "school": "School",
+      "budget": "Monthly budget",
+      "none": "No data.",
+      "unknownUser": "Deleted user",
+      "dailyTable": "Day-by-day data",
+      "day": "Day",
+      "fn": {
+        "CORRECTION": "Answer grading",
+        "GENERATION": "Exercise generation",
+        "DIAGNOSTIC": "Configuration test"
+      },
+      "titleMe": "My AI usage",
+      "introMe": "Your AI calls this month: cost and tokens, day by day. Only your own calls are shown."
+    },
+    "limits": {
+      "title": "AI usage limits",
+      "school": "School monthly budget",
+      "me": "Your usage",
+      "resetIn": "Resets in {n, plural, one {# day} other {# days}} ({date})",
+      "myCalls": "{n, plural, =0 {No calls this month} one {# call this month} other {# calls this month}}",
+      "used": "{p} used",
+      "usedAria": "{p} of budget used",
+      "spent": "{s} spent of {b}",
+      "mySpent": "{s} spent by you, from the school budget",
+      "almost": "Almost reached: over 80% of the budget used.",
+      "reached": "Limit reached: AI is paused until the reset."
+    },
+    "button": {
+      "label": "AI usage",
+      "sub": "Monthly cost and tokens",
+      "used": "{p} of monthly budget"
     }
   }
 }

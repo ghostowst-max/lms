@@ -23,7 +23,14 @@ export interface SessionResult {
   accessToken: string;
   refreshToken?: string;
   status: 'OK' | 'TOTP_SETUP_REQUIRED';
-  user: { id: string; role: Role; prenom: string; nom: string; etablissementId: string };
+  user: {
+    id: string;
+    role: Role;
+    prenom: string;
+    nom: string;
+    genre: string | null;
+    etablissementId: string;
+  };
 }
 
 const HASH_OPTIONS = { type: argon2.argon2id } as const;
@@ -296,6 +303,7 @@ export class AuthService {
         role: user.role,
         prenom: user.prenom,
         nom: user.nom,
+        genre: user.genre,
         etablissementId: user.etablissementId,
       },
     };

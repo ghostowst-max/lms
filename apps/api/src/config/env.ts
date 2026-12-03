@@ -16,6 +16,12 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+  // Service IA (apps/ai) : appele seulement par l'API, avec un secret partage (>= 32 caracteres).
+  // Sans secret, les fonctions IA repondent « indisponible ».
+  AI_URL: z.string().url().default('http://localhost:8000'),
+  IA_SECRET_INTERNE: z.string().min(32).optional(),
+  // Budget mensuel par etablissement, en dollars (0 = aucun appel autorise).
+  IA_BUDGET_MENSUEL_USD: z.coerce.number().min(0).default(20),
 });
 
 export type Env = z.infer<typeof envSchema>;

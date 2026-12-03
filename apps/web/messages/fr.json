@@ -217,7 +217,13 @@
       "noCourses": "Aucun cours publié pour le moment. Un enseignant doit d'abord publier un cours.",
       "saveCourses": "Enregistrer les cours",
       "coursesSaved": "Cours de la classe enregistrés.",
-      "actions": "Actions"
+      "actions": "Actions",
+      "genre": "Personnage",
+      "genreHint": "Choisit le personnage dessiné de l’avatar (fille ou garçon). Facultatif.",
+      "genreNone": "Non renseigné",
+      "genreF": "Fille",
+      "genreM": "Garçon",
+      "genreSaved": "Personnage enregistré."
     },
     "side": {
       "more": "Gestion",
@@ -249,7 +255,41 @@
       "published": "Publié",
       "archived": "Archivé",
       "save": "Enregistrer",
-      "classesSaved": "Classes du cours enregistrées."
+      "classesSaved": "Classes du cours enregistrées.",
+      "genre": "Personnage",
+      "genreHint": "Choisit le personnage dessiné de l’avatar (fille ou garçon). Facultatif.",
+      "genreNone": "Non renseigné",
+      "genreF": "Fille",
+      "genreM": "Garçon",
+      "genreSaved": "Personnage enregistré."
+    },
+    "ia": {
+      "title": "Intelligence artificielle",
+      "statusOn": "Opérationnelle",
+      "statusOff": "Désactivée",
+      "statusDown": "Indisponible",
+      "loadError": "État du service IA indisponible.",
+      "service": "Service IA",
+      "reachable": "Joignable",
+      "unreachable": "Injoignable (service non lancé ?)",
+      "switch": "Interrupteur",
+      "on": "Activé",
+      "off": "Désactivé (IA_ACTIVE=false)",
+      "key": "Clé du fournisseur",
+      "keyOk": "Présente",
+      "keyMissing": "Absente",
+      "model": "Modèle",
+      "effort": "effort {e}",
+      "month": "Consommation du mois",
+      "budget": "Part du budget mensuel utilisée",
+      "calls": "{n} appel(s) ce mois-ci",
+      "howTo": "Pour activer l’IA : ajoutez la clé ANTHROPIC_API_KEY et IA_ACTIVE=true dans le fichier .env du serveur, puis redémarrez le service IA.",
+      "test": "Tester la configuration",
+      "testing": "Test en cours…",
+      "privacy": "Aucune donnée d’élève n’est envoyée lors de ce test.",
+      "testOk": "Le modèle répond : « {message} » (coût {cout}, {duree} s).",
+      "testKo": "Le test a échoué (code {code}).",
+      "details": "Voir le détail"
     }
   },
   "exercices": {
@@ -442,21 +482,21 @@
     "rename": "Renommer",
     "moveUp": "Monter",
     "moveDown": "Descendre",
-    "module": "Module",
-    "chapter": "Chapitre",
-    "lesson": "Leçon",
+    "module": "Section",
+    "chapter": "Sous-section",
+    "lesson": "Unité",
     "structure": "Structure du cours",
-    "noModules": "Ce cours n'a pas encore de module.",
-    "newModule": "Nouveau module",
-    "newChapter": "Nouveau chapitre dans « {module} »",
-    "newLesson": "Nouvelle leçon dans « {chapter} »",
+    "noModules": "Ce cours n’a pas encore de section.",
+    "newModule": "Nouvelle section",
+    "newChapter": "Nouvelle sous-section dans « {module} »",
+    "newLesson": "Nouvelle unité dans « {chapter} »",
     "inPublished": "dans la version publiée",
     "notPublished": "pas encore publiée",
     "duplicate": "Dupliquer ce cours",
     "duplicated": "Copie créée.",
     "readOnly": "Vous avez un accès en lecture seule à ce cours.",
     "errForbidden": "Vous n'êtes pas affecté à cette matière.",
-    "progressShort": "{done} / {total} leçons",
+    "progressShort": "{done} / {total} unités",
     "fields": {
       "title": "Titre",
       "description": "Description",
@@ -525,17 +565,38 @@
       "doExercise": "Faire l'exercice : {title}",
       "notFound": "Leçon introuvable.",
       "backToCourse": "Retour au cours « {title} »",
-      "done": "Leçon terminée.",
+      "done": "Unité terminée.",
       "markDone": "Marquer comme terminée",
-      "progress": "{done} leçon(s) terminée(s) sur {total}",
+      "progress": "{done} unité(s) terminée(s) sur {total}",
       "start": "Commencer le cours",
       "resume": "Reprendre : {title}",
       "outline": "Plan du cours",
       "lessonDone": "terminée",
       "inProgress": "en cours",
-      "previous": "Leçon précédente",
-      "next": "Leçon suivante",
-      "lessonNav": "Navigation entre les leçons"
+      "previous": "Unité précédente",
+      "next": "Unité suivante",
+      "lessonNav": "Navigation entre les unités",
+      "breadcrumb": "Fil d’Ariane",
+      "section": "Section {n}",
+      "showOutline": "Afficher le plan",
+      "hideOutline": "Masquer le plan",
+      "expandAll": "Tout déplier",
+      "collapseAll": "Tout replier",
+      "unitsDone": "{done}/{total} unités terminées",
+      "subsectionDone": "Sous-section terminée",
+      "structureLine": "{sections, plural, one {# section} other {# sections}} · {units, plural, one {# unité} other {# unités}}",
+      "sequence": "Unités de la sous-section « {title} »",
+      "unitOf": "Unité {n} sur {total}",
+      "previousUnit": "Précédent",
+      "nextUnit": "Suivant",
+      "resumeHere": "Reprendre ici",
+      "types": {
+        "texte": "Leçon",
+        "video": "Vidéo",
+        "activite": "Activité",
+        "exercice": "Exercice",
+        "jeu": "Jeu"
+      }
     },
     "editor": {
       "label": "Contenu de la leçon",
@@ -662,7 +723,7 @@
     "privacy": "Confidentialité",
     "terms": "Conditions d’utilisation",
     "brandPanel": "Présentation de la plateforme",
-    "heroAlt": "Un étudiant souriant qui apprend sur son ordinateur, entouré de cours en vidéo, de livres et d’une tablette",
+    "heroAlt": "Un jeune élève enthousiaste, assis en tailleur, qui travaille sur son ordinateur portable, entouré de livres, de vidéos et d’une tablette",
     "sloganStart": "Apprenez, progressez,",
     "sloganAccent": "excellez.",
     "sloganText": "Votre partenaire pour l’innovation numérique et la formation professionnelle."
@@ -676,7 +737,8 @@
     "homework": "Devoirs",
     "myHomework": "Mes devoirs",
     "admin": "Administration",
-    "stats": "Statistiques"
+    "stats": "Statistiques",
+    "reports": "Rapports"
   },
   "jeux": {
     "title": "Let's play",
@@ -813,7 +875,7 @@
       "discover": "Découvrir",
       "levels": "Du CP à la 6e"
     },
-    "heroAlt": "Un élève souriant qui apprend sur son ordinateur, entouré de vidéos, de livres et d’une tablette",
+    "heroAlt": "Un jeune élève enthousiaste, assis en tailleur, qui travaille sur son ordinateur portable, entouré de livres, de vidéos et d’une tablette",
     "floats": {
       "exercise": "Exercice réussi !",
       "book": "Livre interactif",
@@ -958,7 +1020,95 @@
       "privacy": "Confidentialité",
       "terms": "Conditions d’utilisation"
     },
-    "marquee": ["Lire", "Écrire", "Compter", "Jouer", "Comprendre", "Progresser", "Réussir"]
+    "marquee": ["Lire", "Écrire", "Compter", "Jouer", "Comprendre", "Progresser", "Réussir"],
+    "promo": {
+      "annonce": {
+        "label": "Annonce",
+        "badge": "Nouveau",
+        "text": "L’unité « Inventions et découvertes » pour la 6e est en ligne, avec un atelier et un jeu !",
+        "link": "Découvrir",
+        "close": "Fermer l’annonce"
+      },
+      "offre": {
+        "badge": "Offre de rentrée 2026-2027",
+        "title": "Faites entrer votre école dans l’aventure !",
+        "text": "Parents et écoles : découvrez la plateforme qui rend l’apprentissage aussi amusant qu’un jeu, du CP à la 6e.",
+        "points": [
+          "Démonstration gratuite pour votre établissement",
+          "Accompagnement des enseignants pour bien démarrer",
+          "Livres interactifs, vidéos, jeux et suivi des progrès"
+        ],
+        "cta": "Demander une démo",
+        "ctaAlt": "Découvrir la plateforme",
+        "later": "Plus tard",
+        "close": "Fermer l’offre",
+        "mailSubject": "Demande de démonstration Education Time"
+      },
+      "defi": {
+        "open": "Ouvrir le défi du jour",
+        "bubble": "Un défi pour toi ? 3 questions !",
+        "title": "Le défi du jour",
+        "progress": "Question {n} sur {total}",
+        "finished": "Défi terminé !",
+        "good": "Bravo, c’est juste !",
+        "bad": "Presque ! La bonne réponse : {answer}.",
+        "next": "Question suivante",
+        "seeScore": "Voir mon score",
+        "end3": "Champion ! 3 étoiles sur 3",
+        "end2": "Très bien ! {score} étoiles sur 3",
+        "end1": "Bien essayé ! {score} étoile(s) sur 3",
+        "endText": "Sur Education Time, il y a des centaines de défis comme celui-ci. Demande à ton école ou à tes parents !",
+        "cta": "Se connecter",
+        "close": "Fermer",
+        "questions": [
+          {
+            "q": "Quel est le contraire de « rapide » ?",
+            "c": ["lent", "vif", "pressé"],
+            "r": 0
+          },
+          {
+            "q": "Combien font 7 × 8 ?",
+            "c": ["54", "56", "64"],
+            "r": 1
+          },
+          {
+            "q": "Qui a inventé le téléphone ?",
+            "c": ["Graham Bell", "Thomas Edison", "Gutenberg"],
+            "r": 0
+          },
+          {
+            "q": "Quel mot est un verbe ?",
+            "c": ["courir", "maison", "joli"],
+            "r": 0
+          },
+          {
+            "q": "Combien de côtés a un hexagone ?",
+            "c": ["5", "6", "8"],
+            "r": 1
+          },
+          {
+            "q": "Quelle planète est la plus proche du Soleil ?",
+            "c": ["Mercure", "Mars", "Vénus"],
+            "r": 0
+          },
+          {
+            "q": "Quel est le pluriel de « un cheval » ?",
+            "c": ["des chevals", "des chevaux", "des chevaus"],
+            "r": 1
+          },
+          {
+            "q": "Combien y a-t-il de minutes dans une heure ?",
+            "c": ["100", "60", "30"],
+            "r": 1
+          },
+          {
+            "q": "Quelle est la capitale du Maroc ?",
+            "c": ["Casablanca", "Rabat", "Fès"],
+            "r": 1
+          }
+        ]
+      }
+    }
   },
   "stats": {
     "title": "Statistiques",
@@ -1081,7 +1231,8 @@
       "activity": "Activité",
       "answers": "Réponses données",
       "checks": "Vérifications",
-      "updated": "Mis à jour"
+      "updated": "Mis à jour",
+      "engagement": "Engagement"
     },
     "caption": {
       "students": "Élèves de la classe {classe}",
@@ -1114,6 +1265,176 @@
       "s": "{s} s",
       "m": "{m} min",
       "h": "{h} h {m}"
+    },
+    "report": "Rapport PDF",
+    "engagement": {
+      "classTitle": "Engagement de la classe",
+      "classHint": "Score sur 100 calculé pour chaque élève : présence, temps passé, leçons, vidéos, exercices et activités, devoirs rendus et connexions. La réussite n’en fait pas partie.",
+      "average": "Moyenne",
+      "students": "{n, plural, =0 {aucun élève} one {# élève} other {# élèves}}",
+      "studentTitle": "Engagement",
+      "notSuccess": "Mesure l’effort et la présence, pas les résultats.",
+      "weight": "{p} % du score",
+      "levels": {
+        "TRES_ENGAGE": "Très engagé",
+        "ENGAGE": "Engagé",
+        "PEU_ENGAGE": "Peu engagé",
+        "DECROCHE": "À relancer"
+      },
+      "levelHints": {
+        "TRES_ENGAGE": "70 et plus : travail régulier et complet",
+        "ENGAGE": "45 à 69 : bon rythme, quelques manques",
+        "PEU_ENGAGE": "25 à 44 : présence irrégulière",
+        "DECROCHE": "Moins de 25 : à contacter rapidement"
+      },
+      "parts": {
+        "regularite": "Régularité (jours actifs)",
+        "temps": "Temps d’apprentissage",
+        "lecons": "Leçons du cours",
+        "videos": "Vidéos regardées",
+        "pratique": "Exercices et activités",
+        "devoirs": "Devoirs rendus",
+        "connexions": "Connexions à la plateforme"
+      },
+      "units": {
+        "regularite": "{n} jour(s) actif(s) sur {objectif} attendus",
+        "temps": "{n} min sur {objectif} min attendues",
+        "lecons": "{n} terminée(s) sur {objectif}",
+        "videos": "{n} terminée(s) sur {objectif}",
+        "pratique": "{n} réponse(s) sur {objectif} attendues",
+        "devoirs": "{n} rendu(s) sur {objectif}",
+        "connexions": "{n} connexion(s) sur {objectif} attendues"
+      }
+    }
+  },
+  "rapports": {
+    "title": "Rapports",
+    "subtitle": "Génère un rapport PDF clair (graphiques, indicateurs, détail) pour une classe ou un élève, puis envoie-le aux parents ou à l’établissement.",
+    "noClass": "Aucune classe ne vous est affectée pour le moment.",
+    "step1": "Quel rapport ?",
+    "kind": "Type de rapport",
+    "kinds": {
+      "classe": "Rapport de classe",
+      "classeHint": "Vue d’ensemble : activité, engagement, devoirs, exercices et tableau des élèves.",
+      "eleve": "Rapport d’un élève",
+      "eleveHint": "Suivi individuel : temps, leçons, exercices, devoirs, vidéos et bilan."
+    },
+    "class": "Classe",
+    "student": "Élève",
+    "noStudent": "Aucun élève",
+    "nbStudents": "{n} élèves",
+    "period": "Période",
+    "step2": "Télécharger le PDF",
+    "step2Hint": "Le rapport porte le logo Education Time et le filigrane de l’établissement.",
+    "contentClasse": [
+      "Indicateurs clés et évolution",
+      "Graphique de l’activité jour par jour",
+      "Engagement des élèves (anneau)",
+      "Achèvement des cours",
+      "Devoirs et exercices à retravailler",
+      "Tableau détaillé des élèves et points à retenir"
+    ],
+    "contentEleve": [
+      "Indicateurs clés de l’élève",
+      "Graphique de l’activité jour par jour",
+      "Avancement des leçons (anneau) et par cours",
+      "Devoirs avec notes et statuts",
+      "Exercices récents et vidéos regardées",
+      "Points forts et points à travailler"
+    ],
+    "download": "Télécharger le PDF",
+    "preview": "Aperçu",
+    "generating": "Génération…",
+    "pdfError": "Le rapport n’a pas pu être généré. Réessayez.",
+    "step3": "Envoyer par e-mail",
+    "step3Hint": "Le PDF est joint à l’e-mail. Choisissez un ou plusieurs destinataires.",
+    "recipients": "Destinataires",
+    "dest": {
+      "PARENTS": "Parents",
+      "PARENTSHint": "Les parents liés à l’élève reçoivent son rapport.",
+      "PARENTSHintClasse": "Chaque famille reçoit uniquement le rapport de son enfant (jamais celui de la classe).",
+      "ETABLISSEMENT": "Établissement",
+      "ETABLISSEMENTHint": "La direction et les responsables pédagogiques reçoivent le rapport."
+    },
+    "message": "Message pour les destinataires (facultatif)",
+    "messageHint": "Ajouté à l’e-mail et en tête du rapport. 1 000 caractères au plus.",
+    "send": "Envoyer le rapport",
+    "sending": "Envoi en cours…",
+    "pickRecipient": "Choisissez au moins un destinataire.",
+    "confirmTitle": "Confirmer l’envoi",
+    "confirmText": "Le rapport « {cible} » va être envoyé par e-mail à :",
+    "cancel": "Annuler",
+    "confirm": "Envoyer",
+    "sent": "{n} e-mail(s) envoyé(s) : {p} aux parents, {e} à l’établissement.",
+    "nothingSent": "Aucun e-mail n’a été envoyé.",
+    "failures": "{n} envoi(s) en échec.",
+    "noParent": "Sans parent lié (rapport non envoyé) : {liste}.",
+    "sendError": "L’envoi a échoué. Réessayez.",
+    "notFound": "Classe ou élève introuvable."
+  },
+  "ia": {
+    "usage": {
+      "title": "Consommation de l’IA",
+      "introSchool": "Coût et tokens consommés par l’IA dans votre établissement, jour par jour.",
+      "introPlatform": "Coût et tokens consommés par l’IA sur toute la plateforme, par établissement.",
+      "prev": "Mois précédent",
+      "next": "Mois suivant",
+      "loading": "Chargement…",
+      "loadError": "Consommation indisponible.",
+      "summary": "Totaux du mois",
+      "totalCost": "Coût total",
+      "ofBudget": "{p} du budget",
+      "input": "Tokens en entrée",
+      "output": "Tokens en sortie",
+      "tokens": "Tokens",
+      "cacheRead": "dont {n} lus depuis le cache",
+      "calls": "Appels",
+      "callsN": "{n} appel(s)",
+      "errors": "{n} erreur(s)",
+      "noErrors": "aucune erreur",
+      "cost": "Coût",
+      "view": "Affichage du graphique",
+      "costPerDay": "Coût par jour",
+      "tokensPerDay": "Tokens par jour",
+      "chartCost": "Graphique du coût IA par jour du mois. Le détail est dans le tableau des données jour par jour.",
+      "chartTokens": "Graphique des tokens en entrée et en sortie par jour du mois. Le détail est dans le tableau des données jour par jour.",
+      "chartHint": "Survolez une barre (ou utilisez les flèches du clavier) pour voir le détail du jour.",
+      "empty": "Aucun appel à l’IA ce mois-ci.",
+      "byFunction": "Par fonction",
+      "byModel": "Par modèle",
+      "byUser": "Par utilisateur",
+      "bySchool": "Par établissement",
+      "school": "Établissement",
+      "budget": "Budget du mois",
+      "none": "Aucune donnée.",
+      "unknownUser": "Utilisateur supprimé",
+      "dailyTable": "Données jour par jour",
+      "day": "Jour",
+      "fn": {
+        "CORRECTION": "Correction des réponses",
+        "GENERATION": "Génération d’exercices",
+        "DIAGNOSTIC": "Test de configuration"
+      },
+      "titleMe": "Ma consommation de l’IA",
+      "introMe": "Vos appels à l’IA ce mois-ci : coût et tokens, jour par jour. Seuls vos propres appels sont affichés."
+    },
+    "limits": {
+      "title": "Limites d’utilisation de l’IA",
+      "school": "Budget mensuel de l’établissement",
+      "me": "Votre consommation",
+      "resetIn": "Réinitialisation dans {n, plural, one {# jour} other {# jours}} ({date})",
+      "myCalls": "{n, plural, =0 {Aucun appel ce mois-ci} one {# appel ce mois-ci} other {# appels ce mois-ci}}",
+      "used": "{p} utilisés",
+      "usedAria": "{p} du budget utilisés",
+      "spent": "{s} dépensés sur {b}",
+      "mySpent": "{s} dépensés par vous, sur le budget de l’établissement",
+      "almost": "Bientôt atteint : plus de 80 % du budget utilisé.",
+      "reached": "Limite atteinte : l’IA est suspendue jusqu’à la réinitialisation."
+    },
+    "button": {
+      "label": "Consommation IA",
+      "sub": "Coût et tokens du mois",
+      "used": "{p} du budget du mois"
     }
   }
 }

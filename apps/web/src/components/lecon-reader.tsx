@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { NoeudDoc } from '@lms/shared';
 import { Alert, Button, Icon, ICON_PATHS } from './ui';
-import { BackLink } from './back-link';
-import { styleMatiere, varsMatiere, VignetteMatiere } from './enfant';
+import { BarreSequence, IconeUnite, PlanLateral, SectionArbre, sansNumero } from './courseware';
+import { styleMatiere, varsMatiere } from './enfant';
 import { ExerciceRef, RichContent } from './rich-content';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
@@ -33,7 +33,13 @@ export interface ArbreEleve {
     chapitres: {
       id: string;
       titre: string;
-      lecons: { id: string; titre: string; termine: boolean; position: number }[];
+      lecons: {
+        id: string;
+        titre: string;
+        type?: 'texte' | 'video' | 'activite' | 'exercice' | 'jeu';
+        termine: boolean;
+        position: number;
+      }[];
     }[];
   }[];
 }
@@ -50,6 +56,9 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
   const lecon = useLoad<LeconLue>(`/lecons/${leconId}/lire`);
   const arbre = useLoad<ArbreEleve>(`/cours/${coursId}/lecture`);
   const [termine, setTermine] = useState(false);
+  const types = useTranslations('cours.reader.types');
+  // Plan latéral : null = choix par défaut (replié pour un livre ou une vidéo).
+  const [plan, setPlan] = useState<boolean | null>(null);
   const secondes = useRef(0);
   const dernierEnvoi = useRef({ position: -1, termine: false });
   const restaure = useRef(false);
@@ -117,13 +126,27 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
   if (!lecon.data) return <p role="status">{c('loading')}</p>;
   const d = lecon.data;
 
-  const plat = (arbre.data?.modules ?? []).flatMap((m) => m.chapitres.flatMap((ch) => ch.lecons));
+  // Architecture Section (module) > Sous-section (chapitre) > Unité (leçon).
+  const sections: SectionArbre[] = arbre.data?.modules ?? [];
+  const plat = sections.flatMap((m) => m.chapitres.flatMap((ch) => ch.lecons));
   const i = plat.findIndex((l) => l.id === leconId);
   const precedente = i > 0 ? plat[i - 1] : undefined;
   const suivante = i >= 0 ? plat[i + 1] : undefined;
+  const iSection = sections.findIndex((m) =>
+    m.chapitres.some((c) => c.lecons.some((l) => l.id === leconId)),
+  );
+  const section = sections[iSection];
+  const iSous = section
+    ? section.chapitres.findIndex((c) => c.lecons.some((l) => l.id === leconId))
+    : -1;
+  const sousSection = section?.chapitres[iSous];
+  const iUnite = sousSection ? sousSection.lecons.findIndex((l) => l.id === leconId) : -1;
+  const unite = sousSection?.lecons[iUnite];
 
-  // Une activité intégrée (livre interactif…) a besoin de largeur : la colonne s'élargit.
+  // Une activité intégrée (livre interactif…) ou une vidéo a besoin de largeur : le plan latéral
+  // est alors replié par défaut.
   const large = (d.contenu.content ?? []).some((n) => n.type === 'activite' || n.type === 'video');
+  const planVisible = plan ?? !large;
   const s = styleMatiere(arbre.data?.matiereCode, arbre.data?.matiere);
   const fleche = (sens: 'back' | 'arrow') => (
     <span
@@ -134,139 +157,207 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
       <Icon d={ICON_PATHS[sens]} size={20} className="rtl:-scale-x-100" />
     </span>
   );
+  const chevron = (
+    <Icon d={ICON_PATHS.arrow} size={14} className="shrink-0 text-muted rtl:-scale-x-100" />
+  );
 
   return (
-    // data-large : la zone principale perd sa largeur maximale (voir globals.css) pour le livre.
-    <article
-      className={`mx-auto ${large ? 'w-full' : 'max-w-3xl'}`}
-      data-large={large ? '' : undefined}
-      style={varsMatiere(s)}
-    >
+    // data-large : la zone principale perd sa largeur maximale (voir globals.css).
+    <article className="w-full" data-large="" style={varsMatiere(s)}>
       <ProgressionLecture />
-      <BackLink href={`/cours/${coursId}`}>
-        {t('backToCourse', { title: arbre.data?.titre ?? '' })}
-      </BackLink>
-      <header className="card mb-6 flex flex-wrap items-center gap-4 p-4 sm:gap-5 sm:p-5">
-        <VignetteMatiere style={s} className="h-16 w-16 sm:h-20 sm:w-20" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <p className="flex flex-wrap gap-2">
-            {arbre.data?.matiere && (
-              <span
-                className="rounded-full px-3 py-0.5 text-sm font-bold text-white"
-                style={{ background: s.jauge }}
-              >
-                {arbre.data.matiere}
-              </span>
-            )}
-            {i >= 0 && plat.length > 1 && (
-              <span className="rounded-full bg-primary-soft px-3 py-0.5 text-sm font-bold text-primary-soft-fg">
-                {e('lesson', { n: i + 1 })} / {plat.length}
-              </span>
-            )}
-          </p>
-          <h1 className="text-[clamp(1.7rem,3.2vw,2.5rem)] leading-tight">{d.titre}</h1>
-        </div>
-        {i >= 0 && plat.length > 1 && (
-          // Frise des leçons du cours (décorative : « Leçon n / total » est écrit au-dessus).
-          <span aria-hidden="true" className="flex w-full gap-1.5">
-            {plat.map((l, k) => (
-              <span
-                key={l.id}
-                className="h-2.5 flex-1 rounded-full"
-                style={{
-                  background: k === i ? s.jauge : l.termine ? '#16a34a' : 'var(--color-surface-2)',
-                  boxShadow: k === i ? `0 0 0 3px ${s.doux}` : undefined,
-                }}
-              />
-            ))}
-          </span>
+      <div
+        className={`grid items-start gap-6 ${planVisible && sections.length ? 'lg:grid-cols-[290px_minmax(0,1fr)]' : ''}`}
+      >
+        {planVisible && sections.length > 0 && (
+          <aside className="card sticky top-4 hidden max-h-[calc(100dvh-2rem)] overflow-y-auto p-3 lg:block">
+            <p className="px-2 pb-2 pt-1 font-display text-base font-bold leading-snug text-text">
+              {arbre.data?.titre}
+            </p>
+            <PlanLateral coursId={coursId} sections={sections} courante={leconId} />
+          </aside>
         )}
-      </header>
-      <div className="card overflow-hidden">
-        <span aria-hidden="true" className="block h-2.5" style={{ background: s.fond }} />
-        <div
-          className={
-            large
-              ? 'px-2 py-4 text-[1.08rem] sm:px-3 sm:py-5'
-              : 'px-5 py-7 text-[1.08rem] sm:px-10 sm:py-10'
-          }
-        >
-          <RichContent doc={d.contenu} exercices={d.exercices} leconId={d.id} />
+
+        <div className={`flex min-w-0 flex-col gap-4 ${large ? '' : 'mx-auto w-full max-w-4xl'}`}>
+          {/* Fil d'Ariane : cours > section > sous-section */}
+          <nav
+            aria-label={t('breadcrumb')}
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
+          >
+            <Link
+              href={`/cours/${coursId}`}
+              aria-label={t('backToCourse', { title: arbre.data?.titre ?? '' })}
+              className="back-link !mb-0"
+            >
+              <Icon d={ICON_PATHS.back} size={16} className="rtl:-scale-x-100" />
+              {arbre.data?.titre}
+            </Link>
+            {section && (
+              <>
+                {chevron}
+                <span className="text-muted">
+                  {t('section', { n: iSection + 1 })} · {sansNumero(section.titre)}
+                </span>
+              </>
+            )}
+            {sousSection && (
+              <>
+                {chevron}
+                <span aria-current="location" className="font-semibold text-text">
+                  {iSection + 1}.{iSous + 1} {sansNumero(sousSection.titre)}
+                </span>
+              </>
+            )}
+          </nav>
+
+          {/* Barre de séquence + bouton du plan */}
+          <div className="flex items-stretch gap-2">
+            {sections.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setPlan(!planVisible)}
+                aria-pressed={planVisible}
+                className="card hidden shrink-0 items-center gap-2 px-3 text-sm font-bold text-body hover:text-text lg:inline-flex"
+              >
+                <Icon d="M4 6h16M4 12h10M4 18h16" size={18} />
+                {planVisible ? t('hideOutline') : t('showOutline')}
+              </button>
+            )}
+            {sousSection && (
+              <div className="min-w-0 flex-1">
+                <BarreSequence
+                  coursId={coursId}
+                  sousSection={sousSection}
+                  courante={leconId}
+                  precedente={precedente}
+                  suivante={suivante}
+                  couleur={s.jauge}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Plan sur petit écran */}
+          {sections.length > 0 && (
+            <details className="card lg:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-2 p-4 font-bold text-text [&::-webkit-details-marker]:hidden">
+                <Icon d="M4 6h16M4 12h10M4 18h16" size={18} />
+                {t('outline')}
+              </summary>
+              <div className="px-2 pb-3">
+                <PlanLateral coursId={coursId} sections={sections} courante={leconId} />
+              </div>
+            </details>
+          )}
+
+          <header className="flex flex-wrap items-center gap-4">
+            <IconeUnite type={unite?.type} taille="h-14 w-14" icone={26} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                {arbre.data?.matiere && (
+                  <span
+                    className="rounded-full px-3 py-0.5 text-white"
+                    style={{ background: s.jauge }}
+                  >
+                    {arbre.data.matiere}
+                  </span>
+                )}
+                {sousSection && (
+                  <span className="text-muted">
+                    {t('unitOf', { n: iUnite + 1, total: sousSection.lecons.length })} ·{' '}
+                    {types(unite?.type ?? 'texte')}
+                  </span>
+                )}
+              </p>
+              <h1 className="text-[clamp(1.7rem,3.2vw,2.4rem)] leading-tight">{d.titre}</h1>
+            </div>
+          </header>
+
+          <div className="card overflow-hidden">
+            <span aria-hidden="true" className="block h-2.5" style={{ background: s.fond }} />
+            <div
+              className={
+                large
+                  ? 'px-2 py-4 text-[1.08rem] sm:px-3 sm:py-5'
+                  : 'px-5 py-7 text-[1.08rem] sm:px-10 sm:py-10'
+              }
+            >
+              <RichContent doc={d.contenu} exercices={d.exercices} leconId={d.id} />
+            </div>
+          </div>
+          {termine ? (
+            <section
+              className="card flex flex-wrap items-center gap-5 p-5 sm:p-6"
+              style={{ background: '#e8f9ee', borderColor: '#9fe0b6' }}
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-white"
+                style={{ background: '#16a34a', boxShadow: '0 4px 0 #0f6b31' }}
+              >
+                <Icon d={ICON_PATHS.check} size={32} />
+              </span>
+              <div className="flex min-w-[12rem] flex-1 flex-col">
+                <h2 className="text-2xl text-[#0f5130]">{e('lsBravo')}</h2>
+                <p
+                  role="status"
+                  data-testid="lecon-terminee"
+                  className="text-lg font-bold text-[#14532d]"
+                >
+                  {t('done')}
+                </p>
+                <p className="text-[#1f5136]">{e('lsBravoHint')}</p>
+              </div>
+            </section>
+          ) : (
+            <section
+              className="card flex flex-wrap items-center gap-5 p-5 sm:p-6"
+              style={{ background: '#fff4c2', borderColor: '#f5d76e' }}
+            >
+              <div className="flex min-w-[12rem] flex-1 flex-col">
+                <h2 className="text-2xl text-[#24164a]">{e('lsReady')}</h2>
+                <p className="text-[#4a3b1a]">{e('lsReadyHint')}</p>
+              </div>
+              <Button onClick={() => void envoyer(true)} className="w-full text-lg sm:w-auto">
+                <Icon d={ICON_PATHS.check} size={20} />
+                {t('markDone')}
+              </Button>
+            </section>
+          )}
+
+          {(precedente || suivante) && (
+            <nav aria-label={t('lessonNav')} className="grid gap-4 sm:grid-cols-2">
+              {precedente && (
+                <Link
+                  href={`/cours/${coursId}/lecons/${precedente.id}`}
+                  className="card card-hover flex items-center gap-3 p-4"
+                >
+                  {fleche('back')}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-sm font-bold text-muted">{t('previous')}</span>
+                    <span className="font-display text-lg font-semibold text-text">
+                      {precedente.titre}
+                    </span>
+                  </span>
+                </Link>
+              )}
+              {suivante && (
+                <Link
+                  href={`/cours/${coursId}/lecons/${suivante.id}`}
+                  className="card card-hover flex items-center justify-end gap-3 p-4 text-end sm:col-start-2"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-sm font-bold text-muted">{t('next')}</span>
+                    <span className="font-display text-lg font-semibold text-text">
+                      {suivante.titre}
+                    </span>
+                  </span>
+                  {fleche('arrow')}
+                </Link>
+              )}
+            </nav>
+          )}
         </div>
       </div>
-
-      {termine ? (
-        <section
-          className="card mt-6 flex flex-wrap items-center gap-5 p-5 sm:p-6"
-          style={{ background: '#e8f9ee', borderColor: '#9fe0b6' }}
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-white"
-            style={{ background: '#16a34a', boxShadow: '0 4px 0 #0f6b31' }}
-          >
-            <Icon d={ICON_PATHS.check} size={32} />
-          </span>
-          <div className="flex min-w-[12rem] flex-1 flex-col">
-            <h2 className="text-2xl text-[#0f5130]">{e('lsBravo')}</h2>
-            <p
-              role="status"
-              data-testid="lecon-terminee"
-              className="text-lg font-bold text-[#14532d]"
-            >
-              {t('done')}
-            </p>
-            <p className="text-[#1f5136]">{e('lsBravoHint')}</p>
-          </div>
-        </section>
-      ) : (
-        <section
-          className="card mt-6 flex flex-wrap items-center gap-5 p-5 sm:p-6"
-          style={{ background: '#fff4c2', borderColor: '#f5d76e' }}
-        >
-          <div className="flex min-w-[12rem] flex-1 flex-col">
-            <h2 className="text-2xl text-[#24164a]">{e('lsReady')}</h2>
-            <p className="text-[#4a3b1a]">{e('lsReadyHint')}</p>
-          </div>
-          <Button onClick={() => void envoyer(true)} className="w-full text-lg sm:w-auto">
-            <Icon d={ICON_PATHS.check} size={20} />
-            {t('markDone')}
-          </Button>
-        </section>
-      )}
-
-      {(precedente || suivante) && (
-        <nav aria-label={t('lessonNav')} className="mt-6 grid gap-4 sm:grid-cols-2">
-          {precedente && (
-            <Link
-              href={`/cours/${coursId}/lecons/${precedente.id}`}
-              className="card card-hover flex items-center gap-3 p-4"
-            >
-              {fleche('back')}
-              <span className="flex min-w-0 flex-col">
-                <span className="text-sm font-bold text-muted">{t('previous')}</span>
-                <span className="font-display text-lg font-semibold text-text">
-                  {precedente.titre}
-                </span>
-              </span>
-            </Link>
-          )}
-          {suivante && (
-            <Link
-              href={`/cours/${coursId}/lecons/${suivante.id}`}
-              className="card card-hover flex items-center justify-end gap-3 p-4 text-end sm:col-start-2"
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="text-sm font-bold text-muted">{t('next')}</span>
-                <span className="font-display text-lg font-semibold text-text">
-                  {suivante.titre}
-                </span>
-              </span>
-              {fleche('arrow')}
-            </Link>
-          )}
-        </nav>
-      )}
     </article>
   );
 }

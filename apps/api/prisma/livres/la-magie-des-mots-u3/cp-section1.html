@@ -79,13 +79,18 @@
 #lv-game .gres .sc { font-size: 32px; background: linear-gradient(90deg, #7c3aed, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
 #lv-game .gcard { border-width: 2px; text-align: center; padding: 18px 14px; }
 #lv-game .gcard .gic { width: 62px; height: 62px; margin: 0 auto 10px; border-radius: 50%; background: #f3e8ff; display: flex; align-items: center; justify-content: center; font-size: 32px; }
-#lv-game .rq { font-size: 20px; padding: 12px 18px; margin: 4px 0 10px; }
-#lv-game .rwrap { border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(30,16,64,.35); line-height: 0; touch-action: manipulation; }
-#lv-game .rwrap canvas { width: 100%; height: auto; display: block; cursor: pointer; }
-#lv-game .rctl { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-#lv-game .rhint { flex: 1; text-align: center; font-size: 13px; color: #6b7280; font-weight: 600; }
-#lv-game .gb.rarr { font-size: 30px; padding: 12px 34px; background: linear-gradient(135deg, #a855f7, #7c3aed); color: #fff; box-shadow: 0 5px 14px rgba(124,58,237,.4); }
-#lv-game .gb.rarr:active { transform: scale(.92); }
+#lv-game .rq { font-size: 20px; padding: 12px 18px; margin: 4px 0 10px; border-left-color: #db2777; }
+#lv-game .rwrap { border-radius: 20px; overflow: hidden; box-shadow: 0 10px 28px rgba(30,16,64,.45), 0 0 0 3px #4c1d95; line-height: 0; touch-action: manipulation; background: #060a22; }
+#lv-game .rwrap canvas { width: 100%; height: auto; display: block; cursor: crosshair; }
+#lv-game .gxans { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+#lv-game .gb.gxa { justify-content: flex-start; gap: 10px; background: #fff; border: 2px solid #e9d5ff; border-radius: 14px; padding: 9px 12px; color: #2e1065; text-align: start; box-shadow: 0 2px 8px rgba(124,58,237,.12); }
+#lv-game .gb.gxa:hover, #lv-game .gb.gxa:focus-visible { border-color: #a855f7; transform: translateY(-2px); box-shadow: 0 6px 14px rgba(124,58,237,.22); }
+#lv-game .gxa b { flex: none; width: 30px; height: 30px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; }
+#lv-game .rctl { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+#lv-game .rhint { text-align: center; font-size: 13px; color: #6b7280; font-weight: 600; margin-top: 8px; }
+#lv-game .gb.rarr { font-size: 26px; padding: 10px 30px; background: linear-gradient(135deg, #a855f7, #7c3aed); color: #fff; box-shadow: 0 5px 14px rgba(124,58,237,.4); }
+#lv-game .gb.rfire { font-size: 20px; padding: 12px 34px; background: linear-gradient(135deg, #f97316, #db2777); color: #fff; box-shadow: 0 5px 16px rgba(219,39,119,.45); letter-spacing: .03em; }
+#lv-game .gb.rarr:active, #lv-game .gb.rfire:active { transform: scale(.92); }
 #lv-exgrp { display: none; align-items: center; gap: 8px; }
 #lv-exgrp.on { display: flex; }
 
@@ -613,11 +618,11 @@ h1-2, h2-2, h3-2, h4-2, p-2, button3 { display: block; }
   });
 
   /* ====== ACTIVITES + JEUX (popups) ====== */
-  var GM = {"act": [{"id": "d5", "p": 2, "ic": "🧼", "t": "Oral – Mon hygiène", "sub": "Quiz · 3 questions", "k": "qcm", "items": [{"q": "Avec quoi Salim se lave-t-il ?", "o": ["Avec de l'eau et du savon", "Avec du sable"]}, {"q": "Que se brosse-t-il ?", "o": ["Les dents", "Les mains"]}, {"q": "Comment sont ses vêtements ?", "o": ["Propres", "Sales"]}]}, {"id": "po", "p": 3, "ic": "🪥", "t": "Poésie – Brosse et frotte", "sub": "Quiz · 4 questions", "k": "qcm", "items": [{"q": "Que lave-t-on dans le poème ?", "o": ["Les dents", "Les mains"]}, {"q": "Qui a écrit le poème ?", "o": ["Corinne Albaut", "Victor Hugo"]}, {"q": "Que fait le dentifrice ?", "o": ["Il mousse", "Il chante"]}, {"q": "À la fin, les dents sont…", "o": ["brillantes", "sales"]}]}, {"id": "hi", "p": 9, "ic": "🐝", "t": "Historiette – L'abeille et la mouche", "sub": "Quiz · 4 questions", "k": "qcm", "items": [{"q": "Qui est le juge ?", "o": ["Le criquet", "L'abeille"]}, {"q": "Que produit l'abeille ?", "o": ["Du miel", "Des microbes"]}, {"q": "Que produit la mouche ?", "o": ["Des microbes", "Du miel"]}, {"q": "Qui est la plus propre ?", "o": ["L'abeille", "La mouche"]}]}, {"id": "d6", "p": 15, "ic": "💬", "t": "Conseiller, déconseiller", "sub": "Vrai ou faux · 5 phrases", "k": "qcm", "items": [{"q": "Il faut se laver les mains.", "v": true}, {"q": "Il faut manger beaucoup de sucreries.", "v": false}, {"q": "Il faut se coucher tôt.", "v": true}, {"q": "Il faut boire de l'eau.", "v": true}, {"q": "Il ne faut pas se brosser les dents.", "v": false}]}, {"id": "ch", "p": 21, "ic": "🎵", "t": "Chant – Petite gymnastique du matin", "sub": "Quiz · 4 questions", "k": "qcm", "items": [{"q": "Que fait l'enfant le matin ?", "o": ["Il se réveille", "Il part à l'école"]}, {"q": "Il a encore un peu…", "o": ["sommeil", "faim"]}, {"q": "Qu'étire-t-il ?", "o": ["Ses jambes, ses bras, ses doigts", "Ses cheveux"]}, {"q": "Il dit à la fin…", "o": ["Bonjour le jour", "Au revoir"]}]}, {"id": "fa", "p": 27, "ic": "🌅", "t": "Lecture – Le matin de Farid", "sub": "Quiz · 5 questions", "k": "qcm", "items": [{"q": "Quel est le titre du texte ?", "o": ["Le matin de Farid", "Le soir de Farid"]}, {"q": "Farid se brosse…", "o": ["les dents", "la tête"]}, {"q": "Il va se…", "o": ["doucher", "coucher"]}, {"q": "Sa tante a préparé du…", "o": ["café", "lait"]}, {"q": "Que fait Farid dans la cour ?", "o": ["Il marche", "Il dort"]}]}], "gam": [{"id": "g1", "p": 4, "ic": "👂", "t": "Entends-tu [s] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [s]", "Je n'entends pas"], "items": [{"t": "salade", "b": 0}, {"t": "sac", "b": 0}, {"t": "stylo", "b": 0}, {"t": "classe", "b": 0}, {"t": "os", "b": 0}, {"t": "masse", "b": 0}, {"t": "lune", "b": 1}, {"t": "papa", "b": 1}, {"t": "banane", "b": 1}, {"t": "chapeau", "b": 1}]}, {"id": "g2", "p": 6, "ic": "👂", "t": "Entends-tu [ɔ̃] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [ɔ̃]", "Je n'entends pas"], "items": [{"t": "savon", "b": 0}, {"t": "melon", "b": 0}, {"t": "talon", "b": 0}, {"t": "marron", "b": 0}, {"t": "ourson", "b": 0}, {"t": "long", "b": 0}, {"t": "salade", "b": 1}, {"t": "lune", "b": 1}, {"t": "papa", "b": 1}, {"t": "pomme", "b": 1}]}, {"id": "g3", "p": 10, "ic": "👂", "t": "Entends-tu [p] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [p]", "Je n'entends pas"], "items": [{"t": "puma", "b": 0}, {"t": "pot", "b": 0}, {"t": "pomme", "b": 0}, {"t": "poule", "b": 0}, {"t": "tulipe", "b": 0}, {"t": "pilote", "b": 0}, {"t": "salade", "b": 1}, {"t": "ballon", "b": 1}, {"t": "moto", "b": 1}, {"t": "rideau", "b": 1}]}, {"id": "g4", "p": 12, "ic": "👂", "t": "Entends-tu [o] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [o]", "Je n'entends pas"], "items": [{"t": "taureau", "b": 0}, {"t": "cadeau", "b": 0}, {"t": "seau", "b": 0}, {"t": "rideau", "b": 0}, {"t": "moto", "b": 0}, {"t": "bateau", "b": 0}, {"t": "pomme", "b": 1}, {"t": "sac", "b": 1}, {"t": "lune", "b": 1}, {"t": "chat", "b": 1}]}, {"id": "s1", "p": 2, "ic": "🔡", "t": "Mots mélangés – L'hygiène", "sub": "Remets les lettres dans l’ordre", "k": "scramble", "items": [{"w": "savon", "h": "On se lave avec."}, {"w": "propre", "h": "Le contraire de sale."}, {"w": "dents", "h": "On les brosse."}, {"w": "eau", "h": "On se lave avec."}, {"w": "peigne", "h": "Pour les cheveux."}]}, {"id": "m1", "p": 8, "ic": "🃏", "t": "Memory de l'hygiène", "sub": "Retrouve les paires", "k": "memory", "pairs": [["savon", "se laver"], ["brosse", "les dents"], ["peigne", "les cheveux"], ["serviette", "se sécher"]]}, {"id": "x1", "p": 8, "ic": "🔗", "t": "Relie ce que tu utilises", "sub": "Relie chaque mot à son partenaire", "k": "match", "pairs": [["le savon", "se laver les mains"], ["la brosse à dents", "les dents"], ["le peigne", "les cheveux"], ["l'eau", "se doucher"]]}, {"id": "g5", "p": 16, "ic": "👂", "t": "Entends-tu [b] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [b]", "Je n'entends pas"], "items": [{"t": "biberon", "b": 0}, {"t": "ballon", "b": 0}, {"t": "bébé", "b": 0}, {"t": "bateau", "b": 0}, {"t": "boule", "b": 0}, {"t": "bidon", "b": 0}, {"t": "lune", "b": 1}, {"t": "salade", "b": 1}, {"t": "chaton", "b": 1}, {"t": "pot", "b": 1}]}, {"id": "g6", "p": 18, "ic": "👂", "t": "Entends-tu [ch] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [ch]", "Je n'entends pas"], "items": [{"t": "chaton", "b": 0}, {"t": "chapeau", "b": 0}, {"t": "chêne", "b": 0}, {"t": "chou", "b": 0}, {"t": "cheval", "b": 0}, {"t": "vache", "b": 0}, {"t": "salade", "b": 1}, {"t": "ballon", "b": 1}, {"t": "pot", "b": 1}, {"t": "lune", "b": 1}]}, {"id": "o1", "p": 21, "ic": "🧱", "t": "Le chant en ordre", "sub": "Remets les mots dans le bon ordre", "k": "order", "items": ["Le matin, je me réveille.", "J'ouvre lentement les yeux.", "J'étire mes bras.", "Bonjour le jour !"]}, {"id": "g7", "p": 22, "ic": "👂", "t": "Entends-tu [ã] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [ã]", "Je n'entends pas"], "items": [{"t": "serpent", "b": 0}, {"t": "tambour", "b": 0}, {"t": "champ", "b": 0}, {"t": "plant", "b": 0}, {"t": "dent", "b": 0}, {"t": "vent", "b": 0}, {"t": "salade", "b": 1}, {"t": "lune", "b": 1}, {"t": "pot", "b": 1}, {"t": "ballon", "b": 1}]}, {"id": "g8", "p": 24, "ic": "👂", "t": "Entends-tu [f] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [f]", "Je n'entends pas"], "items": [{"t": "flûte", "b": 0}, {"t": "fil", "b": 0}, {"t": "fête", "b": 0}, {"t": "fer", "b": 0}, {"t": "fumée", "b": 0}, {"t": "fée", "b": 0}, {"t": "lune", "b": 1}, {"t": "ballon", "b": 1}, {"t": "pot", "b": 1}, {"t": "salade", "b": 1}]}, {"id": "r1", "p": 26, "ic": "🏃", "t": "Course des sons", "sub": "Cours vers la bonne réponse !", "k": "runner", "items": [{"q": "On brosse…", "o": ["les dents", "les pommes"]}, {"q": "On se lave avec de l'eau et du…", "o": ["savon", "sable"]}, {"q": "Il faut manger beaucoup de sucreries.", "v": false}, {"q": "Dans « savon », j'entends…", "o": ["[s]", "[f]"]}, {"q": "Dans « ballon », j'entends…", "o": ["[b]", "[p]"]}, {"q": "Dans « fumée », j'entends…", "o": ["[f]", "[ch]"]}]}, {"id": "o2", "p": 27, "ic": "🧱", "t": "Le matin de Farid", "sub": "Remets les mots dans le bon ordre", "k": "order", "items": ["Farid se réveille.", "Il va se doucher.", "Il se brosse les dents.", "Il marche dans la cour."]}]};
+  var GM = {"act": [{"id": "d5", "p": 2, "ic": "🧼", "t": "Oral – Mon hygiène", "sub": "Quiz · 3 questions", "k": "qcm", "items": [{"q": "Avec quoi Salim se lave-t-il ?", "o": ["Avec de l'eau et du savon", "Avec du sable"]}, {"q": "Que se brosse-t-il ?", "o": ["Les dents", "Les mains"]}, {"q": "Comment sont ses vêtements ?", "o": ["Propres", "Sales"]}]}, {"id": "po", "p": 3, "ic": "🪥", "t": "Poésie – Brosse et frotte", "sub": "Quiz · 4 questions", "k": "qcm", "items": [{"q": "Que lave-t-on dans le poème ?", "o": ["Les dents", "Les mains"]}, {"q": "Qui a écrit le poème ?", "o": ["Corinne Albaut", "Victor Hugo"]}, {"q": "Que fait le dentifrice ?", "o": ["Il mousse", "Il chante"]}, {"q": "À la fin, les dents sont…", "o": ["brillantes", "sales"]}]}, {"id": "hi", "p": 9, "ic": "🐝", "t": "Historiette – L'abeille et la mouche", "sub": "Quiz · 4 questions", "k": "qcm", "items": [{"q": "Qui est le juge ?", "o": ["Le criquet", "L'abeille"]}, {"q": "Que produit l'abeille ?", "o": ["Du miel", "Des microbes"]}, {"q": "Que produit la mouche ?", "o": ["Des microbes", "Du miel"]}, {"q": "Qui est la plus propre ?", "o": ["L'abeille", "La mouche"]}]}, {"id": "d6", "p": 15, "ic": "💬", "t": "Conseiller, déconseiller", "sub": "Vrai ou faux · 5 phrases", "k": "qcm", "items": [{"q": "Il faut se laver les mains.", "v": true}, {"q": "Il faut manger beaucoup de sucreries.", "v": false}, {"q": "Il faut se coucher tôt.", "v": true}, {"q": "Il faut boire de l'eau.", "v": true}, {"q": "Il ne faut pas se brosser les dents.", "v": false}]}, {"id": "ch", "p": 21, "ic": "🎵", "t": "Chant – Petite gymnastique du matin", "sub": "Quiz · 4 questions", "k": "qcm", "items": [{"q": "Que fait l'enfant le matin ?", "o": ["Il se réveille", "Il part à l'école"]}, {"q": "Il a encore un peu…", "o": ["sommeil", "faim"]}, {"q": "Qu'étire-t-il ?", "o": ["Ses jambes, ses bras, ses doigts", "Ses cheveux"]}, {"q": "Il dit à la fin…", "o": ["Bonjour le jour", "Au revoir"]}]}, {"id": "fa", "p": 27, "ic": "🌅", "t": "Lecture – Le matin de Farid", "sub": "Quiz · 5 questions", "k": "qcm", "items": [{"q": "Quel est le titre du texte ?", "o": ["Le matin de Farid", "Le soir de Farid"]}, {"q": "Farid se brosse…", "o": ["les dents", "la tête"]}, {"q": "Il va se…", "o": ["doucher", "coucher"]}, {"q": "Sa tante a préparé du…", "o": ["café", "lait"]}, {"q": "Que fait Farid dans la cour ?", "o": ["Il marche", "Il dort"]}]}], "gam": [{"id": "g1", "p": 4, "ic": "👂", "t": "Entends-tu [s] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [s]", "Je n'entends pas"], "items": [{"t": "salade", "b": 0}, {"t": "sac", "b": 0}, {"t": "stylo", "b": 0}, {"t": "classe", "b": 0}, {"t": "os", "b": 0}, {"t": "masse", "b": 0}, {"t": "lune", "b": 1}, {"t": "papa", "b": 1}, {"t": "banane", "b": 1}, {"t": "chapeau", "b": 1}]}, {"id": "g2", "p": 6, "ic": "👂", "t": "Entends-tu [ɔ̃] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [ɔ̃]", "Je n'entends pas"], "items": [{"t": "savon", "b": 0}, {"t": "melon", "b": 0}, {"t": "talon", "b": 0}, {"t": "marron", "b": 0}, {"t": "ourson", "b": 0}, {"t": "long", "b": 0}, {"t": "salade", "b": 1}, {"t": "lune", "b": 1}, {"t": "papa", "b": 1}, {"t": "pomme", "b": 1}]}, {"id": "g3", "p": 10, "ic": "👂", "t": "Entends-tu [p] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [p]", "Je n'entends pas"], "items": [{"t": "puma", "b": 0}, {"t": "pot", "b": 0}, {"t": "pomme", "b": 0}, {"t": "poule", "b": 0}, {"t": "tulipe", "b": 0}, {"t": "pilote", "b": 0}, {"t": "salade", "b": 1}, {"t": "ballon", "b": 1}, {"t": "moto", "b": 1}, {"t": "rideau", "b": 1}]}, {"id": "g4", "p": 12, "ic": "👂", "t": "Entends-tu [o] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [o]", "Je n'entends pas"], "items": [{"t": "taureau", "b": 0}, {"t": "cadeau", "b": 0}, {"t": "seau", "b": 0}, {"t": "rideau", "b": 0}, {"t": "moto", "b": 0}, {"t": "bateau", "b": 0}, {"t": "pomme", "b": 1}, {"t": "sac", "b": 1}, {"t": "lune", "b": 1}, {"t": "chat", "b": 1}]}, {"id": "s1", "p": 2, "ic": "🔡", "t": "Mots mélangés – L'hygiène", "sub": "Remets les lettres dans l’ordre", "k": "scramble", "items": [{"w": "savon", "h": "On se lave avec."}, {"w": "propre", "h": "Le contraire de sale."}, {"w": "dents", "h": "On les brosse."}, {"w": "eau", "h": "On se lave avec."}, {"w": "peigne", "h": "Pour les cheveux."}]}, {"id": "m1", "p": 8, "ic": "🃏", "t": "Memory de l'hygiène", "sub": "Retrouve les paires", "k": "memory", "pairs": [["savon", "se laver"], ["brosse", "les dents"], ["peigne", "les cheveux"], ["serviette", "se sécher"]]}, {"id": "x1", "p": 8, "ic": "🔗", "t": "Relie ce que tu utilises", "sub": "Relie chaque mot à son partenaire", "k": "match", "pairs": [["le savon", "se laver les mains"], ["la brosse à dents", "les dents"], ["le peigne", "les cheveux"], ["l'eau", "se doucher"]]}, {"id": "g5", "p": 16, "ic": "👂", "t": "Entends-tu [b] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [b]", "Je n'entends pas"], "items": [{"t": "biberon", "b": 0}, {"t": "ballon", "b": 0}, {"t": "bébé", "b": 0}, {"t": "bateau", "b": 0}, {"t": "boule", "b": 0}, {"t": "bidon", "b": 0}, {"t": "lune", "b": 1}, {"t": "salade", "b": 1}, {"t": "chaton", "b": 1}, {"t": "pot", "b": 1}]}, {"id": "g6", "p": 18, "ic": "👂", "t": "Entends-tu [ch] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [ch]", "Je n'entends pas"], "items": [{"t": "chaton", "b": 0}, {"t": "chapeau", "b": 0}, {"t": "chêne", "b": 0}, {"t": "chou", "b": 0}, {"t": "cheval", "b": 0}, {"t": "vache", "b": 0}, {"t": "salade", "b": 1}, {"t": "ballon", "b": 1}, {"t": "pot", "b": 1}, {"t": "lune", "b": 1}]}, {"id": "o1", "p": 21, "ic": "🧱", "t": "Le chant en ordre", "sub": "Remets les mots dans le bon ordre", "k": "order", "items": ["Le matin, je me réveille.", "J'ouvre lentement les yeux.", "J'étire mes bras.", "Bonjour le jour !"]}, {"id": "g7", "p": 22, "ic": "👂", "t": "Entends-tu [ã] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [ã]", "Je n'entends pas"], "items": [{"t": "serpent", "b": 0}, {"t": "tambour", "b": 0}, {"t": "champ", "b": 0}, {"t": "plant", "b": 0}, {"t": "dent", "b": 0}, {"t": "vent", "b": 0}, {"t": "salade", "b": 1}, {"t": "lune", "b": 1}, {"t": "pot", "b": 1}, {"t": "ballon", "b": 1}]}, {"id": "g8", "p": 24, "ic": "👂", "t": "Entends-tu [f] ?", "sub": "Classe chaque élément", "k": "classer", "buckets": ["J'entends [f]", "Je n'entends pas"], "items": [{"t": "flûte", "b": 0}, {"t": "fil", "b": 0}, {"t": "fête", "b": 0}, {"t": "fer", "b": 0}, {"t": "fumée", "b": 0}, {"t": "fée", "b": 0}, {"t": "lune", "b": 1}, {"t": "ballon", "b": 1}, {"t": "pot", "b": 1}, {"t": "salade", "b": 1}]}, {"id": "r1", "p": 26, "ic": "🚀", "t": "Course des sons", "sub": "Tire sur la planète qui porte la bonne réponse !", "k": "runner", "items": [{"q": "On brosse…", "o": ["les dents", "les pommes"]}, {"q": "On se lave avec de l'eau et du…", "o": ["savon", "sable"]}, {"q": "Il faut manger beaucoup de sucreries.", "v": false}, {"q": "Dans « savon », j'entends…", "o": ["[s]", "[f]"]}, {"q": "Dans « ballon », j'entends…", "o": ["[b]", "[p]"]}, {"q": "Dans « fumée », j'entends…", "o": ["[f]", "[ch]"]}]}, {"id": "o2", "p": 27, "ic": "🧱", "t": "Le matin de Farid", "sub": "Remets les mots dans le bon ordre", "k": "order", "items": ["Farid se réveille.", "Il va se doucher.", "Il se brosse les dents.", "Il marche dans la cour."]}]};
   (function () {
     var ids = ["su", "cj", "ss", "sy", "co", "im", "aa", "ol"], items = [], pg = 0;
     GM.act.forEach(function (a) { if (ids.indexOf(a.id) >= 0 && a.p >= FROM && a.p <= TO) { items = items.concat(a.items); if (!pg) pg = a.p; } });
-    if (items.length) GM.gam.unshift({ id: "gr1", p: pg, ic: "\uD83C\uDFC3", t: "Runner \u2013 Cours et choisis !", sub: "3 voies, 1 bonne r\u00e9ponse. Une erreur et tu es K.O. !", k: "runner", items: items });
+    if (items.length) GM.gam.unshift({ id: "gr1", p: pg, ic: "\uD83D\uDE80", t: "Mission Galaxie \u2013 Vise et tire !", sub: "Tire sur la plan\u00e8te qui porte la bonne r\u00e9ponse. 3 boucliers !", k: "runner", items: items });
   })();
   var gmEl = $("lv-game"), gmBody = $("lv-gbody"), gmTitle = $("lv-gtitle"), gmKind = "act", gmPage = 0;
   function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -816,127 +821,302 @@ h1-2, h2-2, h3-2, h4-2, p-2, button3 { display: block; }
   $("lv-gclose").onclick = closeGame; $("lv-gclose").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeGame(); } };
   gmEl.addEventListener("mousedown", function (e) { if (e.target === gmEl) closeGame(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && gmEl.classList.contains("on")) closeGame(); });
-  /* ====== JEU RUNNER (style Subway Surfers) ====== */
+  /* ====== JEU « MISSION GALAXIE » : tirer sur la planete qui porte la bonne reponse ====== */
   var rn = null;
   function rnStop() { if (rn) { cancelAnimationFrame(rn.raf); window.removeEventListener("keydown", rn.key, true); rn = null; } }
   function runRunner(g) {
     rnStop();
-    var pool = shuf(g.items).slice(0, 8), n = pool.length, qi = 0, sc = 0;
+    var pool = shuf(g.items).slice(0, 8), n = pool.length, qi = 0, sc = 0, pts = 0, combo = 0, vies = 3;
     var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var LET = ["A", "B", "C", "D"];
+    var PAL = [["#93c5fd", "#2563eb", "#1e3a8a"], ["#fde68a", "#f59e0b", "#9a3412"], ["#f9a8d4", "#db2777", "#701a75"], ["#6ee7b7", "#10b981", "#065f46"]];
     gmBody.innerHTML = "";
     var top = h("div", "gtop"); top.appendChild(gbtn("← Menu", "", function () { rnStop(); openMenu(gmKind); }));
     var pr = h("div", "gprog"), pb = h("i"); pr.appendChild(pb); top.appendChild(pr);
     var cnt = h("div", "gcount"); top.appendChild(cnt); gmBody.appendChild(top);
     var qEl = h("div", "gq rq"); gmBody.appendChild(qEl);
-    var wrap = h("div", "rwrap"), cv = document.createElement("canvas"); cv.width = 800; cv.height = 420; wrap.appendChild(cv); gmBody.appendChild(wrap);
+    var W = 800, H = 440, SHIPY = 392, LINE = 292, dpr = Math.min(2, window.devicePixelRatio || 1);
+    var wrap = h("div", "rwrap gx"), cv = document.createElement("canvas"); cv.width = W * dpr; cv.height = H * dpr;
+    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Mission Galaxie : des planètes portent les réponses, vise la bonne et tire.");
+    wrap.appendChild(cv); gmBody.appendChild(wrap);
+    var ans = h("div", "gxans"); gmBody.appendChild(ans);
     var ctl = h("div", "rctl");
     ctl.appendChild(gbtn("◀", "rarr", function () { move(-1); }));
-    ctl.appendChild(h("div", "rhint", "Clique sur ◀ ▶ ou utilise les flèches du clavier"));
+    ctl.appendChild(gbtn("Tirer", "rfire", function () { fire(); }));
     ctl.appendChild(gbtn("▶", "rarr", function () { move(1); }));
     gmBody.appendChild(ctl);
-    var fb = h("div", "gfb"); fb.style.textAlign = "center"; gmBody.appendChild(fb);
-    var ctx = cv.getContext("2d"), W = 800, H = 420, HOR = 120, PY = 350, CX = 400, LS = 250, COL = ["#3b82f6", "#f59e0b", "#ec4899"];
-    var S = { lane: 1, x: 1, state: "run", t: 0, dist: 0, shake: 0, flash: 0, squash: 0, freeze: 0, dead: 0, last: 0, gates: [], fx: [], T: 6.5 };
+    gmBody.appendChild(h("div", "rhint", "Flèches ◀ ▶ pour viser · Espace pour tirer · ou touche une planète (1, 2, 3)"));
+    var fb = h("div", "gfb"); fb.style.textAlign = "center"; fb.setAttribute("role", "status"); gmBody.appendChild(fb);
+    var ctx = cv.getContext("2d");
+    var S = { x: W / 2, tx: W / 2, tilt: 0, state: "play", t: 0, clock: 0, last: 0, cool: 0, muzzle: 0, aim: -1,
+      planets: [], shots: [], parts: [], rings: [], fx: [], shake: 0, flash: 0, flashC: "220,38,38", banner: null, stars: [], comet: null };
+    for (var si = 0; si < 130; si++) S.stars.push({ x: Math.random() * W, y: Math.random() * H, z: 0.2 + Math.random() * 0.8, p: Math.random() * 6 });
     rn = { raf: 0, key: null };
-    function sx(s) { return 0.45 + 0.55 * s; }
-    function yy(s) { return HOR + (PY - HOR) * s; }
+
+    function banner(txt, d) { S.banner = { t: txt, life: d || 1.4, max: d || 1.4 }; }
     function setQ() {
-      var it = pool[qi]; qEl.textContent = it.q; cnt.textContent = (qi + 1) + " / " + n; pb.style.width = Math.round(100 * qi / n) + "%";
+      var it = pool[qi], i;
+      qEl.textContent = it.q; cnt.textContent = (qi + 1) + " / " + n; pb.style.width = Math.round(100 * qi / n) + "%";
       var o = it.v !== undefined ? [{ t: "Vrai", ok: it.v === true }, { t: "Faux", ok: it.v === false }] : shuf(it.o.map(function (t, k) { return { t: t, ok: k === 0 }; }));
-      S.gates = o.length === 3 ? o : (Math.random() < 0.5 ? [o[0], { t: "🚧", ok: false, bar: true }, o[1]] : [o[1], { t: "🚧", ok: false, bar: true }, o[0]]);
-      S.t = 0; S.T = Math.max(4.6, 6.6 - qi * 0.25); fb.className = "gfb"; fb.textContent = "";
+      var m = o.length, pal = shuf([0, 1, 2, 3]);
+      S.planets = o.map(function (op, k) {
+        var x = W * (m === 1 ? 0.5 : 0.14 + 0.72 * k / (m - 1));
+        if (m === 2) x = W * (k ? 0.72 : 0.28);
+        return { t: op.t, ok: op.ok, x0: x, x: x, y: -100, r: m >= 3 ? 56 : 64, c: PAL[pal[k % 4]], kind: (pal[k % 4] + qi) % 3,
+          ph: Math.random() * 6, rot: 0, hit: 0, wob: 0, dead: false, leave: 0, show: false, k: k };
+      });
+      S.t = 0; S.T = Math.max(7, 11 - qi * 0.45); S.state = "play"; S.aim = -1; fb.className = "gfb"; fb.textContent = "";
+      ans.innerHTML = "";
+      S.planets.forEach(function (p, k) {
+        var b = gbtn("", "gxa", function () { aim(k); });
+        var l = h("b", null, LET[k]); l.style.background = p.c[1]; b.appendChild(l); b.appendChild(h("span", null, p.t));
+        b.setAttribute("aria-label", "Viser la réponse " + LET[k] + " : " + p.t); ans.appendChild(b);
+      });
+      banner(qi ? "Vague " + (qi + 1) : "Vise la bonne planète !", 1.3);
     }
-    function move(d) {
-      if (S.state !== "run") return;
-      var nl = Math.max(0, Math.min(2, S.lane + d)); if (nl !== S.lane) { S.lane = nl; S.squash = 1; }
+    function move(d) { if (S.state !== "play") return; S.aim = -1; S.tx = Math.max(50, Math.min(W - 50, S.tx + d * 95)); }
+    function aim(k) { if (S.state !== "play" || !S.planets[k] || S.planets[k].dead) return; S.tx = S.planets[k].x; S.aim = k; }
+    function fire() {
+      if (S.state !== "play" || S.cool > 0) return;
+      S.shots.push({ x: S.x, y: SHIPY - 44 }); S.cool = 0.25; S.muzzle = 1;
     }
     rn.key = function (e) {
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "a" || e.key === "d" || e.key === "q") {
-        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); move(e.key === "ArrowRight" || e.key === "d" ? 1 : -1);
-      }
+      var k = e.key, tg = e.target;
+      if ((k === " " || k === "Enter") && tg && tg.classList && tg.classList.contains("gb")) return;
+      var used = true;
+      if (k === "ArrowLeft" || k === "a" || k === "q") move(-1);
+      else if (k === "ArrowRight" || k === "d") move(1);
+      else if (k === " " || k === "ArrowUp" || k === "w" || k === "z") fire();
+      else if (k === "1" || k === "2" || k === "3" || k === "4") aim(+k - 1);
+      else used = false;
+      if (used) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
     };
     window.addEventListener("keydown", rn.key, true);
-    cv.addEventListener("pointerdown", function (e) { var r = cv.getBoundingClientRect(); move(e.clientX - r.left < r.width / 2 ? -1 : 1); });
-    function prog() { var u = (S.t - 1.4) / S.T; return Math.max(0, Math.min(1, u)); }
-    function gs() { return S.t < 1.4 ? 0.22 + 0.16 * (S.t / 1.4) : 0.38 + 0.62 * Math.pow(prog(), 1.5); }
-    function fx(txt, x, y, col) { S.fx.push({ t: txt, x: x, y: y, life: 1, c: col }); }
-    function resolve() {
-      var gt = S.gates[S.lane], px = CX + (S.lane - 1) * LS;
-      if (gt.ok) {
-        sc++; S.squash = 1; fx("✔ +1", px, PY - 120, "#16a34a"); fbOk(fb, "✔ Bravo !"); qi++;
-        if (qi >= n) { S.state = "won"; pb.style.width = "100%"; setTimeout(function () { if (rn) { rnStop(); endScreen(g, sc, n, "🏆 Tout réussi ! " + sc + " / " + n); } }, 900); }
-        else setQ();
-      } else {
-        S.state = "dead"; S.freeze = 0.12; S.dead = 0; if (!calm) S.shake = 1; S.flash = 1;
-        var good = S.gates.filter(function (x) { return x.ok; })[0];
-        fbKo(fb, "💀 Raté ! La bonne réponse : " + good.t);
-        setTimeout(function () { if (rn) { rnStop(); endScreen(g, sc, n, "💀 Perdu ! Score : " + sc + " / " + n); } }, 2000);
+    function pos(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+    cv.addEventListener("pointerdown", function (e) {
+      var q = pos(e), hit = -1;
+      S.planets.forEach(function (p, k) { if (!p.dead && Math.hypot(q.x - p.x, q.y - p.y) < p.r + 30) hit = k; });
+      if (hit >= 0) aim(hit); else if (S.state === "play") { S.aim = -1; S.tx = Math.max(50, Math.min(W - 50, q.x)); fire(); }
+    });
+    cv.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" && S.state === "play" && S.aim < 0) S.tx = Math.max(50, Math.min(W - 50, pos(e).x)); });
+
+    function burst(x, y, col, nb, sp) {
+      nb = calm ? Math.ceil(nb / 3) : nb;
+      for (var i = 0; i < nb; i++) { var a = Math.random() * 6.283, v = (0.3 + Math.random()) * sp; S.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, s: 2 + Math.random() * 5, c: col[i % col.length] }); }
+    }
+    function pop(txt, x, y, col) { S.fx.push({ t: txt, x: x, y: y, life: 1, c: col }); }
+    function good() { return S.planets.filter(function (p) { return p.ok; })[0]; }
+    function miss(p, msg) {
+      vies--; combo = 0; S.state = "wait"; S.flash = 1; S.flashC = "220,38,38"; if (!calm) S.shake = 1;
+      if (p) { p.hit = 1; p.wob = 1; burst(p.x, p.y + p.r * 0.6, ["#fca5a5", "#ef4444"], 12, 160); }
+      var gd = good(); if (gd) gd.show = true;
+      fbKo(fb, msg + " La bonne réponse : " + (gd ? gd.t : ""));
+      setTimeout(next, 2000);
+    }
+    function hitPlanet(p) {
+      if (p.ok) {
+        sc++; combo++; var gain = 10 * Math.min(combo, 3); pts += gain; p.dead = true; S.state = "wait";
+        burst(p.x, p.y, [p.c[0], p.c[1], "#fff", "#fde047"], 46, 330); S.rings.push({ x: p.x, y: p.y, r: p.r, life: 1, c: p.c[0] });
+        S.flash = 0.5; S.flashC = "255,255,255";
+        pop("+" + gain, p.x, p.y - p.r - 10, "#fde047");
+        S.planets.forEach(function (o) { if (!o.dead) o.leave = 0.01; });
+        fbOk(fb, combo > 1 ? "Bravo ! Série × " + combo + " !" : "Bravo, planète touchée !");
+        setTimeout(next, 1100);
+      } else miss(p, "Oups, mauvaise planète !");
+    }
+    function next() {
+      if (!rn) return;
+      qi++;
+      if (vies <= 0) { S.state = "over"; banner("Plus de boucliers !", 2); setTimeout(function () { if (rn) { rnStop(); endScreen(g, sc, n, "Mission terminée · " + sc + " / " + n + " · " + pts + " points"); } }, 1300); return; }
+      if (qi >= n) {
+        S.state = "won"; pb.style.width = "100%"; banner("Mission accomplie !", 3);
+        for (var f = 0; f < 5; f++) (function (f) { setTimeout(function () { if (rn) burst(120 + Math.random() * 560, 70 + Math.random() * 180, ["#fde047", "#f472b6", "#60a5fa", "#34d399", "#fff"], 40, 260); }, f * 260); })(f);
+        setTimeout(function () { if (rn) { rnStop(); endScreen(g, sc, n, "Mission accomplie ! " + sc + " / " + n + " · " + pts + " points"); } }, 2300);
+        return;
       }
+      S.shots = []; setQ();
     }
+
     function update(dt) {
-      S.x += (S.lane - S.x) * Math.min(1, dt * 14); S.squash = Math.max(0, S.squash - dt * 5); S.shake = Math.max(0, S.shake - dt * 1.8); S.flash = Math.max(0, S.flash - dt * 2.2);
-      S.fx.forEach(function (f) { f.life -= dt * 1.2; f.y -= dt * 50; }); S.fx = S.fx.filter(function (f) { return f.life > 0; });
-      if (S.freeze > 0) { S.freeze -= dt; return; }
-      if (S.state === "run") {
-        S.t += dt; S.dist += dt * (S.t > 1.4 ? 1.6 : 0.5);
-        if (S.t > 1.4 && prog() >= 1) resolve();
-      } else if (S.state === "dead") { S.dead += dt; }
-      else S.dist += dt * 0.8;
+      S.clock += dt;
+      var sp = S.state === "play" ? 1 : 0.5;
+      S.stars.forEach(function (st) { st.y += st.z * st.z * (calm ? 30 : 90) * sp * dt; if (st.y > H) { st.y = -2; st.x = Math.random() * W; } });
+      if (!calm && !S.comet && Math.random() < dt * 0.15) S.comet = { x: Math.random() * W * 0.7, y: -20, life: 1 };
+      if (S.comet) { S.comet.x += 520 * dt; S.comet.y += 260 * dt; S.comet.life -= dt * 0.9; if (S.comet.life <= 0) S.comet = null; }
+      S.x += (S.tx - S.x) * Math.min(1, dt * 9); S.tilt += ((S.tx - S.x) * 0.006 - S.tilt) * Math.min(1, dt * 10);
+      S.tilt = Math.max(-0.45, Math.min(0.45, S.tilt));
+      S.cool = Math.max(0, S.cool - dt); S.muzzle = Math.max(0, S.muzzle - dt * 6);
+      S.shake = Math.max(0, S.shake - dt * 2); S.flash = Math.max(0, S.flash - dt * 2.4);
+      if (S.banner) { S.banner.life -= dt; if (S.banner.life <= 0) S.banner = null; }
+      if (S.state === "play") {
+        S.t += dt;
+        if (S.aim >= 0) { var ap = S.planets[S.aim]; if (ap && !ap.dead) { S.tx = ap.x; if (Math.abs(S.x - ap.x) < 10) { fire(); S.aim = -1; } } else S.aim = -1; }
+      }
+      S.planets.forEach(function (p) {
+        p.rot += dt * 0.35; p.hit = Math.max(0, p.hit - dt * 1.6); p.wob = Math.max(0, p.wob - dt * 2);
+        if (p.leave) { p.leave += dt * 1.6; p.y -= dt * 260 * p.leave; return; }
+        if (S.state === "play") {
+          var e = S.t < 1.1 ? 1 - Math.pow(1 - S.t / 1.1, 3) : 1;
+          var base = -100 + (118 + 100) * e, crawl = S.t < 1.1 ? 0 : (LINE - 118) * Math.min(1, (S.t - 1.1) / S.T);
+          p.y = base + crawl; p.x = p.x0 + Math.sin(S.clock * 1.3 + p.ph) * 10;
+        }
+        p.x += Math.sin(S.clock * 40) * 6 * p.wob * dt * 60 * 0.1;
+      });
+      if (S.state === "play" && S.t > 1.1 + S.T) miss(null, "Trop tard, les planètes sont arrivées !");
+      S.shots.forEach(function (s) {
+        s.y -= 980 * dt;
+        if (S.state !== "play" || s.done) return;
+        S.planets.forEach(function (p) { if (!s.done && !p.dead && !p.leave && Math.hypot(s.x - p.x, s.y - p.y) < p.r) { s.done = true; hitPlanet(p); } });
+      });
+      S.shots = S.shots.filter(function (s) { return !s.done && s.y > -30; });
+      S.parts.forEach(function (q) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.97; q.vy = q.vy * 0.97 + 40 * dt; q.life -= dt * 1.1; });
+      S.parts = S.parts.filter(function (q) { return q.life > 0; });
+      S.rings.forEach(function (r) { r.r += dt * 260; r.life -= dt * 1.6; }); S.rings = S.rings.filter(function (r) { return r.life > 0; });
+      S.fx.forEach(function (f) { f.life -= dt * 0.9; f.y -= dt * 45; }); S.fx = S.fx.filter(function (f) { return f.life > 0; });
     }
+
     function rr(x, y, w, hh, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, hh, r); else ctx.rect(x, y, w, hh); }
     function wrapTxt(txt, maxW) {
-      var ws = txt.split(" "), ls = [], cur = "";
+      var ws = String(txt).split(" "), ls = [], cur = "";
       ws.forEach(function (w) { var tt = cur ? cur + " " + w : w; if (ctx.measureText(tt).width > maxW && cur) { ls.push(cur); cur = w; } else cur = tt; });
       if (cur) ls.push(cur); return ls;
     }
-    function drawGate(gt, l, s) {
-      var sxs = sx(s), x = CX + (l - 1) * LS * sxs, y = yy(s), bw = LS * sxs * 0.92, bh = 118 * sxs, by = y - bh - 34 * sxs;
-      ctx.fillStyle = "#475569"; ctx.fillRect(x - bw / 2 + 6, by + bh, 8 * sxs, 34 * sxs); ctx.fillRect(x + bw / 2 - 14 * sxs, by + bh, 8 * sxs, 34 * sxs);
-      if (gt.bar) {
-        ctx.save(); rr(x - bw / 2, by + bh * 0.35, bw, bh * 0.5, 8); ctx.clip();
-        for (var k = -4; k < 14; k++) { ctx.fillStyle = k % 2 ? "#facc15" : "#1f2937"; ctx.beginPath(); ctx.moveTo(x - bw / 2 + k * 22 * sxs, by + bh * 0.85); ctx.lineTo(x - bw / 2 + k * 22 * sxs + 22 * sxs, by + bh * 0.85); ctx.lineTo(x - bw / 2 + k * 22 * sxs + 44 * sxs, by + bh * 0.35); ctx.lineTo(x - bw / 2 + k * 22 * sxs + 22 * sxs, by + bh * 0.35); ctx.fill(); }
-        ctx.restore(); return;
+    function heart(x, y, s, on) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath();
+      ctx.moveTo(0, 6); ctx.bezierCurveTo(-12, -2, -8, -14, 0, -7); ctx.bezierCurveTo(8, -14, 12, -2, 0, 6); ctx.closePath();
+      ctx.fillStyle = on ? "#f43f5e" : "rgba(255,255,255,.18)"; ctx.fill(); ctx.restore();
+    }
+    function drawBack() {
+      var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#060a22"); bg.addColorStop(0.55, "#170f3d"); bg.addColorStop(1, "#2b0e47");
+      ctx.fillStyle = bg; ctx.fillRect(-30, -30, W + 60, H + 60);
+      var nb = ctx.createRadialGradient(170, 120, 10, 170, 120, 260); nb.addColorStop(0, "rgba(124,58,237,.35)"); nb.addColorStop(1, "rgba(124,58,237,0)");
+      ctx.fillStyle = nb; ctx.fillRect(0, 0, W, H);
+      var nb2 = ctx.createRadialGradient(640, 330, 10, 640, 330, 280); nb2.addColorStop(0, "rgba(13,148,136,.28)"); nb2.addColorStop(1, "rgba(13,148,136,0)");
+      ctx.fillStyle = nb2; ctx.fillRect(0, 0, W, H);
+      S.stars.forEach(function (st) {
+        var a = 0.35 + 0.65 * Math.abs(Math.sin(S.clock * 2 + st.p)) * st.z;
+        ctx.fillStyle = "rgba(255,255,255," + a.toFixed(2) + ")"; var s = 0.6 + st.z * 1.8;
+        if (st.z > 0.85) { ctx.fillRect(st.x - s * 1.6, st.y - 0.4, s * 3.2, 0.8); ctx.fillRect(st.x - 0.4, st.y - s * 1.6, 0.8, s * 3.2); }
+        ctx.beginPath(); ctx.arc(st.x, st.y, s * 0.6, 0, 6.283); ctx.fill();
+      });
+      if (S.comet) {
+        var cg = ctx.createLinearGradient(S.comet.x - 90, S.comet.y - 45, S.comet.x, S.comet.y); cg.addColorStop(0, "rgba(255,255,255,0)"); cg.addColorStop(1, "rgba(255,255,255," + (0.8 * S.comet.life).toFixed(2) + ")");
+        ctx.strokeStyle = cg; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(S.comet.x - 90, S.comet.y - 45); ctx.lineTo(S.comet.x, S.comet.y); ctx.stroke();
       }
-      var show = S.state === "dead" && gt.ok;
-      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.3)"; ctx.shadowBlur = 8; rr(x - bw / 2, by, bw, bh, 14 * sxs); ctx.fillStyle = show ? "#16a34a" : COL[l]; ctx.fill(); ctx.restore();
-      ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
-      var fs = Math.round(25 * sxs), ls;
-      for (; fs > 9; fs--) { ctx.font = "800 " + fs + "px system-ui, sans-serif"; ls = wrapTxt(gt.t, bw - 14); if (ls.length * fs * 1.15 <= bh - 10) break; }
-      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ls.forEach(function (ln, i) { ctx.fillText(ln, x, by + bh / 2 + (i - (ls.length - 1) / 2) * fs * 1.15); });
+      // grande planete du decor (coin bas gauche)
+      ctx.save(); var dg = ctx.createRadialGradient(30, 470, 20, 60, 520, 190); dg.addColorStop(0, "#5b21b6"); dg.addColorStop(1, "#1e1048");
+      ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(40, 520, 170, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = "rgba(196,181,253,.25)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(40, 520, 250, 46, -0.25, 3.5, 6.1); ctx.stroke(); ctx.restore();
+      // zone de defense
+      var near = 0; S.planets.forEach(function (p) { if (!p.dead && !p.leave) near = Math.max(near, (p.y - 160) / (LINE - 160)); });
+      near = Math.max(0, Math.min(1, near));
+      ctx.save(); ctx.setLineDash([10, 10]); ctx.lineDashOffset = -S.clock * 30;
+      ctx.strokeStyle = "rgba(" + (near > 0.6 ? "248,113,113," : "125,211,252,") + (0.25 + 0.5 * near).toFixed(2) + ")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, LINE + 62); ctx.lineTo(W, LINE + 62); ctx.stroke(); ctx.restore();
+    }
+    function drawPlanet(p) {
+      var a = p.leave ? Math.max(0, 1 - p.leave * 0.7) : 1; if (a <= 0) return;
+      var x = p.x, y = p.y, r = p.r, c = p.c;
+      ctx.save(); ctx.globalAlpha = a;
+      if (p.show) { var pu = 0.5 + 0.5 * Math.sin(S.clock * 8); ctx.strokeStyle = "rgba(74,222,128," + (0.5 + 0.5 * pu).toFixed(2) + ")"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y, r + 12 + pu * 6, 0, 6.283); ctx.stroke(); }
+      var halo = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 1.45); halo.addColorStop(0, c[1] + "66"); halo.addColorStop(1, c[1] + "00");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, 6.283); ctx.fill();
+      var ring = p.kind === 0;
+      if (ring) { ctx.strokeStyle = c[0]; ctx.globalAlpha = a * 0.8; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(x, y, r * 1.6, r * 0.42, -0.3, Math.PI, 2 * Math.PI); ctx.stroke(); ctx.globalAlpha = a; }
+      var sg = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r); sg.addColorStop(0, c[0]); sg.addColorStop(0.55, c[1]); sg.addColorStop(1, c[2]);
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.clip();
+      if (p.kind === 1) {
+        ctx.fillStyle = "rgba(0,0,0,.18)";
+        [[-0.35, -0.2, 0.22], [0.3, 0.25, 0.17], [0.1, -0.5, 0.12], [-0.2, 0.45, 0.14], [0.55, -0.15, 0.1]].forEach(function (k) {
+          var cx = x + ((k[0] + p.rot * 0.3) % 1.6 - 0.2) * r; ctx.beginPath(); ctx.arc(cx, y + k[1] * r, k[2] * r, 0, 6.283); ctx.fill();
+        });
+      } else {
+        for (var b = -3; b <= 3; b++) {
+          ctx.fillStyle = b % 2 ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.12)";
+          var yb = y + b * r * 0.28 + Math.sin(p.rot * 2 + b) * 3;
+          ctx.beginPath(); ctx.ellipse(x, yb, r * 1.2, r * (p.kind === 2 ? 0.06 : 0.1), 0.08, 0, 6.283); ctx.fill();
+        }
+      }
+      var sh = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.3, x, y, r * 1.05); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(5,5,30,.55)");
+      ctx.fillStyle = sh; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+      if (p.hit > 0) { ctx.fillStyle = "rgba(239,68,68," + (0.6 * p.hit).toFixed(2) + ")"; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); }
+      ctx.restore();
+      ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(x - r * 0.42, y - r * 0.48, r * 0.16, r * 0.09, -0.6, 0, 6.283); ctx.fill();
+      if (ring) { ctx.strokeStyle = c[0]; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(x, y, r * 1.6, r * 0.42, -0.3, 0, Math.PI); ctx.stroke(); }
+      if (p.hit > 0) { ctx.strokeStyle = "rgba(252,165,165," + p.hit.toFixed(2) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r + 6 + (1 - p.hit) * 14, 0, 6.283); ctx.stroke(); }
+      // etiquette de la reponse
+      var maxW = Math.min(230, W / Math.max(2, S.planets.length) - 26), fs, ls;
+      for (fs = 22; fs > 11; fs--) { ctx.font = "800 " + fs + "px system-ui, sans-serif"; ls = wrapTxt(p.t, maxW - 22); if (ls.length <= 3 && ls.every(function (l) { return ctx.measureText(l).width <= maxW - 22; })) break; }
+      var lw = 0; ls.forEach(function (l) { lw = Math.max(lw, ctx.measureText(l).width); });
+      var bw = lw + 26, bh = ls.length * fs * 1.18 + 14, by = y + r * 0.28;
+      ctx.fillStyle = "rgba(255,255,255,.95)"; rr(x - bw / 2, by, bw, bh, 12); ctx.fill();
+      ctx.strokeStyle = p.show ? "#16a34a" : c[1]; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = "#1e1b4b"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ls.forEach(function (l, i) { ctx.fillText(l, x, by + 7 + fs * 1.18 * (i + 0.5)); });
+      // pastille lettre
+      ctx.fillStyle = c[1]; ctx.beginPath(); ctx.arc(x, y - r - 2, 15, 0, 6.283); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "900 16px system-ui, sans-serif"; ctx.fillText(LET[p.k], x, y - r - 1);
+      ctx.restore();
+    }
+    function drawShip() {
+      var x = S.x, y = SHIPY;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(S.tilt);
+      var fl = 18 + Math.random() * 12 * (calm ? 0.3 : 1);
+      var fg = ctx.createLinearGradient(0, 22, 0, 30 + fl); fg.addColorStop(0, "#fef08a"); fg.addColorStop(0.5, "#f97316"); fg.addColorStop(1, "rgba(239,68,68,0)");
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-11, 22); ctx.quadraticCurveTo(0, 34 + fl, 11, 22); ctx.fill();
+      ctx.fillStyle = "#7c3aed"; ctx.beginPath(); ctx.moveTo(-14, 2); ctx.lineTo(-42, 26); ctx.lineTo(-36, 32); ctx.lineTo(-12, 22); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(14, 2); ctx.lineTo(42, 26); ctx.lineTo(36, 32); ctx.lineTo(12, 22); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#f472b6"; ctx.fillRect(-40, 24, 5, 9); ctx.fillRect(35, 24, 5, 9);
+      var bg = ctx.createLinearGradient(-16, 0, 16, 0); bg.addColorStop(0, "#c7d2fe"); bg.addColorStop(0.5, "#ffffff"); bg.addColorStop(1, "#a5b4fc");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -44); ctx.bezierCurveTo(16, -26, 17, 4, 13, 24); ctx.lineTo(-13, 24); ctx.bezierCurveTo(-17, 4, -16, -26, 0, -44); ctx.fill();
+      ctx.strokeStyle = "#4c1d95"; ctx.lineWidth = 2; ctx.stroke();
+      var cg = ctx.createLinearGradient(0, -26, 0, -4); cg.addColorStop(0, "#67e8f9"); cg.addColorStop(1, "#0e7490");
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(0, -14, 7, 12, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.ellipse(-2.5, -19, 2, 4, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "#ec4899"; ctx.fillRect(-13, 12, 26, 4);
+      if (S.muzzle > 0) { ctx.fillStyle = "rgba(254,240,138," + S.muzzle.toFixed(2) + ")"; ctx.beginPath(); ctx.arc(0, -48, 9 * S.muzzle + 3, 0, 6.283); ctx.fill(); }
+      ctx.restore();
+      // viseur
+      if (S.state === "play") {
+        ctx.save(); ctx.setLineDash([4, 10]); ctx.strokeStyle = "rgba(125,211,252,.3)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, y - 56); ctx.lineTo(x, 40); ctx.stroke(); ctx.restore();
+      }
+    }
+    function drawHud() {
+      ctx.fillStyle = "rgba(6,10,34,.55)"; rr(12, 12, 116, 34, 17); ctx.fill();
+      for (var i = 0; i < 3; i++) heart(36 + i * 34, 30, 1.2, i < vies);
+      var txt = "★ " + pts; ctx.font = "800 18px system-ui, sans-serif"; var tw = ctx.measureText(txt).width + 30;
+      ctx.fillStyle = "rgba(6,10,34,.55)"; rr(W - 12 - tw, 12, tw, 34, 17); ctx.fill();
+      ctx.fillStyle = "#fde047"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, W - 12 - tw / 2, 30);
+      if (combo > 1) { ctx.font = "800 15px system-ui, sans-serif"; ctx.fillStyle = "#f9a8d4"; ctx.textAlign = "right"; ctx.fillText("Série × " + combo, W - 16, 60); }
     }
     function draw() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.save();
-      if (S.shake > 0) ctx.translate((Math.random() - 0.5) * 18 * S.shake * S.shake, (Math.random() - 0.5) * 12 * S.shake * S.shake);
-      var sky = ctx.createLinearGradient(0, 0, 0, HOR); sky.addColorStop(0, "#7dd3fc"); sky.addColorStop(1, "#e0f2fe"); ctx.fillStyle = sky; ctx.fillRect(-20, -20, W + 40, HOR + 20);
-      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(650, 60, 30, 0, 7); ctx.fill();
-      ctx.fillStyle = "#86efac"; ctx.beginPath(); ctx.moveTo(-20, HOR); ctx.lineTo(120, 60); ctx.lineTo(260, HOR); ctx.lineTo(420, 75); ctx.lineTo(580, HOR); ctx.fill();
-      ctx.fillStyle = "#4ade80"; ctx.fillRect(-20, HOR, W + 40, H - HOR + 20);
-      var s0 = 0, s1 = (H - HOR) / (PY - HOR), w0 = 1.5 * LS * sx(s0), w1 = 1.5 * LS * sx(s1);
-      ctx.fillStyle = "#64748b"; ctx.beginPath(); ctx.moveTo(CX - w0 - 8, HOR); ctx.lineTo(CX + w0 + 8, HOR); ctx.lineTo(CX + w1 + 8, H); ctx.lineTo(CX - w1 - 8, H); ctx.fill();
-      ctx.fillStyle = "#334155"; ctx.beginPath(); ctx.moveTo(CX - w0, HOR); ctx.lineTo(CX + w0, HOR); ctx.lineTo(CX + w1, H); ctx.lineTo(CX - w1, H); ctx.fill();
-      var off = S.dist % 1, i;
-      ctx.fillStyle = "rgba(255,255,255,.85)";
-      for (i = 0; i < 12; i++) {
-        var f0 = (i + off) / 12, f1 = f0 + 0.5 / 12, a = s1 * f0 * f0, b = s1 * f1 * f1;
-        [-0.5, 0.5].forEach(function (lo) {
-          var xa = CX + lo * LS * sx(a), xb = CX + lo * LS * sx(b), wa = 6 * sx(a), wb = 6 * sx(b);
-          ctx.beginPath(); ctx.moveTo(xa - wa, yy(a)); ctx.lineTo(xa + wa, yy(a)); ctx.lineTo(xb + wb, yy(b)); ctx.lineTo(xb - wb, yy(b)); ctx.fill();
-        });
-      }
-      var s = gs(); if (S.state === "run" || S.state === "dead") { S.gates.forEach(function (gt, l) { drawGate(gt, l, s); }); }
-      var px = CX + (S.x - 1) * LS, bob = S.state === "run" ? Math.abs(Math.sin(S.dist * 9)) * 12 : 0;
-      ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(px, PY + 4, 34 - bob * 0.5, 9, 0, 0, 7); ctx.fill();
-      ctx.save(); ctx.translate(px, PY - bob);
-      if (S.state === "dead") { ctx.translate(0, Math.min(S.dead * 40, 18)); ctx.rotate(Math.min(S.dead * 4, 1.5)); }
-      else { ctx.rotate((S.lane - S.x) * 0.25); ctx.scale(1 + 0.25 * S.squash, 1 - 0.2 * S.squash); }
-      ctx.font = "72px 'Segoe UI Emoji','Apple Color Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-      ctx.fillText(S.state === "dead" ? "💀" : (S.state === "won" ? "🥳" : "🏃"), 0, 0); ctx.restore();
-      if (S.state === "dead") { ctx.font = "34px 'Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.fillText("💫", px + Math.sin(S.dead * 8) * 20, PY - 80); }
-      S.fx.forEach(function (f) { ctx.globalAlpha = Math.max(0, f.life); ctx.font = "800 30px system-ui, sans-serif"; ctx.fillStyle = f.c; ctx.textAlign = "center"; ctx.fillText(f.t, f.x, f.y); ctx.globalAlpha = 1; });
+      if (S.shake > 0) ctx.translate((Math.random() - 0.5) * 16 * S.shake * S.shake, (Math.random() - 0.5) * 10 * S.shake * S.shake);
+      drawBack();
+      S.rings.forEach(function (r) { ctx.strokeStyle = r.c; ctx.globalAlpha = Math.max(0, r.life); ctx.lineWidth = 5 * r.life + 1; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; });
+      S.planets.forEach(function (p) { if (!p.dead) drawPlanet(p); });
+      S.shots.forEach(function (s) {
+        var lg = ctx.createLinearGradient(s.x, s.y, s.x, s.y + 34); lg.addColorStop(0, "#ffffff"); lg.addColorStop(0.3, "#67e8f9"); lg.addColorStop(1, "rgba(103,232,249,0)");
+        ctx.strokeStyle = lg; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x, s.y + 34); ctx.stroke();
+      });
+      S.parts.forEach(function (q) { ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, q.s * (0.4 + q.life * 0.6), 0, 6.283); ctx.fill(); });
+      ctx.globalAlpha = 1;
+      drawShip();
+      S.fx.forEach(function (f) { ctx.globalAlpha = Math.max(0, f.life); ctx.font = "900 30px system-ui, sans-serif"; ctx.fillStyle = f.c; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(f.t, f.x, f.y); ctx.globalAlpha = 1; });
       ctx.restore();
-      if (S.flash > 0) { ctx.fillStyle = "rgba(220,38,38," + (calm ? S.flash * 0.25 : S.flash * 0.5) + ")"; ctx.fillRect(0, 0, W, H); }
-      if (S.state === "run" && S.t < 1.4) { ctx.fillStyle = "rgba(0,0,0,.45)"; rr(CX - 190, 14, 380, 40, 20); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "800 24px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Lis bien, puis choisis ta voie !", CX, 35); }
+      drawHud();
+      if (S.flash > 0) { ctx.fillStyle = "rgba(" + S.flashC + "," + ((calm ? 0.2 : 0.4) * S.flash).toFixed(2) + ")"; ctx.fillRect(0, 0, W, H); }
+      if (S.banner) {
+        var b = S.banner, k = Math.min(1, (b.max - b.life) * 5, b.life * 4), sc2 = calm ? 1 : 0.85 + 0.15 * k;
+        ctx.save(); ctx.globalAlpha = k; ctx.translate(W / 2, 98); ctx.scale(sc2, sc2);
+        ctx.font = "900 28px system-ui, sans-serif"; var bw = ctx.measureText(b.t).width + 48;
+        var gr = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0); gr.addColorStop(0, "#7c3aed"); gr.addColorStop(1, "#db2777");
+        ctx.fillStyle = gr; rr(-bw / 2, -26, bw, 52, 26); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(b.t, 0, 1); ctx.restore();
+      }
     }
     function frame(ts) {
       if (!rn) return; if (!gmEl.classList.contains("on")) { rnStop(); return; }

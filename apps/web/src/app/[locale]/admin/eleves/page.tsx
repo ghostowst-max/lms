@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CreateUserModal } from '@/components/create-user-modal';
 import { Badge, Button, Select, Table, useToast } from '@/components/ui';
+import { Personnage } from '@/components/personnage';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
@@ -14,6 +15,7 @@ interface Eleve {
   nom: string;
   email: string;
   actif: boolean;
+  genre: 'F' | 'M' | null;
   classes: { id: string; nom: string }[];
 }
 
@@ -37,6 +39,19 @@ export default function ElevesPage() {
         (classe === 'none' ? e.classes.length === 0 : e.classes.some((k) => k.id === classe)))
     );
   });
+
+  async function changerGenre(e: Eleve, genre: string) {
+    try {
+      await api(`/ecole/utilisateurs/${e.id}/genre`, {
+        method: 'PUT',
+        body: { genre: genre === 'F' || genre === 'M' ? genre : null },
+      });
+      toast('success', t('genreSaved'));
+      eleves.reload();
+    } catch {
+      toast('error', c('genericError'));
+    }
+  }
 
   async function toggle(e: Eleve) {
     try {
@@ -105,7 +120,40 @@ export default function ElevesPage() {
         rows={rows}
         rowKey={(r) => r.id}
         columns={[
-          { header: c('name'), cell: (r) => `${r.prenom} ${r.nom}` },
+          {
+            header: c('name'),
+            cell: (r) => (
+              <span className="flex items-center gap-3">
+                {r.genre ? (
+                  <Personnage genre={r.genre} graine={r.id} taille={36} />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-bold text-muted"
+                  >
+                    {r.prenom[0]}
+                    {r.nom[0]}
+                  </span>
+                )}
+                {r.prenom} {r.nom}
+              </span>
+            ),
+          },
+          {
+            header: t('genre'),
+            cell: (r) => (
+              <select
+                value={r.genre ?? ''}
+                onChange={(ev) => changerGenre(r, ev.target.value)}
+                aria-label={`${t('genre')} : ${r.prenom} ${r.nom}`}
+                className="field h-10 min-w-28 py-1 text-sm"
+              >
+                <option value="">{t('genreNone')}</option>
+                <option value="F">{t('genreF')}</option>
+                <option value="M">{t('genreM')}</option>
+              </select>
+            ),
+          },
           { header: u('email'), cell: (r) => r.email },
           {
             header: c('class'),

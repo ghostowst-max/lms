@@ -12,3 +12,4 @@ __pycache__
 *.tsbuildinfo
 docs/*.pdf
 .claude/settings.local.json
+.venv-*

@@ -5,6 +5,7 @@ import { AuthUser } from '../common/auth-user';
 import { DevoirsService } from '../exercices/devoirs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantClient } from '../prisma/tenant';
+import { calculerEngagement, NiveauEngagement } from './engagement';
 
 const JOUR_MS = 86_400_000;
 /** Sans activité depuis ce nombre de jours : l'élève est signalé « inactif ». */
@@ -127,39 +128,78 @@ export class StatistiquesService {
       );
     const leconIds = cours.flatMap((c) => c.lecons.map((l) => l.id));
 
-    const [progressions, visionnages, activites, traces, devoirs] = await Promise.all([
-      db.progressionLecture.findMany({
-        where: { eleveId: { in: eleveIds }, leconId: { in: leconIds } },
-      }),
-      db.visionnageVideo.findMany({
-        where: { eleveId: { in: eleveIds }, leconId: { in: leconIds } },
-      }),
-      db.activiteJour.findMany({
-        where: { eleveId: { in: eleveIds }, jour: { gte: debutPrec } },
-      }),
-      db.traceApprentissage.findMany({
-        where: {
-          eleveId: { in: eleveIds },
-          repondueLe: { gte: debutPrec },
-          ...(matieres ? { exercice: { matiereId: { in: matieres } } } : {}),
-        },
-        select: {
-          eleveId: true,
-          exerciceId: true,
-          resultat: true,
-          score: true,
-          repondueLe: true,
-          exercice: { select: { titre: true } },
-        },
-        orderBy: { repondueLe: 'asc' },
-      }),
-      db.devoir.findMany({
-        where: { classeId, ouvreLe: { lte: maintenant }, ...filtreMatiere },
-        include: { items: { select: { exerciceId: true, points: true } } },
-        orderBy: { fermeLe: 'desc' },
-        take: 12,
-      }),
-    ]);
+    const coursIds = cours.map((c) => c.id);
+    const [progressions, visionnages, activites, traces, devoirs, connexions, reponsesJeux] =
+      await Promise.all([
+        db.progressionLecture.findMany({
+          where: { eleveId: { in: eleveIds }, leconId: { in: leconIds } },
+        }),
+        db.visionnageVideo.findMany({
+          where: { eleveId: { in: eleveIds }, leconId: { in: leconIds } },
+        }),
+        db.activiteJour.findMany({
+          where: { eleveId: { in: eleveIds }, jour: { gte: debutPrec } },
+        }),
+        db.traceApprentissage.findMany({
+          where: {
+            eleveId: { in: eleveIds },
+            repondueLe: { gte: debutPrec },
+            ...(matieres ? { exercice: { matiereId: { in: matieres } } } : {}),
+          },
+          select: {
+            eleveId: true,
+            exerciceId: true,
+            resultat: true,
+            score: true,
+            repondueLe: true,
+            exercice: { select: { titre: true } },
+          },
+          orderBy: { repondueLe: 'asc' },
+        }),
+        db.devoir.findMany({
+          where: { classeId, ouvreLe: { lte: maintenant }, ...filtreMatiere },
+          include: { items: { select: { exerciceId: true, points: true } } },
+          orderBy: { fermeLe: 'desc' },
+          take: 12,
+        }),
+        // Connexions réussies (journal d'audit) : seulement la date et l'élève.
+        db.journalAudit.findMany({
+          where: {
+            action: 'LOGIN_SUCCESS',
+            acteurId: { in: eleveIds },
+            createdAt: { gte: debutPrec },
+          },
+          select: { acteurId: true, createdAt: true },
+        }),
+        // Activités et jeux des cours de la classe : tentatives horodatées (`t`).
+        db.reponseActivite.findMany({
+          where: { eleveId: { in: eleveIds }, jeu: { coursId: { in: coursIds } } },
+          select: { eleveId: true, tentatives: true },
+        }),
+      ]);
+    const videosTotal = cours.reduce(
+      (s, c) =>
+        s +
+        c.lecons.reduce(
+          (t, l) =>
+            t +
+            videosDuContenu((l.versionPubliee?.contenu ?? { type: 'doc' }) as unknown as NoeudDoc)
+              .length,
+          0,
+        ),
+      0,
+    );
+    // Dates des tentatives d'activités par élève (le journal est borné à 500 entrées par activité).
+    const tentativesJeux = new Map<string, Date[]>();
+    for (const r of reponsesJeux) {
+      const liste = tentativesJeux.get(r.eleveId) ?? [];
+      if (Array.isArray(r.tentatives))
+        for (const x of r.tentatives) {
+          const t = x && typeof x === 'object' && 't' in x ? (x as { t: unknown }).t : null;
+          if (typeof t === 'string') liste.push(new Date(t));
+        }
+      tentativesJeux.set(r.eleveId, liste);
+    }
     const notes = await Promise.all(devoirs.map((d) => this.devoirs.calculer(user, d, eleveIds)));
 
     return {
@@ -173,6 +213,10 @@ export class StatistiquesService {
       activites,
       traces,
       devoirs: devoirs.map((d, i) => ({ d, notes: notes[i] ?? [] })),
+      jours,
+      connexions,
+      tentativesJeux,
+      videosTotal,
     };
   }
 
@@ -213,8 +257,40 @@ export class StatistiquesService {
       alertes.push('INACTIF');
     if (reussite !== null && corrigees.length >= 3 && reussite < 0.5) alertes.push('DIFFICULTE');
     if (fermes.some((d) => !d.rendu)) alertes.push('DEVOIRS');
+    // Engagement : présence, temps, leçons, vidéos, pratique, devoirs, connexions (pas la réussite).
+    const dansPeriode = (d: Date) => d >= debut && d <= maintenant;
+    const logins = data.connexions.filter(
+      (c) => c.acteurId === eleveId && dansPeriode(c.createdAt),
+    );
+    const jeux = (data.tentativesJeux.get(eleveId) ?? []).filter(dansPeriode);
+    const joursActifs = new Set([
+      ...act.filter((a) => a.lectureSec + a.videoSec > 0).map((a) => jourIso(a.jour)),
+      ...tr.map((t) => jourIso(t.repondueLe)),
+      ...logins.map((c) => jourIso(c.createdAt)),
+      ...jeux.map(jourIso),
+    ]).size;
+    const tempsPeriodeSec = act.reduce((s, a) => s + Math.max(a.lectureSec, a.videoSec), 0);
+    const engagement = calculerEngagement({
+      jours: data.jours,
+      joursActifs,
+      tempsSec: tempsPeriodeSec,
+      leconsTotal: data.leconIds.length,
+      leconsTerminees: prog.filter((p) => p.termine).length,
+      leconsCommencees: prog.filter((p) => !p.termine && (p.position > 0 || p.tempsSec > 0)).length,
+      videosTotal: data.videosTotal,
+      videosTerminees: vis.filter((v) => v.termine).length,
+      videosCommencees: vis.filter((v) => !v.termine && v.secondesVues > 0).length,
+      pratique: tr.length + jeux.length,
+      devoirsClos: fermes.length,
+      devoirsRendus: fermes.filter((d) => d.rendu).length,
+      connexions: logins.length,
+    });
     const kpis = {
-      tempsPeriodeSec: act.reduce((s, a) => s + Math.max(a.lectureSec, a.videoSec), 0),
+      engagement,
+      joursActifs,
+      connexions: logins.length,
+      tentativesActivites: jeux.length,
+      tempsPeriodeSec,
       videoPeriodeSec: act.reduce((s, a) => s + a.videoSec, 0),
       tempsLeconsSec: prog.reduce((s, p) => s + p.tempsSec, 0),
       videoSec: vis.reduce((s, v) => s + v.secondesVues, 0),
@@ -287,7 +363,7 @@ export class StatistiquesService {
     const { classe, matieres } = await this.perimetre(user, classeId);
     const inscrits = await this.db(user).inscription.findMany({
       where: { classeId, active: true },
-      include: { eleve: { select: { id: true, prenom: true, nom: true } } },
+      include: { eleve: { select: { id: true, prenom: true, nom: true, genre: true } } },
     });
     inscrits.sort((a, b) => a.eleve.nom.localeCompare(b.eleve.nom, 'fr'));
     const ids = inscrits.map((i) => i.eleve.id);
@@ -347,6 +423,14 @@ export class StatistiquesService {
             ? data.progressions.filter((p) => p.termine).length / (n * data.leconIds.length)
             : null,
         exercices: tracesPeriode.length,
+        engagementMoyen: moyenne(lignes.map((l) => l.engagement.score)),
+        engagementNiveaux: (
+          ['TRES_ENGAGE', 'ENGAGE', 'PEU_ENGAGE', 'DECROCHE'] as NiveauEngagement[]
+        ).map((niveau) => ({
+          niveau,
+          eleves: lignes.filter((l) => l.engagement.niveau === niveau).length,
+        })),
+        connexions: lignes.reduce((s, l) => s + l.connexions, 0),
         reussite: moyenne(corrigees.map((t) => t.score)),
         moyenneDevoirs: moyenne(
           lignes.flatMap((l) => (l.moyenneDevoirs === null ? [] : [l.moyenneDevoirs])),
@@ -418,7 +502,7 @@ export class StatistiquesService {
     const db = this.db(user);
     const ins = await db.inscription.findFirst({
       where: { classeId, eleveId, active: true },
-      include: { eleve: { select: { id: true, prenom: true, nom: true } } },
+      include: { eleve: { select: { id: true, prenom: true, nom: true, genre: true } } },
     });
     if (!ins) throw new NotFoundException('Élève introuvable');
     const data = await this.charger(user, classeId, [eleveId], matieres, jours);

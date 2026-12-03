@@ -3,11 +3,27 @@
 import { ReactNode, useId, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { PERIODES_STATS } from '@lms/shared';
+import { Personnage } from './personnage';
 import { Icon } from './ui';
 
 /* ---------- Types renvoyés par /statistiques ---------- */
 
 export type Alerte = 'INACTIF' | 'DIFFICULTE' | 'DEVOIRS';
+
+export type NiveauEngagement = 'TRES_ENGAGE' | 'ENGAGE' | 'PEU_ENGAGE' | 'DECROCHE';
+export type CleComposante =
+  'regularite' | 'temps' | 'lecons' | 'videos' | 'pratique' | 'devoirs' | 'connexions';
+export interface Engagement {
+  score: number;
+  niveau: NiveauEngagement;
+  composantes: {
+    cle: CleComposante;
+    valeur: number;
+    poids: number;
+    brut: number;
+    objectif: number;
+  }[];
+}
 
 export interface JourStat {
   jour: string;
@@ -17,6 +33,10 @@ export interface JourStat {
 }
 
 export interface IndicateursEleve {
+  engagement: Engagement;
+  joursActifs: number;
+  connexions: number;
+  tentativesActivites: number;
   tempsPeriodeSec: number;
   videoPeriodeSec: number;
   tempsLeconsSec: number;
@@ -54,12 +74,15 @@ export interface StatsClasse {
     leconsTotal: number;
     achevement: number | null;
     exercices: number;
+    engagementMoyen: number | null;
+    engagementNiveaux: { niveau: NiveauEngagement; eleves: number }[];
+    connexions: number;
     reussite: number | null;
     moyenneDevoirs: number | null;
     aCorriger: number;
   };
   jours: JourStat[];
-  eleves: ({ id: string; prenom: string; nom: string } & IndicateursEleve)[];
+  eleves: ({ id: string; prenom: string; nom: string; genre?: string | null } & IndicateursEleve)[];
   cours: {
     id: string;
     titre: string;
@@ -107,7 +130,7 @@ export interface StatsClasse {
 }
 
 export interface StatsEleve {
-  eleve: { id: string; prenom: string; nom: string };
+  eleve: { id: string; prenom: string; nom: string; genre?: string | null };
   classe: { id: string; nom: string; niveau: string };
   periode: { jours: number; debut: string };
   kpis: IndicateursEleve;
@@ -353,11 +376,18 @@ export function Avatar({
   prenom,
   nom,
   taille = 36,
+  genre,
+  id,
 }: {
   prenom: string;
   nom: string;
   taille?: number;
+  /** Si renseigné : personnage dessiné (fille / garçon) au lieu des initiales. */
+  genre?: string | null;
+  id?: string;
 }) {
+  if (genre === 'F' || genre === 'M')
+    return <Personnage genre={genre} graine={id ?? `${prenom} ${nom}`} taille={taille} />;
   const n = [...`${prenom}${nom}`].reduce((s, c) => s + c.charCodeAt(0), 0);
   return (
     <span
@@ -669,3 +699,194 @@ export const ICONES_STATS = {
   note: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',
   crayon: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
 };
+
+/* ---------- Engagement (présence, temps, leçons, vidéos, pratique, devoirs, connexions) ---------- */
+
+export const NIVEAUX_ENGAGEMENT: NiveauEngagement[] = [
+  'TRES_ENGAGE',
+  'ENGAGE',
+  'PEU_ENGAGE',
+  'DECROCHE',
+];
+/** Couleur d'un niveau (toujours accompagnée de son libellé, jamais seule). */
+export const COULEUR_ENGAGEMENT: Record<NiveauEngagement, string> = {
+  TRES_ENGAGE: 'var(--color-success)',
+  ENGAGE: '#0369a1',
+  PEU_ENGAGE: 'var(--color-warning)',
+  DECROCHE: 'var(--color-danger)',
+};
+
+/** Score sur 100 + niveau, avec une mini-jauge (tableau des élèves). */
+export function PastilleEngagement({ e }: { e: Engagement }) {
+  const t = useTranslations('stats.engagement');
+  const c = COULEUR_ENGAGEMENT[e.niveau];
+  return (
+    <span className="flex min-w-[8.5rem] flex-col gap-1">
+      <span className="flex items-baseline gap-2">
+        <span className="text-lg font-bold tabular-nums text-text">{e.score}</span>
+        <span className="text-xs font-semibold" style={{ color: c }}>
+          {t(`levels.${e.niveau}`)}
+        </span>
+      </span>
+      <span
+        aria-hidden="true"
+        className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-2 ring-1 ring-inset ring-border"
+      >
+        <span
+          className="block h-full rounded-full"
+          style={{ width: `${e.score}%`, background: c }}
+        />
+      </span>
+    </span>
+  );
+}
+
+/** Répartition de la classe par niveau d'engagement (barre segmentée + légende chiffrée). */
+export function RepartitionEngagement({
+  moyenne,
+  niveaux,
+}: {
+  moyenne: number | null;
+  niveaux: { niveau: NiveauEngagement; eleves: number }[];
+}) {
+  const t = useTranslations('stats.engagement');
+  const total = niveaux.reduce((s, n) => s + n.eleves, 0);
+  return (
+    <section className="card p-5 sm:p-6" aria-labelledby="titre-engagement">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="titre-engagement" className="text-lg">
+            {t('classTitle')}
+          </h2>
+          <p className="text-sm text-muted">{t('classHint')}</p>
+        </div>
+        <p className="text-sm text-muted">
+          {t('average')}{' '}
+          <span className="text-3xl font-bold tabular-nums text-text">
+            {moyenne === null ? '—' : Math.round(moyenne)}
+          </span>
+          <span className="text-muted"> / 100</span>
+        </p>
+      </div>
+      {total > 0 && (
+        <div
+          aria-hidden="true"
+          className="mb-4 flex h-4 w-full gap-[2px] overflow-hidden rounded-full bg-surface-2"
+        >
+          {niveaux
+            .filter((n) => n.eleves > 0)
+            .map((n) => (
+              <span
+                key={n.niveau}
+                className="h-full first:rounded-s-full last:rounded-e-full"
+                style={{
+                  width: `${(n.eleves / total) * 100}%`,
+                  background: COULEUR_ENGAGEMENT[n.niveau],
+                }}
+              />
+            ))}
+        </div>
+      )}
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {NIVEAUX_ENGAGEMENT.map((niv) => {
+          const n = niveaux.find((x) => x.niveau === niv)?.eleves ?? 0;
+          return (
+            <li key={niv} className="flex items-start gap-3 rounded-xl bg-surface-2 p-3">
+              <span
+                aria-hidden="true"
+                className="mt-1 size-3 shrink-0 rounded-sm"
+                style={{ background: COULEUR_ENGAGEMENT[niv] }}
+              />
+              <span className="min-w-0">
+                <span className="block font-semibold text-text">
+                  {t(`levels.${niv}`)} · {t('students', { n })}
+                </span>
+                <span className="block text-xs text-muted">{t(`levelHints.${niv}`)}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** Détail d'un élève : score, niveau et chaque composante (valeur obtenue / objectif, poids). */
+export function DetailEngagement({ e }: { e: Engagement }) {
+  const t = useTranslations('stats.engagement');
+  const c = COULEUR_ENGAGEMENT[e.niveau];
+  const R = 34;
+  const C = 2 * Math.PI * R;
+  return (
+    <section className="card p-5 sm:p-6" aria-labelledby="titre-engagement-eleve">
+      <div className="grid gap-6 lg:grid-cols-[14rem_1fr] lg:items-center">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <h2 id="titre-engagement-eleve" className="text-lg">
+            {t('studentTitle')}
+          </h2>
+          <div className="relative size-32">
+            <svg viewBox="0 0 80 80" className="size-full -rotate-90" aria-hidden="true">
+              <circle
+                cx="40"
+                cy="40"
+                r={R}
+                fill="none"
+                stroke="var(--color-surface-2)"
+                strokeWidth="9"
+              />
+              <circle
+                cx="40"
+                cy="40"
+                r={R}
+                fill="none"
+                stroke={c}
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeDasharray={`${(C * e.score) / 100} ${C}`}
+              />
+            </svg>
+            <span className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-3xl font-bold tabular-nums text-text">{e.score}</span>
+              <span className="text-xs text-muted">/ 100</span>
+            </span>
+          </div>
+          <span
+            className="rounded-full px-3 py-1 text-sm font-semibold text-white"
+            style={{ background: c }}
+          >
+            {t(`levels.${e.niveau}`)}
+          </span>
+          <p className="text-xs text-muted">{t('notSuccess')}</p>
+        </div>
+        <ul className="flex flex-col gap-3.5">
+          {e.composantes.map((k) => (
+            <li key={k.cle}>
+              <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                <span className="font-semibold text-text">
+                  {t(`parts.${k.cle}`)}{' '}
+                  <span className="font-normal text-muted">· {t('weight', { p: k.poids })}</span>
+                </span>
+                <span className="tabular-nums text-muted">
+                  {t(`units.${k.cle}`, { n: k.brut, objectif: k.objectif })}
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label={t(`parts.${k.cle}`)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(k.valeur * 100)}
+                className="h-2 overflow-hidden rounded-full bg-surface-2 ring-1 ring-inset ring-border"
+              >
+                <div
+                  className="h-full rounded-full"
+                  style={{ width: `${k.valeur * 100}%`, background: 'var(--serie-lecture)' }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

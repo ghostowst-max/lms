@@ -13,6 +13,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { z } from 'zod';
+import { genreSchema } from '@lms/shared';
 import { AuthUser } from '../common/auth-user';
 import { CurrentUser, Roles } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
@@ -26,7 +27,9 @@ const utilisateurSchema = z.object({
   email: z.string().trim().email().max(200),
   classeId: z.string().uuid().optional(),
   mineur: z.boolean().optional(),
+  genre: genreSchema.optional(),
 });
+const genreMajSchema = z.object({ genre: genreSchema.nullable() });
 const coursSchema = z.object({ coursIds: z.array(z.string().uuid()).max(500) });
 const classesSchema = z.object({ classeIds: z.array(z.string().uuid()).max(500) });
 
@@ -70,6 +73,18 @@ export class EcoleController {
     @Body(new ZodPipe(utilisateurSchema)) dto: z.infer<typeof utilisateurSchema>,
   ) {
     return this.svc.creerUtilisateur(u, dto, req.ip ?? null);
+  }
+
+  /** Genre d'un élève ou d'un enseignant (personnage de l'avatar) ; null = non renseigné. */
+  @Put('utilisateurs/:id/genre')
+  @HttpCode(204)
+  definirGenre(
+    @CurrentUser() u: AuthUser,
+    @Req() req: Request,
+    @Param('id', id) userId: string,
+    @Body(new ZodPipe(genreMajSchema)) dto: z.infer<typeof genreMajSchema>,
+  ) {
+    return this.svc.definirGenre(u, userId, dto.genre, req.ip ?? null);
   }
 
   @Get('classes/:id')

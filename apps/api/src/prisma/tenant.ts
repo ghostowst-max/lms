@@ -27,6 +27,7 @@ const TENANT_MODELS = new Set<string>([
   'ReponseActivite',
   'VisionnageVideo',
   'ActiviteJour',
+  'AppelIA',
 ]);
 const SOFT_DELETE_MODELS = new Set<string>([
   'Utilisateur',

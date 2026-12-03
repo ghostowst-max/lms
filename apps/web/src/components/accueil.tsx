@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { useTranslations } from 'next-intl';
+import { BarreAnnonce, DefiDuJour, OffreRentree } from './accroches';
 import { EnTeteMatiere, styleMatiere } from './enfant';
 import { Logo } from './logo';
 import { LanguagePills } from './language-pills';
@@ -234,6 +235,7 @@ export function Accueil() {
       className="accueil theme-light min-h-dvh overflow-x-clip bg-[#fbf7f0] text-[#3b3155]"
       style={TEXTE}
     >
+      <BarreAnnonce />
       {/* ---------- En-tête ---------- */}
       <header
         className={`sticky top-0 z-30 border-b transition-[background-color,box-shadow,border-color] duration-300 ${
@@ -357,13 +359,6 @@ export function Accueil() {
             >
               <span
                 aria-hidden="true"
-                className="accueil-para absolute inset-[8%_6%_6%_8%]"
-                style={v({ '--f': -14 })}
-              >
-                <span className="accueil-blob absolute inset-0" />
-              </span>
-              <span
-                aria-hidden="true"
                 className="accueil-orbite absolute inset-[-1%] rounded-full border-2 border-dashed border-[#d9c7ff]"
               >
                 <span className="absolute -top-2 start-1/2 h-4 w-4 rounded-full bg-[#ff7ac6]" />
@@ -388,17 +383,21 @@ export function Accueil() {
                   style={{ animationDelay: '1.2s' }}
                 />
               </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/login-hero.png"
-                alt={t('heroAlt')}
-                width={1120}
-                height={952}
-                className="accueil-para relative block h-auto w-full drop-shadow-[0_30px_30px_rgba(36,22,74,0.18)]"
+              <span
+                className="accueil-para relative block drop-shadow-[0_26px_26px_rgba(36,22,74,0.16)]"
                 style={v({ '--f': 8 })}
-              />
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/accueil-eleve.png"
+                  alt={t('heroAlt')}
+                  width={1000}
+                  height={796}
+                  className="block h-auto w-full"
+                />
+              </span>
               <Bulle
-                pos="start-0 top-[8%]"
+                pos="-start-6 top-[6%]"
                 anim="accueil-flotte"
                 icone="coche"
                 fond="#16a34a"
@@ -407,7 +406,7 @@ export function Accueil() {
                 {t('floats.exercise')}
               </Bulle>
               <Bulle
-                pos="end-0 top-[46%]"
+                pos="-end-6 top-[44%]"
                 anim="accueil-flotte-2"
                 icone="livre"
                 fond={VIOLET}
@@ -416,7 +415,7 @@ export function Accueil() {
                 {t('floats.book')}
               </Bulle>
               <Bulle
-                pos="bottom-[4%] start-[12%]"
+                pos="-bottom-5 start-[8%]"
                 anim="accueil-flotte-3"
                 icone="courbe"
                 fond="#d97706"
@@ -775,6 +774,8 @@ export function Accueil() {
           </div>
         </div>
       </footer>
+      <OffreRentree cible={cible} libelle={libelle} />
+      <DefiDuJour cible={cible} />
     </div>
   );
 }

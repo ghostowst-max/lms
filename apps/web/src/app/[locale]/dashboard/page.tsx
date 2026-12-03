@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl';
 import { ApercuStats } from '@/components/apercu-stats';
 import { AppShell, RequireAuth } from '@/components/app-shell';
 import { CarteCours, CoursCarte } from '@/components/enfant';
+import { CarteLimitesIa } from '@/components/limites-ia';
 import { Mascot } from '@/components/mascot';
+import { Personnage } from '@/components/personnage';
 import { ICONS } from '@/components/sidebar-shell';
 import { Button, Icon, ICON_PATHS, useToast } from '@/components/ui';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -125,6 +127,7 @@ function AccueilEleve({ prenom }: { prenom: string }) {
   const t = useTranslations('enfant');
   const c = useTranslations('common');
   const { data } = useLoad<CoursCarte[]>('/cours');
+  const { user } = useAuth();
   return (
     <div className="flex flex-col gap-10">
       <header className="bandeau-enfant px-6 py-8 sm:px-10 sm:py-10">
@@ -147,11 +150,18 @@ function AccueilEleve({ prenom }: { prenom: string }) {
           />
         </svg>
         <div className="relative flex items-center justify-between gap-6">
-          <div className="flex max-w-xl flex-col gap-3">
-            <h1 className="text-[clamp(2rem,4.6vw,3.1rem)] leading-[1.1]">
-              {t('hello')} <span className="surligne">{prenom}</span> !
-            </h1>
-            <p className="text-lg font-semibold opacity-95">{t('subtitle')}</p>
+          <div className="flex items-center gap-5">
+            {user?.genre && (
+              <span className="shrink-0 rounded-full bg-white/95 p-1.5 shadow-[0_6px_0_rgba(0,0,0,0.18)]">
+                <Personnage genre={user.genre} graine={user.id} taille={88} />
+              </span>
+            )}
+            <div className="flex max-w-xl flex-col gap-3">
+              <h1 className="text-[clamp(2rem,4.6vw,3.1rem)] leading-[1.1]">
+                {t('hello')} <span className="surligne">{prenom}</span> !
+              </h1>
+              <p className="text-lg font-semibold opacity-95">{t('subtitle')}</p>
+            </div>
           </div>
           <div className="hidden shrink-0 rounded-full bg-white/95 p-3 shadow-[0_6px_0_rgba(0,0,0,0.18)] md:block">
             <Mascot size={120} mood="cheer" label={c('mascotAlt')} />
@@ -297,6 +307,7 @@ function DashboardContent() {
         </header>
 
         {user.role !== 'PARENT' && <ApercuStats />}
+        {user.role !== 'PARENT' && <CarteLimitesIa />}
 
         <QuickTiles tiles={tiles} label={t('quickLinks')} />
         <MyData />

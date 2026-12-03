@@ -17,6 +17,8 @@ export interface SessionUser {
   role: Role;
   prenom: string;
   nom: string;
+  /** « F » / « M » : personnage dessiné de l'avatar (null = initiales). */
+  genre?: 'F' | 'M' | null;
   etablissementId: string;
 }
 
