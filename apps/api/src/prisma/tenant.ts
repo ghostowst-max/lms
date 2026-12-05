@@ -27,7 +27,9 @@ const TENANT_MODELS = new Set<string>([
   'ReponseActivite',
   'VisionnageVideo',
   'ActiviteJour',
+  'ActiviteJourMatiere',
   'AppelIA',
+  'Media',
 ]);
 const SOFT_DELETE_MODELS = new Set<string>([
   'Utilisateur',
@@ -46,6 +48,7 @@ const SOFT_DELETE_MODELS = new Set<string>([
   'Chapitre',
   'Lecon',
   'Jeu',
+  'Media',
 ]);
 const READ_OPS = new Set([
   'findMany',

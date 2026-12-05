@@ -203,10 +203,17 @@ export class DevoirsService {
 
   async detail(user: AuthUser, id: string) {
     const d = await this.visible(user, id);
-    const exercices = await this.db(user).exercice.findMany({
-      where: { id: { in: d.items.map((i) => i.exerciceId) } },
-      select: { id: true, titre: true, type: true },
-    });
+    const [exercices, versions] = await Promise.all([
+      this.db(user).exercice.findMany({
+        where: { id: { in: d.items.map((i) => i.exerciceId) } },
+        select: { id: true, titre: true, type: true },
+      }),
+      // Version épinglée : son nombre d'essais permis dit à l'élève s'il peut encore jouer.
+      this.db(user).exerciceVersion.findMany({
+        where: { id: { in: d.items.map((i) => i.exerciceVersionId) } },
+        select: { id: true, tentativesMax: true },
+      }),
+    ]);
     const base = {
       id: d.id,
       titre: d.titre,
@@ -221,6 +228,7 @@ export class DevoirsService {
         points: i.points,
         titre: exercices.find((e) => e.id === i.exerciceId)?.titre ?? '',
         type: exercices.find((e) => e.id === i.exerciceId)?.type ?? null,
+        tentativesMax: versions.find((v) => v.id === i.exerciceVersionId)?.tentativesMax ?? null,
       })),
     };
     if (user.role !== 'ELEVE') return base;

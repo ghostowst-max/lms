@@ -1,10 +1,26 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { NoeudDoc, videosDuContenu } from '@lms/shared';
+import { NoeudDoc, Tentative, videosDuContenu } from '@lms/shared';
+import { pointsActivite } from '../adaptation/activites';
 import { AuthUser } from '../common/auth-user';
+import { env } from '../config/env';
+import { questionsDuLivre } from '../cours/zones-livre';
 import { DevoirsService } from '../exercices/devoirs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantClient } from '../prisma/tenant';
+import {
+  comparer,
+  evolution,
+  maitriseCompetences,
+  mediane,
+  regularite,
+  REGLES_ANALYSES,
+  repartitionNotes,
+  retention,
+  risqueDecrochage,
+  semaines,
+  tendance,
+} from './analyses';
 import { calculerEngagement, NiveauEngagement } from './engagement';
 
 const JOUR_MS = 86_400_000;
@@ -61,8 +77,8 @@ export class StatistiquesService {
     }));
   }
 
-  /** Classe du périmètre + matières visibles (null = toutes). */
-  private async perimetre(user: AuthUser, classeId: string) {
+  /** Classe du périmètre + matières visibles (null = toutes). Aussi utilisé par l'adaptation. */
+  async perimetre(user: AuthUser, classeId: string) {
     const db = this.db(user);
     const classe = await db.classe.findFirst({
       where: { id: classeId, ...this.filtreClasses(user) },
@@ -336,6 +352,7 @@ export class StatistiquesService {
             const vs = data.visionnages.filter((v) => v.leconId === l.id && v.index === index);
             const duree = Math.max(0, ...vs.map((v) => v.dureeSec));
             const titre = typeof n.attrs?.['titre'] === 'string' ? n.attrs['titre'] : '';
+            const vus = vs.filter((v) => v.secondesVues > 0);
             return {
               coursId: c.id,
               coursTitre: c.titre,
@@ -344,7 +361,12 @@ export class StatistiquesService {
               index,
               titre: titre || l.titre,
               dureeSec: duree,
-              spectateurs: vs.filter((v) => v.secondesVues > 0).length,
+              // Où les élèves s'arrêtent : position maximale atteinte par chaque spectateur.
+              retention:
+                duree > 0
+                  ? retention(vus.map((v) => Math.min(1, v.positionMax / (v.dureeSec || duree))))
+                  : [],
+              spectateurs: vus.length,
               terminees: vs.filter((v) => v.termine).length,
               eleves,
               secondesTotal: vs.reduce((s, v) => s + v.secondesVues, 0),
@@ -359,6 +381,197 @@ export class StatistiquesService {
     );
   }
 
+  /**
+   * Historique sur 12 semaines et analyses par élève : compétences, évolution et tendance,
+   * régularité (calendrier, séries, heures), réussite aux activités et livres, temps par matière,
+   * risque de décrochage. Chargé en une fois pour toute la classe (comparaisons et médianes).
+   */
+  private async historique(
+    user: AuthUser,
+    eleveIds: string[],
+    matieres: string[] | null,
+    data: Awaited<ReturnType<StatistiquesService['charger']>>,
+  ) {
+    const db = this.db(user);
+    const fuseau = env().FUSEAU_HORAIRE;
+    const liste = semaines(data.maintenant);
+    const nbJoursCal = REGLES_ANALYSES.semaines * 7;
+    const debutCal = new Date(
+      new Date(jourIso(data.maintenant)).getTime() - (nbJoursCal - 1) * JOUR_MS,
+    );
+    const debutHisto = new Date(
+      Math.min(debutCal.getTime(), new Date(`${liste[0]}T00:00:00Z`).getTime()),
+    );
+    const coursIds = data.cours.map((c) => c.id);
+    const [traces, temps, tempsMatiere, jeux, reponsesJeux] = await Promise.all([
+      db.traceApprentissage.findMany({
+        where: {
+          eleveId: { in: eleveIds },
+          repondueLe: { gte: debutHisto },
+          ...(matieres ? { exercice: { matiereId: { in: matieres } } } : {}),
+        },
+        select: {
+          eleveId: true,
+          resultat: true,
+          score: true,
+          repondueLe: true,
+          exercice: { select: { competences: { select: { competenceId: true } } } },
+        },
+      }),
+      db.activiteJour.findMany({
+        where: { eleveId: { in: eleveIds }, jour: { gte: debutCal } },
+        select: { eleveId: true, jour: true, lectureSec: true, videoSec: true },
+      }),
+      db.activiteJourMatiere.findMany({
+        where: {
+          eleveId: { in: eleveIds },
+          jour: { gte: data.debut },
+          ...(matieres ? { matiereId: { in: matieres } } : {}),
+        },
+        select: {
+          eleveId: true,
+          lectureSec: true,
+          videoSec: true,
+          matiere: { select: { id: true, nom: true, code: true } },
+        },
+      }),
+      db.jeu.findMany({
+        where: { coursId: { in: coursIds } },
+        select: { id: true, titre: true, html: true, integre: true, coursId: true },
+      }),
+      db.reponseActivite.findMany({
+        where: { eleveId: { in: eleveIds }, jeu: { coursId: { in: coursIds } } },
+        select: { eleveId: true, jeuId: true, etat: true, tentatives: true, updatedAt: true },
+      }),
+    ]);
+    const idsCompetences = [
+      ...new Set(traces.flatMap((t) => t.exercice.competences.map((c) => c.competenceId))),
+    ];
+    const competences = idsCompetences.length
+      ? await db.competence.findMany({
+          where: { id: { in: idsCompetences } },
+          select: { id: true, code: true, libelle: true },
+          orderBy: { code: 'asc' },
+        })
+      : [];
+
+    // Questions corrigeables de chaque activité (zones des livres), lues une seule fois.
+    const questions = new Map(jeux.map((j) => [j.id, questionsDuLivre(j.html)]));
+    const coursTitre = new Map(data.cours.map((c) => [c.id, c.titre]));
+    const notesDevoirs = (eleveId: string) =>
+      data.devoirs.flatMap(({ d, notes }) => {
+        const n = notes.find((x) => x.eleveId === eleveId);
+        const rendu = !!n?.details.some((l) => l.statut !== 'NON_RENDU');
+        return d.fermeLe <= data.maintenant && rendu && n && n.sur > 0
+          ? [{ note20: (n.total / n.sur) * 20, date: d.fermeLe }]
+          : [];
+      });
+
+    const parEleve = new Map(
+      eleveIds.map((id) => {
+        const tr = traces.filter((t) => t.eleveId === id);
+        const corrigees = tr.filter((t) => t.resultat !== 'EN_ATTENTE');
+        const rep = reponsesJeux.filter((r) => r.eleveId === id);
+        const activites = rep.map((r) => {
+          const tent = (Array.isArray(r.tentatives) ? r.tentatives : []) as Tentative[];
+          const etat = (r.etat && typeof r.etat === 'object' ? r.etat : {}) as Record<
+            string,
+            string
+          >;
+          const pts = pointsActivite(questions.get(r.jeuId) ?? null, etat, tent, r.updatedAt);
+          return {
+            jeuId: r.jeuId,
+            reussite: moyenne(pts.map((p) => p.score)),
+            reponses: pts.length,
+            dates: tent.flatMap((x) => (typeof x.t === 'string' ? [new Date(x.t)] : [])),
+          };
+        });
+        const evol = evolution(
+          corrigees.map((t) => ({ score: t.score, date: t.repondueLe })),
+          notesDevoirs(id),
+          liste,
+        );
+        const tm = new Map<string, { matiere: string; code: string; sec: number }>();
+        for (const x of tempsMatiere.filter((a) => a.eleveId === id)) {
+          const m = tm.get(x.matiere.id) ?? {
+            matiere: x.matiere.nom,
+            code: x.matiere.code,
+            sec: 0,
+          };
+          m.sec += Math.max(x.lectureSec, x.videoSec);
+          tm.set(x.matiere.id, m);
+        }
+        return [
+          id,
+          {
+            competences: maitriseCompetences(
+              corrigees.flatMap((t) =>
+                t.exercice.competences.map((c) => ({
+                  competenceId: c.competenceId,
+                  score: t.score,
+                  date: t.repondueLe,
+                })),
+              ),
+            ),
+            evolution: evol,
+            tendance: tendance(evol.map((p) => p.reussite)),
+            regularite: regularite(
+              temps
+                .filter((a) => a.eleveId === id)
+                .map((a) => ({ jour: jourIso(a.jour), sec: Math.max(a.lectureSec, a.videoSec) })),
+              [...tr.map((t) => t.repondueLe), ...activites.flatMap((a) => a.dates)],
+              data.maintenant,
+              nbJoursCal,
+              fuseau,
+            ),
+            activites: activites.map(({ dates, ...a }) => ({ ...a, tentatives: dates.length })),
+            tempsMatieres: [...tm.values()].sort((a, b) => b.sec - a.sec),
+          },
+        ] as const;
+      }),
+    );
+
+    // Classe : évolution de toute la classe (pour la courbe en pointillés et l'aperçu).
+    const evolutionClasse = evolution(
+      traces
+        .filter((t) => t.resultat !== 'EN_ATTENTE')
+        .map((t) => ({ score: t.score, date: t.repondueLe })),
+      eleveIds.flatMap(notesDevoirs),
+      liste,
+    );
+    return {
+      liste,
+      competences,
+      parEleve,
+      evolutionClasse,
+      jeux: jeux.map((j) => ({
+        id: j.id,
+        titre: j.titre,
+        integre: j.integre,
+        cours: coursTitre.get(j.coursId) ?? '',
+      })),
+    };
+  }
+
+  /** Risque de décrochage d'un élève à partir de ses indicateurs et de sa tendance. */
+  private risque(
+    kpis: ReturnType<StatistiquesService['indicateurs']>['kpis'],
+    devoirs: ReturnType<StatistiquesService['indicateurs']>['devoirs'],
+    pente: number | null,
+    maintenant: Date,
+  ) {
+    const fermes = devoirs.filter((d) => d.ferme);
+    return risqueDecrochage({
+      joursInactif: kpis.derniereActivite
+        ? Math.floor((maintenant.getTime() - kpis.derniereActivite.getTime()) / JOUR_MS)
+        : null,
+      reussite: kpis.reussite,
+      pente,
+      devoirsClos: fermes.length,
+      devoirsNonRendus: fermes.filter((d) => !d.rendu).length,
+    });
+  }
+
   async classe(user: AuthUser, classeId: string, jours: number) {
     const { classe, matieres } = await this.perimetre(user, classeId);
     const inscrits = await this.db(user).inscription.findMany({
@@ -368,10 +581,18 @@ export class StatistiquesService {
     inscrits.sort((a, b) => a.eleve.nom.localeCompare(b.eleve.nom, 'fr'));
     const ids = inscrits.map((i) => i.eleve.id);
     const data = await this.charger(user, classeId, ids, matieres, jours);
-    const lignes = inscrits.map((i) => ({
-      ...i.eleve,
-      ...this.indicateurs(data, i.eleve.id).kpis,
-    }));
+    const h = await this.historique(user, ids, matieres, data);
+    const lignes = inscrits.map((i) => {
+      const ind = this.indicateurs(data, i.eleve.id);
+      const a = h.parEleve.get(i.eleve.id)!;
+      return {
+        ...i.eleve,
+        ...ind.kpis,
+        tendance: a.tendance,
+        risque: this.risque(ind.kpis, ind.devoirs, a.tendance.pente, data.maintenant),
+        plusLongueSerie: a.regularite.plusLongueSerie,
+      };
+    });
     const n = ids.length;
 
     const actifs = (depuis: Date, jusqua: Date) =>
@@ -476,13 +697,16 @@ export class StatistiquesService {
       videos: this.videos(data, n),
       devoirs: data.devoirs.map(({ d, notes }) => {
         const rendus = notes.filter((x) => x.details.some((l) => l.statut !== 'NON_RENDU'));
+        const notes20 = rendus.filter((x) => x.sur > 0).map((x) => (x.total / x.sur) * 20);
         return {
           id: d.id,
           titre: d.titre,
           fermeLe: d.fermeLe,
           rendus: rendus.length,
           eleves: n,
-          moyenne20: moyenne(rendus.filter((x) => x.sur > 0).map((x) => (x.total / x.sur) * 20)),
+          moyenne20: moyenne(notes20),
+          // Répartition des notes : une moyenne peut cacher deux groupes d'élèves.
+          repartition: repartitionNotes(notes20),
         };
       }),
       exercices: [...parExercice.entries()]
@@ -494,6 +718,133 @@ export class StatistiquesService {
           reussite: moyenne(e.scores),
         }))
         .sort((a, b) => (a.reussite ?? 0) - (b.reussite ?? 0)),
+      ...this.analysesClasse(h, lignes),
+    };
+  }
+
+  /**
+   * Comparaison des classes du périmètre (toutes pour la direction, les siennes pour un
+   * enseignant, ses matières seulement) : temps, réussite, rendu des devoirs, engagement, risque.
+   */
+  async etablissement(user: AuthUser, jours: number) {
+    const liste = await this.classes(user);
+    const classes = [];
+    for (const c of liste) {
+      const { matieres } = await this.perimetre(user, c.id);
+      const inscrits = await this.db(user).inscription.findMany({
+        where: { classeId: c.id, active: true },
+        select: { eleveId: true },
+      });
+      const ids = inscrits.map((i) => i.eleveId);
+      const data = await this.charger(user, c.id, ids, matieres, jours);
+      const h = await this.historique(user, ids, matieres, data);
+      const ind = ids.map((id) => this.indicateurs(data, id));
+      const risques = ind.map((x, i) =>
+        this.risque(x.kpis, x.devoirs, h.parEleve.get(ids[i]!)!.tendance.pente, data.maintenant),
+      );
+      const fermes = ind.flatMap((x) => x.devoirs.filter((d) => d.ferme));
+      const corrigees = data.traces.filter(
+        (t) => t.repondueLe >= data.debut && t.resultat !== 'EN_ATTENTE',
+      );
+      classes.push({
+        ...c,
+        actifs: ind.filter((x) => x.kpis.joursActifs > 0).length,
+        tempsMoyenSec: ids.length
+          ? ind.reduce((s, x) => s + x.kpis.tempsPeriodeSec, 0) / ids.length
+          : 0,
+        reussite: moyenne(corrigees.map((t) => t.score)),
+        renduDevoirs: fermes.length ? fermes.filter((d) => d.rendu).length / fermes.length : null,
+        moyenneDevoirs: moyenne(
+          ind.flatMap((x) => (x.kpis.moyenneDevoirs === null ? [] : [x.kpis.moyenneDevoirs])),
+        ),
+        engagementMoyen: moyenne(ind.map((x) => x.kpis.engagement.score)),
+        risqueEleve: risques.filter((r) => r.niveau === 'ELEVE').length,
+        risqueMoyen: risques.filter((r) => r.niveau === 'MOYEN').length,
+        tendance: tendance(h.evolutionClasse.map((p) => p.reussite)).sens,
+      });
+    }
+    return { periode: { jours }, classes };
+  }
+
+  /** Blocs de classe : carte des compétences, évolution, régularité, activités, risque, matières. */
+  private analysesClasse(
+    h: Awaited<ReturnType<StatistiquesService['historique']>>,
+    lignes: {
+      id: string;
+      prenom: string;
+      nom: string;
+      risque: ReturnType<StatistiquesService['risque']>;
+      tendance: ReturnType<typeof tendance>;
+    }[],
+  ) {
+    const eleves = [...h.parEleve.values()];
+    // Calendrier de la classe : minutes et réponses cumulées, élèves actifs par jour.
+    const premier = eleves[0]?.regularite.calendrier ?? [];
+    const calendrier = premier.map((j, i) => {
+      let minutes = 0;
+      let reponses = 0;
+      let actifs = 0;
+      for (const e of eleves) {
+        const x = e.regularite.calendrier[i]!;
+        minutes += x.minutes;
+        reponses += x.reponses;
+        if (x.minutes > 0 || x.reponses > 0) actifs++;
+      }
+      return { jour: j.jour, minutes, reponses, actifs };
+    });
+    const somme = (k: 'heures' | 'joursSemaine', n: number) =>
+      Array.from({ length: n }, (_, i) => eleves.reduce((s, e) => s + e.regularite[k][i]!, 0));
+    // Activités et livres : réussite moyenne des élèves qui ont répondu.
+    const activites = h.jeux
+      .map((j) => {
+        const r = eleves.flatMap((e) => e.activites.filter((a) => a.jeuId === j.id));
+        const notes = r.flatMap((a) => (a.reussite === null ? [] : [a.reussite]));
+        return {
+          ...j,
+          eleves: r.length,
+          reponses: r.reduce((s, a) => s + a.reponses, 0),
+          reussite: moyenne(notes),
+        };
+      })
+      .filter((a) => a.eleves > 0)
+      .sort((a, b) => (a.reussite ?? 1) - (b.reussite ?? 1));
+    const matieres = new Map<string, { matiere: string; code: string; sec: number }>();
+    for (const e of eleves)
+      for (const m of e.tempsMatieres) {
+        const x = matieres.get(m.code) ?? { ...m, sec: 0 };
+        x.sec += m.sec;
+        matieres.set(m.code, x);
+      }
+    return {
+      competences: {
+        liste: h.competences,
+        eleves: lignes.map((l) => ({
+          id: l.id,
+          prenom: l.prenom,
+          nom: l.nom,
+          niveaux: Object.fromEntries(h.parEleve.get(l.id)!.competences),
+        })),
+      },
+      evolution: h.evolutionClasse,
+      tendance: tendance(h.evolutionClasse.map((p) => p.reussite)),
+      regularite: {
+        calendrier,
+        heures: somme('heures', 24),
+        joursSemaine: somme('joursSemaine', 7),
+        joursActifsMoyen: moyenne(eleves.map((e) => e.regularite.joursActifs)),
+        plusLongueSerieMediane: mediane(eleves.map((e) => e.regularite.plusLongueSerie)),
+      },
+      activites,
+      risques: lignes
+        .map((l) => ({
+          id: l.id,
+          prenom: l.prenom,
+          nom: l.nom,
+          ...l.risque,
+          tendance: l.tendance.sens,
+        }))
+        .sort((a, b) => b.score - a.score),
+      tempsMatieres: [...matieres.values()].sort((a, b) => b.sec - a.sec),
     };
   }
 
@@ -505,15 +856,70 @@ export class StatistiquesService {
       include: { eleve: { select: { id: true, prenom: true, nom: true, genre: true } } },
     });
     if (!ins) throw new NotFoundException('Élève introuvable');
-    const data = await this.charger(user, classeId, [eleveId], matieres, jours);
+    // Toute la classe est chargée : la fiche compare chaque indicateur à la médiane de la classe.
+    const camarades = await db.inscription.findMany({
+      where: { classeId, active: true },
+      select: { eleveId: true },
+    });
+    const ids = camarades.map((c) => c.eleveId);
+    const data = await this.charger(user, classeId, ids, matieres, jours);
+    const h = await this.historique(user, ids, matieres, data);
     const ind = this.indicateurs(data, eleveId);
+    const a = h.parEleve.get(eleveId)!;
+    const classeKpis = ids.map((id) => this.indicateurs(data, id).kpis);
+    // Données de l'élève seul (graphiques, cours, vidéos, exercices).
+    const mine = {
+      ...data,
+      progressions: data.progressions.filter((p) => p.eleveId === eleveId),
+      visionnages: data.visionnages.filter((v) => v.eleveId === eleveId),
+      activites: data.activites.filter((x) => x.eleveId === eleveId),
+      traces: data.traces.filter((t) => t.eleveId === eleveId),
+    };
+    const k = ind.kpis;
+    const comparaisons = {
+      tempsPeriodeSec: comparer(
+        k.tempsPeriodeSec,
+        classeKpis.map((x) => x.tempsPeriodeSec),
+        600,
+      ),
+      joursActifs: comparer(
+        k.joursActifs,
+        classeKpis.map((x) => x.joursActifs),
+        1,
+      ),
+      leconsTerminees: comparer(
+        k.leconsTerminees,
+        classeKpis.map((x) => x.leconsTerminees),
+        1,
+      ),
+      exercices: comparer(
+        k.exercices,
+        classeKpis.map((x) => x.exercices),
+        2,
+      ),
+      reussite: comparer(
+        k.reussite,
+        classeKpis.map((x) => x.reussite),
+        0.05,
+      ),
+      moyenneDevoirs: comparer(
+        k.moyenneDevoirs,
+        classeKpis.map((x) => x.moyenneDevoirs),
+        1,
+      ),
+      engagement: comparer(
+        k.engagement.score,
+        classeKpis.map((x) => x.engagement.score),
+        5,
+      ),
+    };
 
     // Exercices (période + période précédente chargées) : regroupés par exercice.
     const parExercice = new Map<
       string,
       { titre: string; essais: { score: number; resultat: string; le: Date }[] }
     >();
-    for (const t of data.traces) {
+    for (const t of mine.traces) {
       const e = parExercice.get(t.exerciceId) ?? { titre: t.exercice.titre, essais: [] };
       e.essais.push({ score: t.score, resultat: t.resultat, le: t.repondueLe });
       parExercice.set(t.exerciceId, e);
@@ -530,14 +936,14 @@ export class StatistiquesService {
       classe: { id: classe.id, nom: classe.nom, niveau: classe.niveau.nom },
       periode: { jours, debut: jourIso(data.debut) },
       kpis: ind.kpis,
-      jours: this.serie(data, jours),
+      jours: this.serie(mine, jours),
       cours: data.cours.map((c) => ({
         id: c.id,
         titre: c.titre,
         matiere: c.matiere.nom,
         matiereCode: c.matiere.code,
         lecons: c.lecons.map((l) => {
-          const p = data.progressions.find((x) => x.leconId === l.id);
+          const p = mine.progressions.find((x) => x.leconId === l.id);
           return {
             id: l.id,
             titre: l.titre,
@@ -548,19 +954,19 @@ export class StatistiquesService {
           };
         }),
       })),
-      videos: this.videos(data, 1).map((v) => {
-        const mine = data.visionnages.find((x) => x.leconId === v.leconId && x.index === v.index);
+      videos: this.videos(mine, 1).map(({ retention: _r, ...v }) => {
+        const vu = mine.visionnages.find((x) => x.leconId === v.leconId && x.index === v.index);
         return {
           coursTitre: v.coursTitre,
           leconId: v.leconId,
           leconTitre: v.leconTitre,
           index: v.index,
           titre: v.titre,
-          dureeSec: mine?.dureeSec || v.dureeSec,
-          secondesVues: mine?.secondesVues ?? 0,
-          positionMax: mine?.positionMax ?? 0,
-          termine: mine?.termine ?? false,
-          vueLe: mine?.updatedAt ?? null,
+          dureeSec: vu?.dureeSec || v.dureeSec,
+          secondesVues: vu?.secondesVues ?? 0,
+          positionMax: vu?.positionMax ?? 0,
+          termine: vu?.termine ?? false,
+          vueLe: vu?.updatedAt ?? null,
         };
       }),
       exercices: [...parExercice.entries()]
@@ -585,7 +991,29 @@ export class StatistiquesService {
         reponses: r.etat && typeof r.etat === 'object' ? Object.keys(r.etat).length : 0,
         tentatives: Array.isArray(r.tentatives) ? r.tentatives.length : 0,
         misAJourLe: r.updatedAt,
+        // Réussite de l'élève (zones des livres corrigées, tentatives notées) et de la classe.
+        reussite: a.activites.find((x) => x.jeuId === r.jeuId)?.reussite ?? null,
+        reussiteClasse: moyenne(
+          [...h.parEleve.values()].flatMap((e) =>
+            e.activites.flatMap((x) =>
+              x.jeuId === r.jeuId && x.reussite !== null ? [x.reussite] : [],
+            ),
+          ),
+        ),
       })),
+      comparaisons,
+      competences: h.competences
+        .flatMap((c) => {
+          const m = a.competences.get(c.id);
+          return m ? [{ ...c, ...m }] : [];
+        })
+        .sort((x, y) => x.maitrise - y.maitrise),
+      evolution: a.evolution,
+      evolutionClasse: h.evolutionClasse,
+      tendance: a.tendance,
+      regularite: a.regularite,
+      risque: this.risque(ind.kpis, ind.devoirs, a.tendance.pente, data.maintenant),
+      tempsMatieres: a.tempsMatieres,
     };
   }
 }

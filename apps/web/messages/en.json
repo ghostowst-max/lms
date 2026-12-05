@@ -283,13 +283,14 @@
       "month": "This month’s usage",
       "budget": "Share of the monthly budget used",
       "calls": "{n} call(s) this month",
-      "howTo": "To enable AI: add ANTHROPIC_API_KEY and IA_ACTIVE=true to the server .env file, then restart the AI service.",
+      "howTo": "To enable AI: add a key (ANTHROPIC_API_KEY for Claude, or IA_FOURNISSEUR=gemini + GEMINI_API_KEY for Gemini) and IA_ACTIVE=true to the server .env file, then restart the AI service.",
       "test": "Test the configuration",
       "testing": "Testing…",
       "privacy": "No student data is sent during this test.",
       "testOk": "The model replied: “{message}” (cost {cout}, {duree} s).",
       "testKo": "The test failed (code {code}).",
-      "details": "See details"
+      "details": "See details",
+      "tryLab": "Try the AI (workshop)"
     }
   },
   "exercices": {
@@ -421,7 +422,16 @@
         "PARTIEL": "Partially correct.",
         "INCORRECT": "Incorrect answer.",
         "EN_ATTENTE": "Answer saved: your teacher will grade it."
-      }
+      },
+      "aiExplain": "Understand my mistake with AI",
+      "aiOpinion": "AI opinion on my answer",
+      "aiWorking": "The AI is thinking…",
+      "aiExplainTitle": "The AI explains",
+      "aiOpinionTitle": "The AI’s opinion (your teacher will give the mark)",
+      "aiTip": "Tip:",
+      "aiNote": "Explanation suggested by the AI: if in doubt, ask your teacher.",
+      "aiQuota": "You have used all your AI help for today. Come back tomorrow!",
+      "aiError": "The AI could not answer. Try again in a moment."
     }
   },
   "devoirs": {
@@ -467,7 +477,39 @@
       "open": "Open",
       "upcoming": "Upcoming",
       "closed": "Closed"
-    }
+    },
+    "aiCol": "AI feedback",
+    "aiBtn": "AI feedback",
+    "aiBtnFor": "AI feedback for {nom}",
+    "aiNothing": "Nothing handed in",
+    "aiTitle": "AI feedback — {nom}",
+    "aiThinking": "The AI is analysing the student’s answers…",
+    "aiScore": "Mark: {total} / {sur}",
+    "aiStrengths": "Strengths",
+    "aiWork": "To work on",
+    "aiAdvice": "Advice",
+    "aiPerQuestion": "Mistakes, question by question",
+    "aiQuestion": "Question {n}",
+    "aiFooter": "Feedback suggested by {modele} in {duree} s, to review before sharing. The student’s name is not sent to the AI.",
+    "aiErr": {
+      "IA_INACTIVE": "AI is disabled on the platform.",
+      "IA_BUDGET": "The school’s monthly AI budget has been reached.",
+      "INDISPONIBLE": "The model is overloaded or unavailable. Try again shortly.",
+      "OTHER": "The AI could not answer. Please try again.",
+      "QUOTA_JOUR": "The AI help quota is reached for today. Come back tomorrow!",
+      "RIEN_RENDU": "There are no answers to analyse yet."
+    },
+    "aiProposeAll": "Suggest all gradings (AI)",
+    "aiPropose": "AI suggestion",
+    "aiAgain": "New suggestion",
+    "aiProposing": "The AI is grading…",
+    "aiProposal": "AI suggestion: {note} / {sur}",
+    "aiProposalHint": "The mark and comment below are pre-filled: edit them if needed, then confirm. Nothing is saved without your confirmation.",
+    "aiProposalError": "The AI could not suggest a grading. Try again or grade manually.",
+    "aiAdviceShort": "Tip:",
+    "aiValidate": "Confirm the mark",
+    "aiScoreStudent": "Your graded answers: {total} right out of {sur}",
+    "aiFooterStudent": "Review suggested by the AI from your answers. If in doubt, ask your teacher."
   },
   "cours": {
     "title": "Courses",
@@ -596,7 +638,10 @@
         "activite": "Activity",
         "exercice": "Exercise",
         "jeu": "Game"
-      }
+      },
+      "mediaUnavailable": "This file is not available.",
+      "mediaLoading": "Loading file…",
+      "downloadPdf": "Download “{nom}” (PDF, {taille})"
     },
     "editor": {
       "label": "Lesson content",
@@ -643,13 +688,50 @@
         "deleteRow": "Delete row",
         "deleteColumn": "Delete column",
         "deleteTable": "Delete table",
-        "video": "Video"
+        "video": "Video",
+        "ai": "✨ Write with AI",
+        "media": "Image / file"
       },
       "videoUrl": "YouTube video link",
       "videoHint": "Paste the link (youtube.com/watch?v=… or youtu.be/…). Students will not see this link.",
       "videoTitle": "Title shown under the video (optional)",
-      "badVideo": "YouTube link not recognised."
-    }
+      "badVideo": "YouTube link not recognised.",
+      "ia": {
+        "intro": "The AI writes a structured lesson (introduction, sections, examples, key points, comprehension questions). It is added to the draft: review and fix it before publishing.",
+        "subject": "Lesson topic",
+        "level": "Level",
+        "length": "Length",
+        "lengths": {
+          "courte": "Short (≈ 250 words)",
+          "moyenne": "Medium (≈ 500 words)",
+          "longue": "Long (≈ 900 words)"
+        },
+        "instructions": "Instructions for the AI (optional)",
+        "instructionsHint": "For example: “with examples from everyday life in Morocco”, “stress the exceptions”.",
+        "write": "Write the lesson",
+        "working": "The AI is writing the lesson…",
+        "done": "✓ AI lesson added to the draft: review it before publishing.",
+        "error": "The AI could not write the lesson. Please try again.",
+        "errINDISPONIBLE": "The model is overloaded. Try again shortly.",
+        "errIA_INACTIVE": "AI is disabled on the platform."
+      },
+      "media": {
+        "intro": "Image (PNG, JPEG, GIF, WebP — 10 MB), audio (MP3, OGG, WAV, M4A — 30 MB), video (MP4, WebM — 300 MB) or PDF (30 MB). Files stay private: only the course’s students can see them.",
+        "file": "File",
+        "alt": "Image description (for visually impaired students)",
+        "altHint": "What the image shows, in one sentence. Leave empty if it is purely decorative.",
+        "caption": "Caption or title (optional)",
+        "width": "Image width",
+        "sending": "Uploading… {pct} %",
+        "send": "Upload and insert",
+        "library": "Files already uploaded for this course (click to insert)",
+        "reuse": "Insert “{nom}”",
+        "errType": "Format not accepted. Allowed: PNG, JPEG, GIF, WebP, MP3, OGG, WAV, M4A, MP4, WebM, PDF.",
+        "errSize": "File too large (image 10 MB, audio or PDF 30 MB, video 300 MB).",
+        "errOther": "Upload failed. Check the connection and try again."
+      }
+    },
+    "newAi": "✨ Create a course with AI"
   },
   "superAdmin": {
     "title": "Platform console",
@@ -738,7 +820,10 @@
     "myHomework": "My assignments",
     "admin": "Administration",
     "stats": "Statistics",
-    "reports": "Reports"
+    "reports": "Reports",
+    "aiLab": "AI workshop",
+    "myPath": "My path",
+    "speak": "Talk with the AI"
   },
   "jeux": {
     "title": "Let's play",
@@ -796,7 +881,9 @@
       "ok": "Correct",
       "ko": "Wrong",
       "notGraded": "To review"
-    }
+    },
+    "aiReview": "AI review of my answers",
+    "aiReviewTitle": "AI review — {title}"
   },
   "enfant": {
     "hello": "Hello",
@@ -841,7 +928,8 @@
     "exCORRECT": "Great work, keep it up!",
     "exPARTIEL": "Almost there! Look at what is missing.",
     "exEN_ATTENTE": "Well done! Your teacher will read your answer.",
-    "exINCORRECT": "Never mind: we learn from mistakes. Try again!"
+    "exINCORRECT": "Never mind: we learn from mistakes. Try again!",
+    "hwNoMoreTries": "Already answered: you had only one try."
   },
   "video": {
     "player": "Video player: {title}",
@@ -1193,7 +1281,10 @@
       "courses": "Courses and lessons",
       "videos": "Videos",
       "homework": "Homework",
-      "exercises": "Exercises"
+      "exercises": "Exercises",
+      "skills": "Skills",
+      "regularity": "Regularity",
+      "activities": "Activities and books"
     },
     "col": {
       "student": "Pupil",
@@ -1266,7 +1357,7 @@
       "m": "{m} min",
       "h": "{h} h {m}"
     },
-    "report": "PDF report",
+    "report": "Report (PDF / HTML)",
     "engagement": {
       "classTitle": "Class engagement",
       "classHint": "Score out of 100 for each student: attendance, time spent, lessons, videos, exercises and activities, homework handed in and logins. Success is not part of it.",
@@ -1305,11 +1396,168 @@
         "devoirs": "{n} handed in of {objectif}",
         "connexions": "{n} login(s) of {objectif} expected"
       }
+    },
+    "compareClasses": "Compare classes",
+    "adv": {
+      "trend": {
+        "HAUSSE": "Improving",
+        "BAISSE": "Declining",
+        "STABLE": "Stable",
+        "none": "Trend: not enough weeks"
+      },
+      "evolution": {
+        "titleClass": "Success over time, week by week",
+        "titleStudent": "Is the student progressing? Weekly success",
+        "hint": "Exercise success over the last 12 weeks; the trend compares the start and the end.",
+        "student": "Student",
+        "class": "Class",
+        "week": "Week of {date}",
+        "weekCol": "Week",
+        "answers": "{n, plural, one {# answer} other {# answers}}",
+        "grade": "Homework",
+        "empty": "No answers yet in these 12 weeks."
+      },
+      "position": {
+        "student": "Student",
+        "class": "Class",
+        "AU_DESSUS": "Above the class",
+        "DANS": "Around average",
+        "EN_DESSOUS": "Below the class"
+      },
+      "skills": {
+        "classTitle": "Mastery by skill",
+        "classHint": "Computed from the exercises linked to each skill of the framework (recent answers count more).",
+        "classCaption": "Mastery level (%) of each student for each skill",
+        "studentTitle": "Skills",
+        "studentHint": "What the student masters, based on exercises linked to the skills framework.",
+        "student": "Student",
+        "acquiredShare": "Share of students who acquired it",
+        "empty": "No exercise of this class is linked to a skill yet. Link exercises to the framework in the exercise bank.",
+        "emptyStudent": "No answers yet to exercises linked to a skill.",
+        "answers": "{n, plural, one {# answer} other {# answers}}",
+        "level": {
+          "ACQUIS": "Acquired",
+          "EN_COURS": "In progress",
+          "NON_ACQUIS": "Not acquired"
+        },
+        "range": {
+          "ACQUIS": "(≥ 80 %)",
+          "EN_COURS": "(50 à 79 %)",
+          "NON_ACQUIS": "(< 50 %)"
+        }
+      },
+      "grades": {
+        "col": "Grade distribution",
+        "none": "No grades",
+        "above": "{p} ≥ 10/20",
+        "aria": "Grades: {a} from 0 to 5, {b} from 5 to 10, {c} from 10 to 15, {d} from 15 to 20"
+      },
+      "regularity": {
+        "titleClass": "Class regularity (12 weeks)",
+        "titleStudent": "Work regularity (12 weeks)",
+        "hint": "Each square is a day: the darker, the more work.",
+        "activeAvg": "Active days per student (average)",
+        "streakMedian": "Longest streak (median)",
+        "activeDays": "Active days",
+        "bestHour": "Busiest hour",
+        "longest": "Longest streak",
+        "current": "Current streak",
+        "vsClass": "Compared with the class",
+        "daysN": "{n, plural, one {# day} other {# days}}",
+        "tipStudent": "{date}: {m} min, {r} answer(s)",
+        "tipClass": "{date}: {n} active student(s) out of {total}",
+        "aria": "{actifs} active days out of {total}",
+        "less": "Less",
+        "more": "More",
+        "hours": "Working hours (answers to exercises and activities)",
+        "hoursAria": "Most frequent hour: {h}",
+        "hourTip": "{h}:00: {n} answer(s)",
+        "days": "Days of the week",
+        "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        "note": "Reading time is recorded per day; hours come from timestamped answers."
+      },
+      "activities": {
+        "title": "Success in activities, games and books",
+        "hint": "Corrected book areas and graded game answers.",
+        "empty": "No answers to activities in these courses.",
+        "students": "{n, plural, one {# student} other {# students}}",
+        "answers": "{n, plural, one {# answer} other {# answers}}",
+        "classAvg": "Class average: {p}"
+      },
+      "retention": {
+        "col": "Retention (students at 25 / 50 / 75 / 100 %)",
+        "aria": "Out of {n} viewers: {a} at 25 %, {b} at 50 %, {c} at 75 %, {d} to the end",
+        "tip": "{n} student(s) reached {s} %"
+      },
+      "risk": {
+        "listTitle": "Students to contact first",
+        "listHint": "Dropout risk score: inactivity, low or falling success, missing homework.",
+        "counts": "{e} high risk · {m} medium",
+        "none": "No student at risk of dropping out. 👍",
+        "studentTitle": "Dropout risk",
+        "studentHint": "A single indicator combining inactivity, success, trend and homework.",
+        "noReason": "No warning sign: the student works regularly.",
+        "level": {
+          "ELEVE": "High",
+          "MOYEN": "Medium",
+          "FAIBLE": "Low"
+        },
+        "reason": {
+          "INACTIVITE": "Inactive",
+          "REUSSITE": "Low success",
+          "BAISSE": "Declining",
+          "DEVOIRS": "Missing homework"
+        },
+        "reasonLong": {
+          "INACTIVITE": "Has not worked for several days.",
+          "REUSSITE": "Low success in exercises.",
+          "BAISSE": "Success falling in recent weeks.",
+          "DEVOIRS": "Some homework was not handed in."
+        }
+      },
+      "subjects": {
+        "title": "Time per subject",
+        "hint": "Reading and video over the period, split by the course subject.",
+        "empty": "No time recorded per subject over the period yet (recent tracking)."
+      }
+    },
+    "school": {
+      "back": "Back to statistics",
+      "title": "Class comparison",
+      "subtitle": "Time, success and homework submission, class by class.",
+      "period": "Period",
+      "report": {
+        "pdf": "PDF report",
+        "html": "HTML report"
+      },
+      "loadError": "Could not load the comparison.",
+      "loading": "Loading…",
+      "empty": "No class with students.",
+      "time": "Average time per student",
+      "success": "Exercise success",
+      "submitted": "Homework handed in",
+      "caption": "Indicators per class over {n} days",
+      "riskHigh": "{n} high",
+      "riskMedium": "{n} medium",
+      "riskNone": "None",
+      "col": {
+        "class": "Class",
+        "students": "Active students",
+        "time": "Average time",
+        "success": "Success",
+        "trend": "Trend",
+        "submitted": "Handed in",
+        "grade": "Homework average",
+        "engagement": "Engagement",
+        "risk": "Dropout risk"
+      },
+      "downloading": "Preparing…",
+      "reportError": "The report could not be prepared. Try again."
     }
   },
   "rapports": {
     "title": "Reports",
-    "subtitle": "Generate a clear PDF report (charts, indicators, details) for a class or a student, then send it to parents or to the school.",
+    "subtitle": "Generate a clear report (charts, indicators, details) for a class or a student, as a PDF or an HTML page, then send it to parents or to the school.",
     "noClass": "No class is assigned to you yet.",
     "step1": "Which report?",
     "kind": "Report type",
@@ -1324,7 +1572,7 @@
     "noStudent": "No student",
     "nbStudents": "{n} students",
     "period": "Period",
-    "step2": "Download the PDF",
+    "step2": "Download the report",
     "step2Hint": "The report carries the Education Time logo and the school watermark.",
     "contentClasse": [
       "Key indicators and trends",
@@ -1342,12 +1590,11 @@
       "Recent exercises and watched videos",
       "Strengths and areas to work on"
     ],
-    "download": "Download PDF",
+    "download": "Download ({format})",
     "preview": "Preview",
     "generating": "Generating…",
-    "pdfError": "The report could not be generated. Please try again.",
     "step3": "Send by email",
-    "step3Hint": "The PDF is attached to the email. Choose one or more recipients.",
+    "step3Hint": "The report is attached to the email. Choose one or more recipients.",
     "recipients": "Recipients",
     "dest": {
       "PARENTS": "Parents",
@@ -1370,7 +1617,18 @@
     "failures": "{n} failed.",
     "noParent": "No linked parent (report not sent): {liste}.",
     "sendError": "Sending failed. Please try again.",
-    "notFound": "Class or student not found."
+    "notFound": "Class or student not found.",
+    "fileError": "The report could not be generated. Please try again.",
+    "format": "Format",
+    "formats": {
+      "PDF": "PDF",
+      "PDFHint": "A4 document ready to print or archive.",
+      "HTML": "HTML page",
+      "HTMLHint": "Opens in any browser, adapts to phones, chart data can be viewed."
+    },
+    "attachments": "Attachments",
+    "pickFormat": "Choose at least one format.",
+    "confirmFormats": "Attached format: {liste}."
   },
   "ia": {
     "usage": {
@@ -1413,7 +1671,10 @@
       "fn": {
         "CORRECTION": "Answer grading",
         "GENERATION": "Exercise generation",
-        "DIAGNOSTIC": "Configuration test"
+        "DIAGNOSTIC": "Configuration test",
+        "REMEDIATION": "Remediation (student practice)",
+        "EXPLICATION": "Explanations and reviews (student)",
+        "ORAL": "Speaking practice (student)"
       },
       "titleMe": "My AI usage",
       "introMe": "Your AI calls this month: cost and tokens, day by day. Only your own calls are shown."
@@ -1436,5 +1697,316 @@
       "sub": "Monthly cost and tokens",
       "used": "{p} of monthly budget"
     }
+  },
+  "atelier": {
+    "title": "AI workshop",
+    "subtitle": "See the AI at work: it grades a student answer with a mark and advice, or creates a multiple-choice quiz on any topic.",
+    "on": "AI active",
+    "off": "AI is not enabled on the platform: ask the administrator to configure it.",
+    "model": "Model: {m}",
+    "seeUsage": "See my usage",
+    "tools": "Workshop tools",
+    "tab": {
+      "corriger": "Grade an answer",
+      "generer": "Create a quiz"
+    },
+    "correctTitle": "Answer to grade",
+    "otherExample": "Another example ({n}/{total})",
+    "level": "Level",
+    "scale": "Scale",
+    "outOf": "out of {n}",
+    "question": "Question asked",
+    "expected": "Expected answer elements (optional)",
+    "expectedHint": "Helps the AI grade like you.",
+    "answer": "Student answer",
+    "answerHint": "Do not write the student’s name: only the text is sent.",
+    "correctBtn": "Grade with AI",
+    "working": "The AI is working…",
+    "correctEmpty": "The result will appear here: suggested mark, feedback for the student, strengths, areas to improve and one tip.",
+    "resultTitle": "Suggested grading",
+    "proposedGrade": "Suggested mark: {note} / {bareme}",
+    "levelGood": "Well done",
+    "levelMid": "Partly done",
+    "levelLow": "Needs work",
+    "strengths": "Strengths",
+    "improve": "To improve",
+    "nothingToImprove": "Nothing in particular.",
+    "advice": "Tip:",
+    "disclaimer": "AI suggestion: review it and adjust the mark before sharing it with the student.",
+    "genTitle": "Create a quiz",
+    "topic": "Topic",
+    "topicHint": "A precise topic gives better questions.",
+    "genExample": "Les fractions simples : moitié, tiers, quart",
+    "count": "Number of questions",
+    "genBtn": "Create the questions",
+    "genDone": "{n} questions created: click an answer to test yourself.",
+    "score": "Score: {ok} / {n}",
+    "right": "Correct",
+    "wrong": "Wrong",
+    "why": "Why?",
+    "genDisclaimer": "Questions created by AI: check them before giving them to students.",
+    "thinking": "The AI is thinking…",
+    "thinkingHint": "Usually a few seconds.",
+    "usage": "Done by {modele} in {duree} s · cost {cout}",
+    "errors": {
+      "IA_INACTIVE": "AI is disabled on the platform.",
+      "IA_BUDGET": "The school’s monthly AI budget has been reached.",
+      "LIMITE": "Too many requests right now: try again in a minute.",
+      "INDISPONIBLE": "The model is overloaded or unavailable (provider side). Try again shortly.",
+      "IA_INJOIGNABLE": "The AI service is not responding. Is it running?",
+      "REFUS": "The model refused to process this content.",
+      "OTHER": "The AI could not answer. Please try again."
+    },
+    "examples": [
+      {
+        "niveau": "6e",
+        "bareme": "10",
+        "consigne": "Pourquoi l’invention de l’imprimerie par Gutenberg a-t-elle changé la vie des gens ? Donne deux raisons.",
+        "attendu": "Les livres coûtent moins cher et se diffusent plus vite ; plus de personnes apprennent à lire ; les idées et les savoirs circulent.",
+        "reponse": "Avant les livres etaient ecrit a la main donc c’etait tres long. Avec l’imprimerie on fait beaucoup de livres vite alors plus de gens peuvent lire."
+      },
+      {
+        "niveau": "CM2",
+        "bareme": "10",
+        "consigne": "Explique avec tes mots ce qu’est le cycle de l’eau. Cite au moins trois étapes.",
+        "attendu": "Évaporation, condensation (nuages), précipitations (pluie, neige), ruissellement ou infiltration vers les rivières et la mer.",
+        "reponse": "L’eau tombe du ciel quand il pleut et après elle va dans la mer."
+      },
+      {
+        "niveau": "CE2",
+        "bareme": "5",
+        "consigne": "Léa a 24 bonbons. Elle les partage également entre ses 4 amis. Combien chaque ami reçoit-il ? Explique ton calcul.",
+        "attendu": "24 ÷ 4 = 6 ; chaque ami reçoit 6 bonbons.",
+        "reponse": "Chaque ami a 8 bonbons parce que 24 - 4 = 20 et je partage."
+      }
+    ],
+    "hwTitle": "Give this quiz as homework",
+    "hwHint": "The questions become published exercises (one attempt) and homework open right away for the chosen class.",
+    "hwDefaultTitle": "Quiz — {sujet}",
+    "hwInstruction": "Read each question carefully and choose the right answer. You only have one try!",
+    "hwName": "Homework title",
+    "hwClass": "Class",
+    "hwSubject": "Subject",
+    "hwDue": "Due by",
+    "hwCreate": "Create the homework ({n} questions)",
+    "hwDone": "Homework created: students in the class see it in “My homework”.",
+    "hwOpen": "See the homework and results",
+    "hwForbidden": "This class or subject is not assigned to you.",
+    "hwError": "The homework could not be created. Please try again."
+  },
+  "maitrise": {
+    "level": {
+      "A_REVOIR": "To review",
+      "EN_COURS": "In progress",
+      "MAITRISE": "Mastered"
+    },
+    "answers": "{n, plural, =1 {1 answer} other {# answers}}",
+    "staffTitle": "Mastery by topic",
+    "staffHint": "Computed from all of the student’s answers (homework, practice), recent ones weighing more. Your subjects only.",
+    "staffEmpty": "Not enough answers yet to measure mastery.",
+    "loadError": "Mastery could not be loaded.",
+    "recoTitle": "Recommendation:",
+    "reco": "work on these first: {liste}. The student can practise them with the AI from “My path”.",
+    "sugTitle": "To practise this topic again",
+    "sugTitleStaff": "Platform content the student can open",
+    "sugLesson": "Review the lesson",
+    "sugExercise": "Do the exercise",
+    "sugRedo": "Redo the exercise",
+    "sugActivity": "Play again",
+    "sugRead": "already read",
+    "sugDone": "already passed",
+    "sugNone": "No published lesson or exercise matches this topic yet."
+  },
+  "parcours": {
+    "title": "My path",
+    "subtitle": "What you already master, and what you can still work on with the AI’s help.",
+    "empty": "Do exercises and homework: your path will appear here, topic by topic.",
+    "left": "{n, plural, =0 {No more AI practice today: come back tomorrow!} =1 {You have 1 AI practice left today.} other {You have # AI practices left today.}}",
+    "group": {
+      "A_REVOIR": "To review",
+      "EN_COURS": "In progress",
+      "MAITRISE": "I master"
+    },
+    "groupHint": {
+      "A_REVOIR": "These topics are still hard for you: practise, you can do it!",
+      "EN_COURS": "You are on the right track, one more effort.",
+      "MAITRISE": "Well done, you master these topics!"
+    },
+    "train": "Practise",
+    "trainAgain": "Again",
+    "trainFor": "Practise “{notion}” with the AI",
+    "preparing": "The AI is preparing your practice on “{notion}”…",
+    "trainTitle": "Practice: {notion}",
+    "tip": "Tip:",
+    "right": "Well done!",
+    "wrong": "Not quite",
+    "why": "Why?",
+    "allRight": "Perfect, {n} out of {n}! You got it.",
+    "someRight": "{ok} out of {n}. Read the explanation again and retry: you are improving!",
+    "back": "Back to my path",
+    "aiNote": "Practice prepared by the AI from your mistakes. It does not count in your marks.",
+    "errQuota": "You have done all your AI practices for today. Come back tomorrow!",
+    "errOff": "AI practice is not available right now.",
+    "errOther": "The AI could not prepare your practice. Try again in a moment."
+  },
+  "coursIa": {
+    "back": "Back to courses",
+    "title": "Create a course with AI",
+    "subtitle": "Fill in the form: the AI suggests an outline, then writes the lessons, creates the exercises and a game. The course stays a draft until you review it.",
+    "stepsLabel": "Steps",
+    "steps": {
+      "form": "Form",
+      "plan": "Outline to review",
+      "creation": "Creation"
+    },
+    "subject": "Course topic",
+    "subjectHint": "For example: “Fractions: understand, compare and add”.",
+    "matiere": "Subject",
+    "niveau": "Level",
+    "sections": "Number of sections",
+    "notions": "Topics per section",
+    "duree": "Lesson length",
+    "durees": {
+      "courte": "Short (≈ 250 words)",
+      "moyenne": "Medium (≈ 500 words)",
+      "longue": "Long (≈ 900 words)"
+    },
+    "exercices": "Exercises per topic",
+    "jeu": "Course game",
+    "jeux": {
+      "auto": "✨ Automatic choice",
+      "autoHint": "The AI reads the course content and picks the best-suited game (quiz, pairs or order).",
+      "fusee": "The Question Rocket",
+      "fuseeHint": "Quiz: the rocket flies to the planet with the right answer.",
+      "peche": "Answer Fishing",
+      "pecheHint": "Quiz: catch the fish carrying the right answer.",
+      "marmottes": "Tap the Right Answer",
+      "marmottesHint": "Speed quiz: tap the marmot showing the right answer.",
+      "cartes": "The Magic Cards",
+      "cartesHint": "Memory: find the cards that go together.",
+      "mare": "The Sequence Pond",
+      "mareHint": "Order: jump on the lily pads in the right order.",
+      "chenille": "The Hungry Sequence Caterpillar",
+      "chenilleHint": "Order: steer the caterpillar to eat the items in order.",
+      "aucun": "No game",
+      "aucunHint": "Only lessons and exercises."
+    },
+    "consignes": "Instructions for the AI (optional)",
+    "consignesHint": "For example: “examples from everyday life in Morocco”, “stress the exceptions”.",
+    "proposePlan": "Suggest an outline",
+    "working": "The AI is working…",
+    "planHint": "Review and edit the outline if needed: each topic becomes a subsection with a “Course” lesson and an “Exercises” lesson.",
+    "courseTitle": "Course title",
+    "description": "Description",
+    "sectionN": "Section {n}",
+    "notionN": "Topic {n}",
+    "objectif": "Objective",
+    "willCreate": "{lecons} units will be created.",
+    "create": "Create the course",
+    "backToForm": "Edit the form",
+    "progress": "Creating: step {n} of {total}…",
+    "done": "The course is ready! Review it before publishing it to your classes.",
+    "doneWithErrors": "Course created, but {n} step(s) failed: retry them.",
+    "kind": {
+      "lecon": "Lesson",
+      "exercices": "Exercises",
+      "jeu": "Game"
+    },
+    "statut": {
+      "attente": "waiting",
+      "encours": "working…",
+      "ok": "done",
+      "erreur": "failed"
+    },
+    "open": "Open the course",
+    "retry": "Retry the failed steps",
+    "draftNote": "The course is a draft: students only see it once published. Exercises are published for practice and the game appears in the course’s “Let’s play”.",
+    "errForbidden": "This subject is not assigned to you.",
+    "err": {
+      "INDISPONIBLE": "The model is overloaded. Try again shortly.",
+      "IA_INACTIVE": "AI is disabled on the platform.",
+      "IA_BUDGET": "The monthly AI budget has been reached.",
+      "OTHER": "The AI could not answer. Please try again."
+    },
+    "willCreateGame": "{lecons} units will be created, plus the game “{jeu}”.",
+    "preview": "View larger",
+    "previewFor": "View a larger preview of the game “{jeu}”",
+    "previewAlt": "Screenshot of the game “{jeu}” during play",
+    "previewNote": "Preview with sample questions: your game will have the same look, with questions written by the AI on your topic.",
+    "chooseGame": "Choose this game",
+    "gameChosen": "Game created: “{modele}”"
+  },
+  "oral": {
+    "title": "Talk with the AI",
+    "subtitle": "I speak into the microphone, the AI listens and answers out loud.",
+    "setup": "Before you start",
+    "modeLabel": "What I want to do",
+    "mode": {
+      "CONVERSATION": "💬 Chat with the AI",
+      "LECTURE": "📖 Read aloud"
+    },
+    "modeHint": {
+      "CONVERSATION": "The AI asks you questions and you answer out loud.",
+      "LECTURE": "You read a text, the AI tells you what went well and which words to practise."
+    },
+    "language": "Language",
+    "lang": {
+      "fr": "French",
+      "en": "English",
+      "ar": "Arabic"
+    },
+    "topic": "Topic (optional)",
+    "topicHint": "For example: my holidays, animals, my favourite sport.",
+    "textToRead": "Text to read",
+    "textHint": "Keep this text, pick another one or paste the one from your book.",
+    "otherText": "Another text",
+    "readAloud": "Read the AI’s answers out loud",
+    "chatTitle": "Our conversation",
+    "readingTitle": "My reading",
+    "restart": "Start again",
+    "introChat": "Press the microphone, say hello and introduce yourself. Press again to send. The AI will answer!",
+    "introReading": "Press the microphone, read the text out loud, then press again to send your reading.",
+    "you": "You",
+    "tutor": "The AI",
+    "notHeard": "(I didn’t hear you well)",
+    "replay": "Play the answer again",
+    "langTip": "Little tip:",
+    "score": "Your reading: {n} / 100",
+    "words": "Words to practise:",
+    "advice": "Advice:",
+    "listening": "The AI is listening to what you said…",
+    "start": "Press to speak",
+    "startReading": "Press to read",
+    "stop": "Finish and send",
+    "recording": "I’m listening… {s} s (at most {max} s). Press to send.",
+    "left": "{n, plural, =0 {No more turns today} one {# turn left today} other {# turns left today}}",
+    "privacy": "Your voice is sent to the AI only to be understood, then deleted: nothing is stored on the platform. Answers are read by your browser’s voice.",
+    "errDenied": "The microphone is blocked. Allow the microphone for this site (icon left of the address), then try again.",
+    "errNoMic": "No microphone found. Plug in a microphone or headset, then try again.",
+    "errBrowser": "This browser cannot record your voice. Use a recent Chrome, Edge, Firefox or Safari.",
+    "errQuota": "You talked a lot today! Come back tomorrow to continue.",
+    "errOff": "The AI is not enabled right now.",
+    "errProvider": "The configured AI does not understand voice (the Gemini provider is required).",
+    "errLong": "That was too long: speak for one minute at most.",
+    "errEmpty": "I heard nothing. Speak closer to the microphone.",
+    "errOther": "The AI could not answer. Try again in a moment.",
+    "samples": {
+      "fr": [
+        "Le matin, Léa se lève tôt. Elle prend son petit-déjeuner, prépare son cartable et part à l’école avec son frère. Sur le chemin, ils regardent les oiseaux dans les arbres.",
+        "Le soleil est une étoile. Il nous donne la lumière et la chaleur. Sans lui, les plantes ne pourraient pas pousser et la vie sur la Terre serait impossible.",
+        "Dans la forêt, un petit renard cherche sa maman. Il appelle, il écoute, puis il entend un bruit derrière un grand chêne. Quelle joie : c’est elle !"
+      ],
+      "en": [
+        "My name is Sam. I am ten years old. I live in a small house with my family and my cat. Every morning, I walk to school with my best friend.",
+        "The sun is a star. It gives us light and heat. Plants need the sun to grow, and we need plants to live.",
+        "On Saturday, we went to the park. We played football, ate sandwiches and watched the ducks on the lake. It was a wonderful day."
+      ],
+      "ar": [
+        "ذهب سامي إلى المدرسة في الصباح الباكر. حيّا معلمه وجلس في مكانه، ثم فتح كتابه وبدأ يقرأ الدرس بانتباه.",
+        "الشمس نجم كبير. تعطينا الضوء والحرارة. بدون الشمس لا تنمو النباتات ولا تستطيع الحياة أن تستمر على الأرض.",
+        "في الحديقة أشجار كثيرة وأزهار جميلة. يلعب الأطفال فرحين، وتغني العصافير فوق الأغصان."
+      ]
+    },
+    "skipped": "Skipped parts:"
   }
 }

@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "pnpm --filter @lms/shared build && pnpm -r --parallel --filter @lms/shared --filter @lms/api --filter @lms/web --filter @lms/ai dev",
+    "dev": "pnpm --filter @lms/shared build && pnpm -r --parallel --no-bail --filter @lms/shared --filter @lms/api --filter @lms/web --filter @lms/ai dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "lint": "pnpm -r lint",

@@ -6,6 +6,7 @@ import { Button, Icon, ICON_PATHS } from './ui';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { ModaleRemarquesIa } from './remarques-ia';
 import { injecterPont, lireMessage, MessageTentative } from '@/lib/pont-activite';
 import { useLoad } from '@/lib/use-load';
 
@@ -26,6 +27,9 @@ const PLEIN_ECRAN = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
  * Pour un élève, un pont injecté (voir `lib/pont-activite.ts`) restaure ses réponses et transmet
  * chaque réponse par `postMessage` ; ce composant les valide puis les enregistre.
  */
+const ETINCELLE =
+  'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z';
+
 export function ActiviteIntegree({
   jeuId,
   titre,
@@ -45,6 +49,7 @@ export function ActiviteIntegree({
   );
   const cadre = useRef<HTMLIFrameElement>(null);
   const [statut, setStatut] = useState<Statut>('idle');
+  const [bilan, setBilan] = useState(false);
   // N'enregistre que si l'état initial a pu être relu (sinon on écraserait les réponses).
   const enregistre = eleve && mienne.data !== null;
   const pret = jeu.data !== null && (!eleve || mienne.data !== null || mienne.error);
@@ -127,6 +132,14 @@ export function ActiviteIntegree({
         referrerPolicy="no-referrer"
         className="block h-[calc(100dvh-2rem)] min-h-[36rem] w-full rounded-2xl border border-border bg-black shadow-lg"
       />
+      {bilan && (
+        <ModaleRemarquesIa
+          url={`/adaptation/moi/jeux/${jeuId}/bilan`}
+          titre={t('aiReviewTitle', { title: jeu.data.titre || titre || '' })}
+          pourEleve
+          onClose={() => setBilan(false)}
+        />
+      )}
       <figcaption className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
         <span className="inline-flex items-center gap-2">
           <Icon d={ICON_PATHS.shield} size={16} />
@@ -141,7 +154,21 @@ export function ActiviteIntegree({
             {statut !== 'idle' && t(`status.${statut}`)}
           </span>
         )}
-        <span className="ms-auto flex gap-2">
+        <span className="ms-auto flex flex-wrap gap-2">
+          {eleve && (
+            <Button size="sm" onClick={() => setBilan(true)}>
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d={ETINCELLE} />
+              </svg>
+              {t('aiReview')}
+            </Button>
+          )}
           <Button
             variant="secondary"
             size="sm"

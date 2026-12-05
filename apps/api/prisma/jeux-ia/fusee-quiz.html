@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Fusée des Questions</title>
+<style>
+/* =====================================================================
+   Zap et la Fusée des Calculs
+   Jeu vidéo éducatif de calcul mental : additions, soustractions,
+   compléments à 10 et doubles.
+   Un seul fichier (HTML + CSS + JavaScript), tout est dessiné par le code.
+   ===================================================================== */
+:root {
+  --encre: #1b1f4b;
+  --orange: #f47b20; --orange-fonce: #c25a0c;
+  --jaune: #ffd54a;
+  --vert: #1fa35c;
+  --police: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--police);
+  color: var(--encre);
+  background: #05061a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+button { font-family: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--jaune); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Le jeu garde un format 16/9 et remplit l'écran au maximum. */
+#jeu {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  background: #0b0d33;
+}
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+
+/* ---------- Bandeau du haut ---------- */
+#bandeau {
+  position: absolute; left: 0; right: 0; top: 0;
+  display: flex; align-items: flex-start; gap: 1cqw;
+  padding: 1cqw 1.2cqw;
+  font-size: 2cqw;
+  font-weight: bold;
+  pointer-events: none;
+}
+#bandeau > * { pointer-events: auto; }
+.pastille {
+  background: rgba(255, 255, 255, .93);
+  border-radius: 99px;
+  padding: .5cqw 1.2cqw;
+  white-space: nowrap;
+  box-shadow: 0 .4cqw 0 rgba(0, 0, 0, .35);
+}
+.pastille.niveau { background: #7b4fd6; color: #fff; }
+.vide { filter: grayscale(1); opacity: .3; }
+.espace { flex: 1; }
+.rond {
+  width: 5cqw; height: 5cqw; min-width: 34px; min-height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .93);
+  font-size: 2.3cqw;
+  box-shadow: 0 .4cqw 0 rgba(0, 0, 0, .35);
+}
+.rond:active { transform: translateY(2px); }
+
+/* ---------- Le calcul ---------- */
+#calcul {
+  display: flex; align-items: center; gap: .6cqw;
+  background: rgba(255, 255, 255, .96);
+  border-radius: 2cqw;
+  padding: .6cqw 1.6cqw;
+  box-shadow: 0 .5cqw 0 rgba(0, 0, 0, .35);
+}
+#calcul.nouveau { animation: pop .45s ease; }
+@keyframes pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.12); } }
+.tuile {
+  min-width: 3.4cqw;
+  padding: 0 .5cqw;
+  border-radius: 1cqw;
+  font-size: 4.4cqw;
+  line-height: 1.25;
+  text-align: center;
+}
+.tuile.trou { background: var(--orange); color: #fff; animation: battre 1.2s ease-in-out infinite; }
+.tuile.trouve { background: var(--vert); color: #fff; animation: pop .5s ease; }
+.tuile.solution { background: #7b4fd6; color: #fff; animation: pop .5s ease; }
+.tuile.enonce { font-size: 2.3cqw; max-width: 58cqw; white-space: normal; text-align: left; line-height: 1.25; }
+@keyframes battre { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+/* ---------- Panneaux ---------- */
+.voile {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(5, 6, 26, .5);
+}
+.panneau {
+  background: rgba(255, 255, 255, .96);
+  border-radius: 3cqw;
+  padding: 2.2cqw 3.4cqw;
+  text-align: center;
+  max-width: 86%;
+  box-shadow: 0 1cqw 0 rgba(0, 0, 0, .4);
+  animation: arrive .45s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+@keyframes arrive { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.panneau h1 { margin: 0; font-size: 4.8cqw; line-height: 1.1; }
+.panneau h1 span { color: #7b4fd6; }
+.panneau p { margin: 1cqw 0; font-size: 2.2cqw; }
+.panneau .aide { font-size: 1.9cqw; color: #4a4f85; }
+.bouton {
+  margin-top: 1cqw;
+  padding: 1.1cqw 4cqw;
+  min-height: 48px;
+  border-radius: 99px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 3cqw;
+  font-weight: bold;
+  box-shadow: 0 .8cqw 0 var(--orange-fonce);
+}
+.bouton:active { transform: translateY(.5cqw); box-shadow: 0 .3cqw 0 var(--orange-fonce); }
+.niveaux { display: flex; gap: 1cqw; justify-content: center; margin: 1cqw 0; }
+.niveaux button {
+  padding: .7cqw 1.1cqw;
+  min-height: 44px;
+  border-radius: 1.6cqw;
+  background: #e4dcff;
+  font-size: 1.6cqw;
+  font-weight: bold;
+  border: .4cqw solid transparent;
+}
+.niveaux button b { display: block; font-size: 2.6cqw; }
+.niveaux button[aria-pressed="true"] { background: var(--jaune); border-color: var(--encre); }
+.grand { font-size: 6cqw; line-height: 1; margin: .6cqw 0; }
+
+#tourne {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: var(--jaune);
+  padding: 10px;
+  text-align: center;
+  font-weight: bold;
+}
+@media (orientation: portrait) and (max-width: 700px) { #tourne { display: block; } }
+</style>
+</head>
+<body>
+
+<div id="jeu">
+  <canvas id="toile" aria-label="Zone de jeu : une fusée dans l'espace et des planètes qui portent des réponses"></canvas>
+
+  <div id="bandeau" hidden>
+    <span class="pastille niveau">Niveau <span id="aff-niveau">1</span></span>
+    <span class="pastille" id="aff-coeurs" aria-label="Énergie restante"></span>
+    <span class="pastille" id="aff-etoiles" aria-label="Étoiles du niveau"></span>
+    <span class="espace"></span>
+    <button id="calcul" type="button" aria-live="polite" title="Clique pour écouter le calcul"></button>
+    <span class="espace"></span>
+    <span class="pastille" aria-label="Cristaux ramassés">💎 <span id="aff-cristaux">0</span></span>
+    <button class="rond" id="btn-son" type="button" aria-label="Couper le son">🔊</button>
+    <button class="rond" id="btn-plein" type="button" aria-label="Plein écran">⛶</button>
+    <button class="rond" id="btn-accueil" type="button" aria-label="Retour à l'accueil">🏠</button>
+  </div>
+
+  <!-- Accueil -->
+  <div id="ecran-accueil" class="voile">
+    <div class="panneau">
+      <h1 id="titre-jeu">La Fusée <span>des Questions</span></h1>
+      <p id="consigne-jeu">Fonce vers la planète qui porte <b>la bonne réponse</b> !</p>
+      <div class="niveaux" id="choix-niveau" role="group" aria-label="Niveau de départ"></div>
+      <button class="bouton" id="btn-jouer" type="button">▶ Jouer</button>
+      <p class="aide">🖱️ Touche une planète : la fusée change de couloir et fonce dessus.<br>⌨️ Clavier : ↑ ↓ pour changer de couloir, Espace pour foncer. Ramasse les 💎 !</p>
+    </div>
+  </div>
+
+  <!-- Plus d'énergie -->
+  <div id="ecran-perdu" class="voile" hidden>
+    <div class="panneau">
+      <div class="grand">🔋</div>
+      <h1>Plus d'énergie…</h1>
+      <p>Zap recharge sa fusée : on repart ensemble !</p>
+      <button class="bouton" id="btn-reessayer" type="button">🔁 Réessayer le niveau</button>
+    </div>
+  </div>
+
+  <!-- Victoire -->
+  <div id="ecran-gagne" class="voile" hidden>
+    <div class="panneau">
+      <div class="grand">🚀🏆</div>
+      <h1>Bravo, <span>champion !</span></h1>
+      <p>⭐ <b id="fin-etoiles">0</b> étoiles · 💎 <b id="fin-cristaux">0</b> cristaux · <b id="fin-erreurs">0</b> <span id="fin-erreurs-nom">erreurs</span></p>
+      <p id="fin-message"></p>
+      <button class="bouton" id="btn-rejouer" type="button">🔁 Rejouer</button>
+    </div>
+  </div>
+</div>
+
+<div id="tourne">📱 Tourne ton téléphone pour mieux jouer !</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   GABARIT IA (dérivé de « Zap et la Fusée des Calculs ») : les questions
+   viennent de DONNEES, écrites par l'IA et injectées par la plateforme
+   (JSON, jamais de code). Sans données, un petit quiz d'exemple.
+   DONNEES = { titre, consigne, niveaux: [{ titre, court, questions:
+               [{ q, bonne, leurres: [2 textes courts] }] }] }
+   ===================================================================== */
+const DONNEES = /*__DONNEES_IA__*/null;
+const EXEMPLE = {
+  titre: 'La Fusée des Questions',
+  consigne: 'Fonce vers la planète qui porte la bonne réponse !',
+  niveaux: [{ titre: 'Petit échauffement', court: 'Exemple', questions: [
+    { q: 'Combien font 2 + 3 ?', bonne: '5', leurres: ['6', '4'] },
+    { q: 'Quelle est la couleur du ciel par beau temps ?', bonne: 'bleu', leurres: ['vert', 'rouge'] },
+    { q: 'Combien de pattes a une araignée ?', bonne: '8', leurres: ['6', '4'] },
+  ] }],
+};
+/* =====================================================================
+   SOMMAIRE
+     1. Réglages et niveaux
+     2. État du jeu
+     3. Création des calculs
+     4. Déroulement : vague de planètes, choix, réussite, erreur
+     5. Mise à jour du monde (à chaque image)
+     6. Dessin (espace, planètes, fusée, effets)
+     7. Sons et voix
+     8. Commandes et écrans
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. RÉGLAGES ET NIVEAUX
+   --------------------------------------------------------------------- */
+const L = 960, H = 540;              // taille « logique » de la scène
+const VOIES = [205, 325, 445];       // hauteur des trois couloirs
+const FUSEE_X = 170;                 // la fusée reste à gauche, c'est l'espace qui défile
+const DEPART_VAGUE = L + 90;         // les planètes arrivent par la droite
+const CONTACT = FUSEE_X + 96;        // position des planètes quand la fusée les atteint
+const ETOILES_PAR_NIVEAU = 6;
+const COEURS_DEPART = 3;
+const TURBO = 5;                     // multiplicateur de vitesse quand on fonce
+const POLICE = '"Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", sans-serif';
+
+/** Les niveaux : type de calcul et temps d'approche des planètes (s). */
+const NIVEAUX = [
+  null,
+  ...((DONNEES && Array.isArray(DONNEES.niveaux) && DONNEES.niveaux.length ? DONNEES : EXEMPLE).niveaux)
+    .slice(0, 5)
+    .map((n, i) => ({ court: n.court || `Manche ${i + 1}`, titre: n.titre || `Manche ${i + 1}`, duree: 13, questions: n.questions })),
+];
+const NB_NIVEAUX = NIVEAUX.length - 1;
+const COULEURS_PLANETES = ['#ff7eb6', '#5ad1ff', '#ffb347', '#7be495', '#b69cff', '#ff6b6b', '#4dd6c1'];
+
+const alea = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const hasard = (min, max) => min + Math.random() * (max - min);
+const borner = (v, min, max) => Math.max(min, Math.min(max, v));
+const choisir = (t) => t[alea(0, t.length - 1)];
+function melanger(tableau) {
+  const copie = tableau.slice();
+  for (let i = copie.length - 1; i > 0; i--) { const j = alea(0, i); [copie[i], copie[j]] = [copie[j], copie[i]]; }
+  return copie;
+}
+
+/* ---------------------------------------------------------------------
+   2. ÉTAT DU JEU
+   --------------------------------------------------------------------- */
+const jeu = {
+  etat: 'accueil',        // 'accueil' | 'niveau' (annonce) | 'jeu' | 'perdu' | 'gagne'
+  phase: 'approche',      // dans une manche : 'approche' | 'resolu'
+  niveau: 1,
+  niveauDepart: 1,
+  etoilesNiveau: 0,
+  etoilesTotal: 0,
+  coeurs: COEURS_DEPART,
+  erreurs: 0,
+  cristaux: 0,
+  question: null,         // { tuiles, indexTrou, bonne, leurres, parole, cle }
+  recents: [],            // derniers calculs posés (pour ne pas les répéter)
+  vague: null,            // { x, gel, depart, planetes: [...] }
+  objets: [],             // cristaux à ramasser
+  turbo: false,
+  defilement: 0,          // distance parcourue (fait défiler les étoiles)
+  attente: 0, apres: null,
+  temps: 0,
+};
+
+/** La fusée de Zap. */
+const fusee = { voie: 1, y: VOIES[1], humeur: 'normal', humeurT: 0, tourT: 0, secousseT: 0 };
+
+const particules = [];
+const textes = [];
+
+/* ---------------------------------------------------------------------
+   3. CRÉATION DES CALCULS
+   Chaque calcul a UNE bonne réponse et deux leurres proches et différents.
+   --------------------------------------------------------------------- */
+/** Question suivante du niveau : file mélangée, rechargée quand elle est vide. */
+function creerQuestion(niveau) {
+  const n = NIVEAUX[niveau];
+  if (!jeu.file || jeu.fileNiveau !== niveau || !jeu.file.length) {
+    jeu.file = melanger(n.questions);
+    jeu.fileNiveau = niveau;
+  }
+  const d = jeu.file.shift();
+  return {
+    tuiles: [d.q, '?'], indexTrou: 1, enonce: true,
+    bonne: d.bonne, leurres: d.leurres.slice(0, 2), parole: d.q, cle: d.q,
+  };
+}
+
+/** Envoie la réponse à la plateforme (suivi de l'enseignant, bilans de l'IA). */
+function envoyerTentative(valeur, ok) {
+  try {
+    parent.postMessage({ lms: 1, type: 'tentative', q: String(jeu.question.parole).slice(0, 500), r: String(valeur).slice(0, 300), ok }, '*');
+  } catch (e) { /* hors de la plateforme : rien à envoyer */ }
+}
+/* ---------------------------------------------------------------------
+   4. DÉROULEMENT DU JEU
+   --------------------------------------------------------------------- */
+const $ = (s) => document.querySelector(s);
+
+function demarrer(niveau) {
+  jeu.niveau = niveau;
+  jeu.etoilesNiveau = 0;
+  jeu.etoilesTotal = 0;
+  jeu.erreurs = 0;
+  jeu.cristaux = 0;
+  jeu.coeurs = COEURS_DEPART;
+  jeu.recents = [];
+  montrerEcran(null);
+  annoncerNiveau();
+}
+
+function attendre(secondes, action) { jeu.attente = secondes; jeu.apres = action; }
+
+/** Affiche « Niveau 2 ! » deux secondes, puis lance la première vague. */
+function annoncerNiveau() {
+  jeu.etat = 'niveau';
+  jeu.vague = null;
+  jeu.objets = [];
+  jeu.turbo = false;
+  $('#calcul').hidden = true;
+  majBandeau();
+  sonNiveau();
+  attendre(2, () => { jeu.etat = 'jeu'; nouvelleVague(); });
+}
+
+/** Nouvelle manche : un calcul, trois planètes (une par couloir), quelques cristaux. */
+function nouvelleVague() {
+  const q = jeu.question = creerQuestion(jeu.niveau);
+  jeu.phase = 'approche';
+  jeu.turbo = false;
+  const valeurs = melanger([q.bonne, ...q.leurres]);
+  const couleurs = melanger(COULEURS_PLANETES);
+  jeu.vague = {
+    x: DEPART_VAGUE, gel: 0, depart: false,
+    planetes: valeurs.map((valeur, voie) => ({
+      voie, valeur, bonne: valeur === q.bonne, couleur: couleurs[voie],
+      anneau: Math.random() < 0.4, phase: Math.random() * 6,
+      etat: 'entiere',            // 'entiere' | 'eclatee' | 'grise'
+      clignote: false,
+    })),
+  };
+  // cristaux bonus placés devant les planètes
+  jeu.objets = jeu.objets.filter((o) => o.x < FUSEE_X);
+  const nombre = alea(1, 3);
+  for (let i = 0; i < nombre; i++) {
+    jeu.objets.push({ x: DEPART_VAGUE - 190 - i * 150, voie: alea(0, 2), phase: Math.random() * 6 });
+  }
+  afficherCalcul();
+  majBandeau();
+}
+
+/** Vitesse de défilement de l'espace (pixels par seconde). */
+function vitesseMonde() {
+  const base = (DEPART_VAGUE - CONTACT) / NIVEAUX[jeu.niveau].duree;
+  return base * (jeu.turbo ? TURBO : 1);
+}
+
+/** Change de couloir (0 = haut, 2 = bas). */
+function choisirVoie(voie) {
+  if (jeu.etat !== 'jeu') return;
+  const nouvelle = borner(voie, 0, VOIES.length - 1);
+  if (nouvelle !== fusee.voie) sonVoie();
+  fusee.voie = nouvelle;
+}
+
+/** La fusée fonce : les planètes arrivent tout de suite. */
+function activerTurbo() {
+  if (jeu.etat !== 'jeu' || jeu.phase !== 'approche' || jeu.turbo) return;
+  jeu.turbo = true;
+  sonTurbo();
+}
+
+/** Les planètes arrivent sur la fusée : on vérifie le couloir choisi. */
+function verifierReponse() {
+  const planete = jeu.vague.planetes.find((p) => p.voie === fusee.voie);
+  jeu.phase = 'resolu';
+  jeu.turbo = false;
+  if (planete.bonne) reussite(planete);
+  else erreur(planete);
+}
+
+function reussite(planete) {
+  envoyerTentative(planete.valeur, true);
+  planete.etat = 'eclatee';
+  exploser(jeu.vague.x, VOIES[planete.voie], planete.couleur, true);
+  jeu.vague.depart = true;
+  jeu.etoilesNiveau++;
+  jeu.etoilesTotal++;
+  fusee.humeur = 'content'; fusee.humeurT = 1.2; fusee.tourT = 0.7;
+  textes.push({ x: FUSEE_X + 150, y: VOIES[planete.voie] - 50, texte: '+1 ⭐', vie: 1.2, couleur: '#ffe27a' });
+  completerCalcul('trouve');
+  sonBonne();
+  majBandeau();
+  attendre(1.3, () => {
+    if (jeu.etoilesNiveau >= etoilesDuNiveau()) {
+      if (jeu.niveau >= NB_NIVEAUX) return victoire();
+      jeu.niveau++;
+      jeu.etoilesNiveau = 0;
+      jeu.coeurs = COEURS_DEPART;              // l'énergie est rechargée à chaque niveau
+      return annoncerNiveau();
+    }
+    nouvelleVague();
+  });
+}
+
+/** Mauvaise planète : un cœur en moins, la bonne réponse clignote. */
+function erreur(planete) {
+  envoyerTentative(planete.valeur, false);
+  planete.etat = 'grise';
+  jeu.vague.planetes.find((p) => p.bonne).clignote = true;
+  jeu.vague.gel = 1.3;                         // les planètes s'arrêtent : on voit la solution
+  jeu.coeurs--;
+  jeu.erreurs++;
+  fusee.humeur = 'triste'; fusee.humeurT = 1.6; fusee.secousseT = 0.6;
+  exploser(FUSEE_X + 50, fusee.y, '#9aa3b8', false);
+  textes.push({ x: FUSEE_X + 190, y: 150, texte: `C'était ${jeu.question.bonne} !`, vie: 1.7, couleur: '#ffb3b3' });
+  completerCalcul('solution');
+  sonMauvaise();
+  majBandeau();
+  attendre(1.9, () => {
+    if (jeu.coeurs <= 0) {
+      jeu.etat = 'perdu';
+      jeu.vague = null;
+      $('#calcul').hidden = true;
+      montrerEcran('#ecran-perdu');
+    } else {
+      nouvelleVague();
+    }
+  });
+}
+
+function victoire() {
+  jeu.etat = 'gagne';
+  jeu.vague = null;
+  jeu.objets = [];
+  $('#calcul').hidden = true;
+  $('#fin-etoiles').textContent = jeu.etoilesTotal;
+  $('#fin-cristaux').textContent = jeu.cristaux;
+  $('#fin-erreurs').textContent = jeu.erreurs;
+  $('#fin-erreurs-nom').textContent = jeu.erreurs > 1 ? 'erreurs' : 'erreur';
+  $('#fin-message').textContent = jeu.erreurs === 0
+    ? 'Aucune erreur : Zap n\'a jamais vu un aussi bon pilote !'
+    : 'Mission réussie : tu progresses à chaque voyage !';
+  sonNiveau();
+  montrerEcran('#ecran-gagne');
+}
+
+function exploser(x, y, couleur, joyeux) {
+  for (let i = 0; i < (joyeux ? 38 : 16); i++) {
+    const angle = Math.random() * Math.PI * 2, vitesse = hasard(60, joyeux ? 380 : 170);
+    particules.push({
+      x, y, vx: Math.cos(angle) * vitesse, vy: Math.sin(angle) * vitesse,
+      vie: hasard(0.5, 1.1), taille: hasard(3, joyeux ? 9 : 7),
+      couleur: joyeux ? choisir([couleur, '#ffe27a', '#ffffff']) : couleur, etoile: joyeux && i % 3 === 0,
+    });
+  }
+}
+
+/* ---------------------------------------------------------------------
+   5. MISE À JOUR DU MONDE (dt en secondes)
+   --------------------------------------------------------------------- */
+function avancer(dt) {
+  jeu.temps += dt;
+
+  if (jeu.apres && (jeu.attente -= dt) <= 0) {
+    const action = jeu.apres;
+    jeu.apres = null;
+    action();
+  }
+
+  // l'espace défile toujours un peu, et très vite pendant le turbo
+  const enJeu = jeu.etat === 'jeu';
+  const vitesse = enJeu ? vitesseMonde() : 60;
+  jeu.defilement += (enJeu ? 90 + vitesse * 0.8 : 60) * dt;
+
+  // ----- Fusée : elle glisse vers son couloir -----
+  const cibleY = VOIES[fusee.voie];
+  fusee.y += (cibleY - fusee.y) * Math.min(1, dt * 13);
+  if (fusee.humeurT > 0 && (fusee.humeurT -= dt) <= 0) fusee.humeur = 'normal';
+  if (fusee.tourT > 0) fusee.tourT -= dt;
+  if (fusee.secousseT > 0) fusee.secousseT -= dt;
+  // traînée de fumée
+  if (Math.random() < dt * (jeu.turbo ? 60 : 22)) {
+    particules.push({ x: FUSEE_X - 62, y: fusee.y + hasard(-5, 5), vx: -hasard(120, jeu.turbo ? 520 : 220), vy: hasard(-18, 18),
+      vie: hasard(0.25, 0.6), taille: hasard(4, 9), couleur: choisir(['#ffd23f', '#ff9a3c', '#ffffff']), fumee: true });
+  }
+
+  if (enJeu && jeu.vague) {
+    const v = jeu.vague;
+    // ----- Cristaux -----
+    for (let i = jeu.objets.length - 1; i >= 0; i--) {
+      const o = jeu.objets[i];
+      o.x -= vitesse * dt;
+      if (Math.abs(o.x - FUSEE_X) < 46 && Math.abs(VOIES[o.voie] - fusee.y) < 42) {      // ramassé !
+        jeu.cristaux++;
+        textes.push({ x: FUSEE_X + 40, y: fusee.y - 40, texte: '+1 💎', vie: 0.9, couleur: '#9be7ff' });
+        sonCristal();
+        majBandeau();
+        jeu.objets.splice(i, 1);
+      } else if (o.x < -40) jeu.objets.splice(i, 1);
+    }
+    // ----- Planètes -----
+    if (jeu.phase === 'approche') {
+      v.x -= vitesse * dt;
+      if (v.x <= CONTACT) { v.x = CONTACT; verifierReponse(); }
+    } else if (v.gel > 0) {
+      v.gel -= dt;                               // arrêt sur image après une erreur
+    } else {
+      v.x -= 640 * dt;                           // les planètes restantes s'éloignent
+    }
+  }
+
+  // ----- Effets -----
+  for (let i = particules.length - 1; i >= 0; i--) {
+    const p = particules[i];
+    p.vie -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.vie <= 0) particules.splice(i, 1);
+  }
+  for (let i = textes.length - 1; i >= 0; i--) {
+    textes[i].vie -= dt; textes[i].y -= 34 * dt;
+    if (textes[i].vie <= 0) textes.splice(i, 1);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   6. DESSIN
+   --------------------------------------------------------------------- */
+const toile = $('#toile');
+const ctx = toile.getContext('2d');
+let echelle = 1;
+
+function ajusterToile() {
+  const cadre = toile.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  toile.width = Math.max(320, Math.round(cadre.width * ratio));
+  toile.height = Math.round(toile.width * H / L);
+  echelle = toile.width / L;
+}
+
+function ellipse(x, y, rx, ry, couleur, rotation = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+  ctx.fillStyle = couleur;
+  ctx.fill();
+}
+
+function rectangleArrondi(x, y, l, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + l, y, x + l, y + h, r);
+  ctx.arcTo(x + l, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + l, y, r);
+  ctx.closePath();
+}
+
+function etoile(x, y, rayon, couleur, rotation = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rotation); ctx.fillStyle = couleur; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? rayon * 0.45 : rayon; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  ctx.fill(); ctx.restore();
+}
+
+/* ----- Le ciel étoilé, sur trois plans qui défilent à des vitesses différentes ----- */
+const etoilesFond = Array.from({ length: 150 }, (_, i) => ({
+  x: (i * 197.3) % L, y: (i * 89.7 + (i % 7) * 31) % H,
+  plan: i % 3,                       // 0 = loin (lent), 2 = près (rapide)
+  phase: i * 1.7,
+}));
+
+function dessinerEspace(t) {
+  const fond = ctx.createLinearGradient(0, 0, L, H);
+  fond.addColorStop(0, '#0a0b2e');
+  fond.addColorStop(0.55, '#1a1250');
+  fond.addColorStop(1, '#2b1560');
+  ctx.fillStyle = fond;
+  ctx.fillRect(0, 0, L, H);
+
+  // nébuleuses
+  for (const [nx, ny, r, couleur, plan] of [[260, 150, 190, 'rgba(255,110,190,.13)', 0.03], [760, 400, 230, 'rgba(90,200,255,.12)', 0.05]]) {
+    const x = ((nx - jeu.defilement * plan) % (L + 500) + L + 500) % (L + 500) - 250;
+    const halo = ctx.createRadialGradient(x, ny, 0, x, ny, r);
+    halo.addColorStop(0, couleur); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.fillRect(x - r, ny - r, r * 2, r * 2);
+  }
+
+  // étoiles
+  const turbo = jeu.turbo && jeu.etat === 'jeu';
+  for (const e of etoilesFond) {
+    const facteur = [0.06, 0.16, 0.38][e.plan];
+    const x = ((e.x - jeu.defilement * facteur) % L + L) % L;
+    const eclat = 0.55 + 0.45 * Math.sin(t * 2.5 + e.phase);
+    ctx.globalAlpha = eclat * [0.6, 0.8, 1][e.plan];
+    ctx.fillStyle = '#fff';
+    if (turbo && e.plan > 0) ctx.fillRect(x, e.y, 14 + e.plan * 18, 1.5);      // traits de vitesse
+    else { ctx.beginPath(); ctx.arc(x, e.y, 0.8 + e.plan * 0.7, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+
+  // grande planète lointaine avec son anneau, et une lune
+  const px = ((820 - jeu.defilement * 0.035) % (L + 400) + L + 400) % (L + 400) - 200;
+  ctx.globalAlpha = 0.85;
+  const corps = ctx.createRadialGradient(px - 22, 118, 8, px, 135, 70);
+  corps.addColorStop(0, '#ffcf8a'); corps.addColorStop(1, '#c2603a');
+  ellipse(px, 135, 62, 62, corps);
+  ctx.strokeStyle = 'rgba(255,225,170,.8)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.ellipse(px, 139, 102, 20, -0.25, 0.05 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+  const lx = ((300 - jeu.defilement * 0.07) % (L + 300) + L + 300) % (L + 300) - 150;
+  ellipse(lx, 470, 30, 30, '#cfd6ea'); ellipse(lx - 9, 462, 7, 7, '#aeb7d1'); ellipse(lx + 10, 478, 5, 5, '#aeb7d1');
+  ctx.globalAlpha = 1;
+
+  // comète de temps en temps
+  const passage = (t % 11) / 11;
+  if (passage < 0.22) {
+    const u = passage / 0.22, cx = L + 60 - u * (L + 260), cy = 40 + u * 190;
+    const queue = ctx.createLinearGradient(cx, cy, cx + 120, cy - 44);
+    queue.addColorStop(0, 'rgba(255,255,255,.9)'); queue.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = queue; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 120, cy - 44); ctx.stroke();
+    ellipse(cx, cy, 4, 4, '#fff');
+  }
+
+  // repères discrets des trois couloirs
+  if (jeu.etat === 'jeu') {
+    ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 2; ctx.setLineDash([6, 16]);
+    ctx.lineDashOffset = jeu.defilement * 0.5;
+    for (const y of VOIES) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(L, y); ctx.stroke(); }
+    ctx.setLineDash([]);
+  }
+}
+
+/* ----- Les cristaux bonus ----- */
+function dessinerCristaux(t) {
+  for (const o of jeu.objets) {
+    const y = VOIES[o.voie] + Math.sin(t * 3 + o.phase) * 6;
+    ctx.save(); ctx.translate(o.x, y); ctx.rotate(Math.sin(t * 2 + o.phase) * 0.25);
+    ctx.fillStyle = '#6fe3ff';
+    ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(14, -4); ctx.lineTo(0, 20); ctx.lineTo(-14, -4); ctx.fill();
+    ctx.fillStyle = '#c9f6ff';
+    ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(14, -4); ctx.lineTo(0, -2); ctx.lineTo(-14, -4); ctx.fill();
+    ctx.restore();
+    etoile(o.x + 15, y - 17, 4 + Math.sin(t * 6 + o.phase) * 2, '#fff');
+  }
+}
+
+/* ----- Les planètes-réponses ----- */
+function dessinerPlanetes(t) {
+  const v = jeu.vague;
+  if (!v || jeu.etat !== 'jeu') return;
+  for (const p of v.planetes) {
+    if (p.etat === 'eclatee') continue;
+    const x = v.x, y = VOIES[p.voie] + Math.sin(t * 2 + p.phase) * 4, r = 48;
+    const couleur = p.etat === 'grise' ? '#8b90a8' : p.couleur;
+
+    if (p.clignote) {                            // halo autour de la bonne réponse
+      const pulsation = 0.5 + 0.5 * Math.sin(t * 16);
+      ctx.beginPath(); ctx.arc(x, y, r + 10 + pulsation * 8, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255,226,122,${0.5 + pulsation * 0.5})`; ctx.lineWidth = 8; ctx.stroke();
+    }
+    if (p.anneau) {                              // arrière de l'anneau
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.ellipse(x, y, r + 22, 13, -0.3, Math.PI, Math.PI * 2); ctx.stroke();
+    }
+    const degrade = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r * 1.1);
+    degrade.addColorStop(0, '#ffffff'); degrade.addColorStop(0.3, couleur); degrade.addColorStop(1, couleur);
+    ellipse(x, y, r, r, degrade);
+    // cratères
+    ctx.globalAlpha = 0.16;
+    ellipse(x - 20, y + 20, 10, 8, '#000'); ellipse(x + 24, y - 20, 7, 6, '#000'); ellipse(x + 20, y + 26, 5, 4, '#000');
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 3; ctx.stroke();
+    if (p.anneau) {                              // avant de l'anneau
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.ellipse(x, y, r + 22, 13, -0.3, 0, Math.PI); ctx.stroke();
+    }
+    // la réponse : police réduite jusqu'à tenir sur la planète
+    const texte = String(p.valeur);
+    let taille = 52;
+    ctx.font = `bold ${taille}px ${POLICE}`;
+    while (taille > 14 && ctx.measureText(texte).width > r * 2 + 30) { taille -= 2; ctx.font = `bold ${taille}px ${POLICE}`; }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(4, taille / 6.5); ctx.strokeStyle = '#1b1f4b';
+    ctx.strokeText(String(p.valeur), x, y + 3);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(String(p.valeur), x, y + 3);
+  }
+}
+
+/* ----- La fusée et Zap le robot (dans le hublot) ----- */
+function dessinerFusee(t) {
+  const cibleY = VOIES[fusee.voie];
+  const inclinaison = borner((cibleY - fusee.y) * 0.006, -0.45, 0.45);
+  const secousse = fusee.secousseT > 0 ? Math.sin(t * 70) * 5 : 0;
+  const tour = fusee.tourT > 0 ? (1 - fusee.tourT / 0.7) * Math.PI * 2 : 0;       // tonneau de joie
+  const turbo = jeu.turbo && jeu.etat === 'jeu';
+
+  ctx.save();
+  ctx.translate(FUSEE_X + secousse, fusee.y + Math.sin(t * 3) * 3);
+  ctx.rotate(inclinaison + tour);
+
+  // flamme
+  const longueur = (turbo ? 78 : 38) + Math.sin(t * 40) * 8;
+  ctx.fillStyle = '#ff9a3c';
+  ctx.beginPath(); ctx.moveTo(-50, -12); ctx.quadraticCurveTo(-58 - longueur, 0, -50, 12); ctx.fill();
+  ctx.fillStyle = '#ffe27a';
+  ctx.beginPath(); ctx.moveTo(-50, -6); ctx.quadraticCurveTo(-54 - longueur * 0.55, 0, -50, 6); ctx.fill();
+
+  // ailerons
+  ctx.fillStyle = '#e5484d';
+  ctx.beginPath(); ctx.moveTo(-28, -18); ctx.lineTo(-58, -40); ctx.lineTo(-48, -10); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-28, 18); ctx.lineTo(-58, 40); ctx.lineTo(-48, 10); ctx.fill();
+
+  // corps
+  const corps = ctx.createLinearGradient(0, -28, 0, 28);
+  corps.addColorStop(0, '#ffffff'); corps.addColorStop(1, '#c9d3ee');
+  ctx.fillStyle = corps;
+  ctx.beginPath(); ctx.moveTo(-52, -16); ctx.quadraticCurveTo(-10, -34, 34, -22); ctx.lineTo(34, 22); ctx.quadraticCurveTo(-10, 34, -52, 16); ctx.closePath(); ctx.fill();
+  // nez rouge
+  ctx.fillStyle = '#e5484d';
+  ctx.beginPath(); ctx.moveTo(34, -22); ctx.quadraticCurveTo(70, -8, 74, 0); ctx.quadraticCurveTo(70, 8, 34, 22); ctx.closePath(); ctx.fill();
+  // bande
+  ctx.fillStyle = '#7b4fd6'; ctx.fillRect(-40, -22, 8, 44);
+
+  // hublot avec Zap
+  ellipse(4, 0, 19, 19, '#3a3f6b');
+  ellipse(4, 0, 15.5, 15.5, '#9be7ff');
+  ctx.save();
+  ctx.beginPath(); ctx.arc(4, 0, 15.5, 0, Math.PI * 2); ctx.clip();
+  ctx.rotate(-tour);                               // Zap reste droit pendant le tonneau… presque !
+  rectangleArrondi(-7, -9, 22, 20, 6); ctx.fillStyle = '#ffd23f'; ctx.fill();           // tête du robot
+  ctx.strokeStyle = '#1b1f4b'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (const ox of [-1, 9]) {
+    if (fusee.humeur === 'content') { ctx.beginPath(); ctx.arc(ox, 0, 3, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    else if (fusee.humeur === 'triste') { ctx.beginPath(); ctx.moveTo(ox - 2.5, -3.5); ctx.lineTo(ox + 2.5, 1.5); ctx.moveTo(ox + 2.5, -3.5); ctx.lineTo(ox - 2.5, 1.5); ctx.stroke(); }
+    else ellipse(ox, -1, 2.6, (t % 3.3) < 0.12 ? 0.5 : 3, '#1b1f4b');
+  }
+  ctx.beginPath();
+  if (fusee.humeur === 'triste') { ctx.moveTo(0, 7); ctx.quadraticCurveTo(4, 4, 8, 7); }
+  else { ctx.moveTo(0, 5); ctx.quadraticCurveTo(4, 9, 8, 5); }
+  ctx.stroke();
+  ctx.restore();
+  // antenne de Zap, au-dessus de la fusée
+  ctx.strokeStyle = '#c9d3ee'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(4, -27); ctx.lineTo(4, -40); ctx.stroke();
+  ellipse(4, -43, 5, 5, (t % 1) < 0.5 ? '#ff5d8f' : '#ffe27a');
+  ctx.restore();
+}
+
+function dessinerEffets() {
+  for (const p of particules) {
+    ctx.globalAlpha = borner(p.vie * 2, 0, 1) * (p.fumee ? 0.7 : 1);
+    if (p.etoile) etoile(p.x, p.y, p.taille, p.couleur, p.vie * 6);
+    else ellipse(p.x, p.y, p.taille, p.taille, p.couleur);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const m of textes) {
+    ctx.globalAlpha = borner(m.vie * 2, 0, 1);
+    ctx.font = `bold 32px ${POLICE}`;
+    ctx.lineWidth = 7; ctx.strokeStyle = '#1b1f4b';
+    ctx.strokeText(m.texte, m.x, m.y);
+    ctx.fillStyle = m.couleur;
+    ctx.fillText(m.texte, m.x, m.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function dessinerAnnonce() {
+  if (jeu.etat !== 'niveau') return;
+  const apparition = borner((2 - jeu.attente) * 4, 0, 1);
+  const taille = 0.6 + 0.4 * apparition + Math.sin(jeu.temps * 6) * 0.02;
+  ctx.save();
+  ctx.translate(L / 2 + 60, 250);
+  ctx.scale(taille, taille);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = `bold 92px ${POLICE}`;
+  ctx.lineWidth = 16; ctx.strokeStyle = '#1b1f4b'; ctx.strokeText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.fillStyle = '#ffe27a'; ctx.fillText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.font = `bold 38px ${POLICE}`;
+  ctx.lineWidth = 10; ctx.strokeText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.fillStyle = '#fff'; ctx.fillText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.restore();
+}
+
+function dessiner() {
+  const t = jeu.temps;
+  ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+  dessinerEspace(t);
+  dessinerCristaux(t);
+  dessinerPlanetes(t);
+  dessinerFusee(t);
+  dessinerEffets();
+  dessinerAnnonce();
+}
+
+let dernierInstant = 0;
+function boucle(instant) {
+  const dt = Math.min(0.05, (instant - dernierInstant) / 1000 || 0);
+  dernierInstant = instant;
+  avancer(dt);
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+
+/* ---------------------------------------------------------------------
+   7. SONS ET VOIX (fabriqués par le navigateur, aucun fichier)
+   --------------------------------------------------------------------- */
+let sonActif = true;
+let contexteAudio = null;
+
+function jouerNotes(notes, forme = 'sine') {
+  if (!sonActif) return;
+  try {
+    const Contexte = window.AudioContext || window.webkitAudioContext;
+    if (!Contexte) return;
+    if (!contexteAudio) contexteAudio = new Contexte();
+    if (contexteAudio.state === 'suspended') contexteAudio.resume();
+    const t0 = contexteAudio.currentTime;
+    for (const [frequence, debut, duree, fin] of notes) {
+      const oscillateur = contexteAudio.createOscillator();
+      const volume = contexteAudio.createGain();
+      oscillateur.type = forme;
+      oscillateur.frequency.setValueAtTime(frequence, t0 + debut);
+      if (fin) oscillateur.frequency.exponentialRampToValueAtTime(fin, t0 + debut + duree);
+      volume.gain.setValueAtTime(0.0001, t0 + debut);
+      volume.gain.exponentialRampToValueAtTime(0.15, t0 + debut + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+      oscillateur.connect(volume).connect(contexteAudio.destination);
+      oscillateur.start(t0 + debut);
+      oscillateur.stop(t0 + debut + duree + 0.05);
+    }
+  } catch (erreurAudio) { /* le son est facultatif */ }
+}
+const sonVoie = () => jouerNotes([[520, 0, 0.07, 700]], 'triangle');
+const sonTurbo = () => jouerNotes([[180, 0, 0.45, 900]], 'sawtooth');
+const sonCristal = () => jouerNotes([[1320, 0, 0.08], [1760, 0.07, 0.14]]);
+const sonBonne = () => jouerNotes([[660, 0, 0.12], [880, 0.1, 0.12], [1175, 0.2, 0.25]]);
+const sonMauvaise = () => jouerNotes([[240, 0, 0.2], [170, 0.18, 0.3]], 'triangle');
+const sonNiveau = () => jouerNotes([[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.4]]);
+
+/** Lit le calcul à voix haute. */
+function lireCalcul() {
+  if (!('speechSynthesis' in window) || !jeu.question) return;
+  try {
+    window.speechSynthesis.cancel();
+    const parole = new SpeechSynthesisUtterance(jeu.question.parole);
+    parole.lang = 'fr-FR';
+    parole.rate = 0.85;
+    window.speechSynthesis.speak(parole);
+  } catch (erreurVoix) { /* la voix est facultative */ }
+}
+
+/* ---------------------------------------------------------------------
+   8. COMMANDES ET ÉCRANS
+   --------------------------------------------------------------------- */
+function afficherCalcul() {
+  const bouton = $('#calcul');
+  bouton.hidden = false;
+  bouton.innerHTML = '';
+  jeu.question.tuiles.forEach((texte, i) => {
+    const tuile = document.createElement('span');
+    tuile.className = 'tuile' + (i === jeu.question.indexTrou ? ' trou' : '') + (jeu.question.enonce && i === 0 ? ' enonce' : '');
+    tuile.textContent = texte;
+    bouton.appendChild(tuile);
+  });
+  bouton.classList.remove('nouveau');
+  void bouton.offsetWidth;
+  bouton.classList.add('nouveau');
+}
+
+/** Remplace le « ? » par la réponse (verte si trouvée, violette si montrée). */
+function completerCalcul(classe) {
+  const tuile = $('#calcul .trou');
+  if (!tuile) return;
+  tuile.textContent = jeu.question.bonne;
+  tuile.className = 'tuile ' + classe;
+}
+
+function majBandeau() {
+  $('#bandeau').hidden = jeu.etat === 'accueil';
+  $('#aff-niveau').textContent = jeu.niveau;
+  const serie = (plein, total, symbole) => Array.from({ length: total },
+    (_, i) => `<span class="${i < plein ? '' : 'vide'}">${symbole}</span>`).join('');
+  $('#aff-coeurs').innerHTML = serie(jeu.coeurs, COEURS_DEPART, '❤️');
+  $('#aff-etoiles').innerHTML = serie(jeu.etoilesNiveau, etoilesDuNiveau(), '⭐');
+  $('#aff-cristaux').textContent = jeu.cristaux;
+}
+
+function montrerEcran(selecteur) {
+  for (const id of ['#ecran-accueil', '#ecran-perdu', '#ecran-gagne']) $(id).hidden = id !== selecteur;
+}
+
+function retourAccueil() {
+  jeu.etat = 'accueil';
+  jeu.apres = null;
+  jeu.vague = null;
+  jeu.objets = [];
+  jeu.turbo = false;
+  majBandeau();
+  montrerEcran('#ecran-accueil');
+}
+
+function choisirNiveauDepart(niveau) {
+  jeu.niveauDepart = niveau;
+  document.querySelectorAll('#choix-niveau button').forEach((b) =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.niveau) === niveau)));
+}
+
+/** Clic ou doigt : la fusée va dans le couloir touché ; sur une planète, elle fonce. */
+function pointer(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  evenement.preventDefault();
+  const cadre = toile.getBoundingClientRect();
+  viser((evenement.clientX - cadre.left) * L / cadre.width, (evenement.clientY - cadre.top) * H / cadre.height);
+}
+
+function viser(x, y) {
+  let voie = 0;
+  VOIES.forEach((hauteur, i) => { if (Math.abs(y - hauteur) < Math.abs(y - VOIES[voie])) voie = i; });
+  choisirVoie(voie);
+  if (jeu.vague && jeu.phase === 'approche' && Math.abs(x - jeu.vague.x) < 75 && Math.abs(y - VOIES[voie]) < 62) activerTurbo();
+}
+
+function clavier(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  const touche = evenement.key;
+  if (touche === 'ArrowUp') choisirVoie(fusee.voie - 1);
+  else if (touche === 'ArrowDown') choisirVoie(fusee.voie + 1);
+  else if (touche === ' ' || touche === 'ArrowRight') { if (evenement.target === document.body) activerTurbo(); }
+  else return;
+  evenement.preventDefault();
+}
+
+function basculerPleinEcran() {
+  const cible = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else {
+    const demande = cible.requestFullscreen || cible.webkitRequestFullscreen;
+    const resultat = demande.call(cible);
+    if (resultat && resultat.catch) resultat.catch(() => {});
+  }
+}
+
+/** Étoiles à gagner dans le niveau (pas plus que de questions). */
+function etoilesDuNiveau() { return Math.min(ETOILES_PAR_NIVEAU, NIVEAUX[jeu.niveau].questions.length); }
+
+function initialiser() {
+  const d = DONNEES && DONNEES.titre ? DONNEES : EXEMPLE;
+  document.title = d.titre;
+  $('#titre-jeu').textContent = d.titre;
+  if (d.consigne) $('#consigne-jeu').textContent = d.consigne;
+  for (let n = 1; n <= NB_NIVEAUX; n++) {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.dataset.niveau = n;
+    bouton.innerHTML = `<b>${n}</b>${NIVEAUX[n].court}`;
+    bouton.setAttribute('aria-label', `Niveau ${n} : ${NIVEAUX[n].titre}`);
+    bouton.addEventListener('click', () => choisirNiveauDepart(n));
+    $('#choix-niveau').appendChild(bouton);
+  }
+  choisirNiveauDepart(1);
+
+  $('#btn-jouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-rejouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-reessayer').addEventListener('click', () => {       // on reprend le même niveau
+    jeu.coeurs = COEURS_DEPART;
+    jeu.etoilesNiveau = 0;
+    montrerEcran(null);
+    annoncerNiveau();
+  });
+  $('#btn-accueil').addEventListener('click', retourAccueil);
+  $('#calcul').addEventListener('click', lireCalcul);
+  $('#btn-son').addEventListener('click', () => {
+    sonActif = !sonActif;
+    $('#btn-son').textContent = sonActif ? '🔊' : '🔇';
+    $('#btn-son').setAttribute('aria-label', sonActif ? 'Couper le son' : 'Remettre le son');
+  });
+  const racine = document.documentElement;
+  if (racine.requestFullscreen || racine.webkitRequestFullscreen) $('#btn-plein').addEventListener('click', basculerPleinEcran);
+  else $('#btn-plein').hidden = true;
+  // après un clic sur un bouton, la barre d'espace doit rester une commande de jeu
+  document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.blur()));
+
+  toile.addEventListener('pointerdown', pointer);
+  window.addEventListener('keydown', clavier);
+  window.addEventListener('resize', ajusterToile);
+
+  ajusterToile();
+  majBandeau();
+  requestAnimationFrame(boucle);
+}
+
+initialiser();
+</script>
+</body>
+</html>

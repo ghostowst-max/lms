@@ -47,6 +47,7 @@ def faux_client(stop: str = "end_turn", sortie: Any = Sortie(ok=True)) -> tuple[
 def env_actif(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("IA_SECRET_INTERNE", "s" * 40)
     monkeypatch.setenv("IA_ACTIVE", "true")
+    monkeypatch.setenv("IA_FOURNISSEUR", "claude")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "cle-factice-pour-test")
     monkeypatch.setenv("IA_MODELE", "claude-opus-5-5")
     monkeypatch.setenv("IA_EFFORT", "medium")

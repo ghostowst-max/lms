@@ -4,6 +4,7 @@ import { ACTIVITE_MAX_TENTATIVES, CreerJeu, ReponseActiviteDto, Tentative } from
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import { StockageService } from '../stockage/stockage.service';
 import { TenantClient } from '../prisma/tenant';
 import { CoursService } from './cours.service';
 import { classesDeEleve } from './visibilite';
@@ -21,6 +22,7 @@ export class JeuxService {
     private readonly prisma: PrismaService,
     private readonly cours: CoursService,
     private readonly audit: AuditService,
+    private readonly stockage: StockageService,
   ) {}
 
   private db(user: AuthUser): TenantClient {
@@ -67,7 +69,8 @@ export class JeuxService {
       coursId: jeu.coursId,
       titre: jeu.titre,
       description: jeu.description,
-      html: jeu.html,
+      // pages et audios des livres : adresses signées de courte durée (fichiers non publics)
+      html: this.stockage.signerRessources(jeu.html),
     };
   }
 
@@ -110,8 +113,8 @@ export class JeuxService {
   // Réponses des élèves (zones des livres, questions des pages d'exercices)
   // -------------------------------------------------------------------------
 
-  /** Activité lisible par l'appelant (mêmes règles que `lire`), sinon 404. */
-  private async activite(user: AuthUser, jeuId: string) {
+  /** Activité lisible par l'appelant (mêmes règles que `lire`), sinon 404. Aussi pour l'IA. */
+  async activite(user: AuthUser, jeuId: string) {
     const jeu = await this.db(user).jeu.findFirst({
       where: { id: jeuId },
       select: { id: true, coursId: true, titre: true, html: true },

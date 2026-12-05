@@ -24,13 +24,40 @@ import {
   useDuree,
   useQuand,
 } from '@/components/stats';
+import {
+  ActivitesReussite,
+  CalendrierRegularite,
+  CarteCompetences,
+  CourbeEvolution,
+  HistogrammeNotes,
+  ListeRisques,
+  RetentionVideo,
+  TempsMatieres,
+} from '@/components/stats-avancees';
 import { Alert, buttonClass, Icon, ICON_PATHS, PageHeader, Select, Table } from '@/components/ui';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useLoad } from '@/lib/use-load';
 
-type Onglet = 'eleves' | 'cours' | 'videos' | 'devoirs' | 'exercices';
-const ONGLETS: Onglet[] = ['eleves', 'cours', 'videos', 'devoirs', 'exercices'];
+type Onglet =
+  | 'eleves'
+  | 'competences'
+  | 'regularite'
+  | 'cours'
+  | 'videos'
+  | 'devoirs'
+  | 'activites'
+  | 'exercices';
+const ONGLETS: Onglet[] = [
+  'eleves',
+  'competences',
+  'regularite',
+  'cours',
+  'videos',
+  'devoirs',
+  'activites',
+  'exercices',
+];
 
 function Statistiques() {
   const t = useTranslations('stats');
@@ -105,6 +132,13 @@ function Statistiques() {
                 }}
               />
             </div>
+            <Link
+              href={`/statistiques/etablissement?jours=${jours}`}
+              className={`${buttonClass('secondary')} self-end`}
+            >
+              <Icon d={ICONES_STATS.eleves} className="size-4" />
+              {t('compareClasses')}
+            </Link>
             {classeId && (
               <Link
                 href={`/rapports?classe=${classeId}&jours=${jours}`}
@@ -185,12 +219,28 @@ function Statistiques() {
             />
           </div>
 
-          <RepartitionEngagement
-            moyenne={s.kpis.engagementMoyen}
-            niveaux={s.kpis.engagementNiveaux}
-          />
+          <div className="flex flex-col gap-5">
+            <ListeRisques
+              risques={s.risques}
+              classeId={s.classe.id}
+              genres={Object.fromEntries(s.eleves.map((e) => [e.id, e.genre]))}
+            />
+            <RepartitionEngagement
+              moyenne={s.kpis.engagementMoyen}
+              niveaux={s.kpis.engagementNiveaux}
+            />
+          </div>
 
           <GrapheActivite jours={s.jours} titre={t('chart.titlePeriod', { n: s.periode.jours })} />
+
+          <div className="grid gap-5 xl:grid-cols-[3fr_2fr]">
+            <CourbeEvolution
+              points={s.evolution}
+              sens={s.tendance.sens}
+              titre={t('adv.evolution.titleClass')}
+            />
+            <TempsMatieres liste={s.tempsMatieres} />
+          </div>
 
           <div className="flex flex-col gap-5">
             <Onglets
@@ -202,14 +252,64 @@ function Statistiques() {
               }}
               onglets={[
                 { cle: 'eleves', label: t('tabs.students'), compte: s.eleves.length },
+                {
+                  cle: 'competences',
+                  label: t('tabs.skills'),
+                  compte: s.competences.liste.length,
+                },
+                { cle: 'regularite', label: t('tabs.regularity') },
                 { cle: 'cours', label: t('tabs.courses'), compte: s.cours.length },
                 { cle: 'videos', label: t('tabs.videos'), compte: s.videos.length },
                 { cle: 'devoirs', label: t('tabs.homework'), compte: s.devoirs.length },
+                { cle: 'activites', label: t('tabs.activities'), compte: s.activites.length },
                 { cle: 'exercices', label: t('tabs.exercises'), compte: s.exercices.length },
               ]}
             />
             <div role="tabpanel" id={`panneau-${onglet}`} aria-labelledby={`onglet-${onglet}`}>
               {onglet === 'eleves' && <TableEleves s={s} />}
+              {onglet === 'competences' && (
+                <CarteCompetences
+                  liste={s.competences.liste}
+                  eleves={s.competences.eleves}
+                  classeId={s.classe.id}
+                />
+              )}
+              {onglet === 'regularite' && (
+                <CalendrierRegularite
+                  calendrier={s.regularite.calendrier}
+                  mode="classe"
+                  eleves={s.kpis.eleves}
+                  heures={s.regularite.heures}
+                  joursSemaine={s.regularite.joursSemaine}
+                  resume={[
+                    {
+                      label: t('adv.regularity.activeAvg'),
+                      valeur:
+                        s.regularite.joursActifsMoyen === null
+                          ? '—'
+                          : String(Math.round(s.regularite.joursActifsMoyen)),
+                    },
+                    {
+                      label: t('adv.regularity.streakMedian'),
+                      valeur: String(s.regularite.plusLongueSerieMediane ?? '—'),
+                    },
+                    {
+                      label: t('adv.regularity.activeDays'),
+                      valeur: String(
+                        s.regularite.calendrier.filter((j) => (j.actifs ?? 0) > 0).length,
+                      ),
+                    },
+                    {
+                      label: t('adv.regularity.bestHour'),
+                      valeur:
+                        Math.max(...s.regularite.heures) > 0
+                          ? `${s.regularite.heures.indexOf(Math.max(...s.regularite.heures))} h`
+                          : '—',
+                    },
+                  ]}
+                />
+              )}
+              {onglet === 'activites' && <ActivitesReussite liste={s.activites} />}
               {onglet === 'cours' && <PanneauCours s={s} />}
               {onglet === 'videos' && <PanneauVideos s={s} />}
               {onglet === 'devoirs' && <PanneauDevoirs s={s} />}
@@ -529,6 +629,10 @@ function PanneauVideos({ s }: { s: StatsClasse }) {
           ),
         },
         { header: t('col.totalWatch'), cell: (v) => duree(v.secondesTotal) },
+        {
+          header: t('adv.retention.col'),
+          cell: (v) => <RetentionVideo r={v.retention} spectateurs={v.spectateurs} />,
+        },
       ]}
     />
   );
@@ -580,6 +684,10 @@ function PanneauDevoirs({ s }: { s: StatsClasse }) {
               couleur={couleurTaux(d.moyenne20 === null ? null : d.moyenne20 / 20)}
             />
           ),
+        },
+        {
+          header: t('adv.grades.col'),
+          cell: (d) => <HistogrammeNotes r={d.repartition} />,
         },
       ]}
     />

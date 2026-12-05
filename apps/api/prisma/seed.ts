@@ -11,6 +11,8 @@ import { authenticator } from 'otplib';
 import { validerContenu } from '@lms/shared';
 import { encryptSecret } from '../src/auth/crypto';
 import { LeconUnite, SECTIONS_INVENTIONS, UNITE_INVENTIONS } from './contenus/francais-6e-u3';
+import { ensureRessourcesStockage } from './ressources-stockage';
+import { ensureStatistiquesDemo } from './stats-demo';
 
 const DEMO_PASSWORD = 'Demo-Passw0rd-2025';
 const DEMO_TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
@@ -916,6 +918,12 @@ async function ensureLeconVideo(): Promise<void> {
  * Seulement pour les eleves sans aucune activite reelle (un compte utilise pour tester, comme
  * eleve01, n'est jamais modifie). Idempotent : rien n'est fait si un historique existe deja.
  */
+/** Statistiques avancées : compétences, 12 semaines de réponses, devoirs notés (stats-demo.ts). */
+async function ensureStatsDemo(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (eid) await ensureStatistiquesDemo(prisma, eid);
+}
+
 async function ensureActiviteDemo(): Promise<void> {
   const eid = await etablissementDemo();
   if (!eid) return;
@@ -1151,10 +1159,12 @@ async function main(): Promise<void> {
     process.stdout.write('Seed deja applique (college-demo existe).\n');
     await ensureLetsPlay();
     await ensureMagieDesMots();
+    await ensureRessourcesStockage();
     await ensureMathsU3();
     await ensureLeconVideo();
     await ensureUniteInventions();
     await ensureActiviteDemo();
+    await ensureStatsDemo();
     await ensureGenresDemo();
     return;
   }
@@ -1308,10 +1318,12 @@ async function main(): Promise<void> {
 
   await ensureLetsPlay();
   await ensureMagieDesMots();
+  await ensureRessourcesStockage();
   await ensureMathsU3();
   await ensureLeconVideo();
   await ensureUniteInventions();
   await ensureActiviteDemo();
+  await ensureStatsDemo();
   await ensureGenresDemo();
 
   process.stdout.write(

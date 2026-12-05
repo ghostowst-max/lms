@@ -61,10 +61,15 @@ function Content() {
         title={eleve ? t('myTitle') : t('title')}
         actions={
           peutCreer && (
-            <Link href="/cours/nouveau" className={buttonClass()}>
-              <Icon d={ICON_PATHS.plus} size={18} />
-              {t('new')}
-            </Link>
+            <span className="flex flex-wrap gap-3">
+              <Link href="/cours/nouveau-ia" className={buttonClass('secondary')}>
+                {t('newAi')}
+              </Link>
+              <Link href="/cours/nouveau" className={buttonClass()}>
+                <Icon d={ICON_PATHS.plus} size={18} />
+                {t('new')}
+              </Link>
+            </span>
           )
         }
       />

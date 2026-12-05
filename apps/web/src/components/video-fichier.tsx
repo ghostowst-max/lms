@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CoqueVideo } from './lecteur-video';
 import { Alert } from './ui';
-import { api, API_URL } from '@/lib/api';
+import type { MediaInfo } from '@lms/shared';
+import { api } from '@/lib/api';
 
 /**
  * Vidéo hébergée par la plateforme (fichier MP4 stocké dans MinIO), dans la coque commune.
@@ -26,8 +27,13 @@ export function VideoFichier({ fichierId, titre }: { fichierId: string; titre?: 
   const reprise = useRef<number | null>(null);
 
   async function jeton(): Promise<string> {
-    const r = await api<{ url: string }>(`/videos/${fichierId}/jeton`);
-    return `${API_URL}${r.url}`;
+    const r = await api<Record<string, MediaInfo>>('/medias/adresses', {
+      method: 'POST',
+      body: { ids: [fichierId] },
+    });
+    const m = r[fichierId];
+    if (!m) throw new Error('média indisponible');
+    return m.url;
   }
 
   async function demarrer() {

@@ -59,6 +59,8 @@ function useNavItems(): SideItem[] {
     items.push(
       { href: '/cours', label: t('myCourses'), icon: ICONS.book },
       { href: '/devoirs', label: t('myHomework'), icon: ICONS.clipboard },
+      { href: '/mon-parcours', label: t('myPath'), icon: ICONS.target },
+      { href: '/oral', label: t('speak'), icon: ICONS.micro },
     );
   } else if (role && role !== 'PARENT') {
     items.push(
@@ -67,6 +69,8 @@ function useNavItems(): SideItem[] {
       { href: '/devoirs', label: t('homework'), icon: ICONS.clipboard },
       { href: '/statistiques', label: t('stats'), icon: ICONS.chart },
       { href: '/rapports', label: t('reports'), icon: ICONS.report },
+      { href: '/atelier-ia', label: t('aiLab'), icon: ICONS.sparkle },
+      { href: '/oral', label: t('speak'), icon: ICONS.micro },
     );
   }
   if (role === 'ADMINISTRATEUR' || role === 'RESPONSABLE_PEDAGOGIQUE') {

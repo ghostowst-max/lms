@@ -36,6 +36,7 @@ export class RgpdService {
       reponsesActivites,
       visionnagesVideo,
       activiteParJour,
+      activiteParJourEtMatiere,
     ] = await Promise.all([
       db.inscription.findMany({
         where: { eleveId: t.id },
@@ -102,6 +103,11 @@ export class RgpdService {
         orderBy: { jour: 'asc' },
         select: { jour: true, lectureSec: true, videoSec: true },
       }),
+      db.activiteJourMatiere.findMany({
+        where: { eleveId: t.id },
+        orderBy: { jour: 'asc' },
+        select: { jour: true, matiereId: true, lectureSec: true, videoSec: true },
+      }),
     ]);
     await this.audit.log({
       etablissementId: actor.etablissementId,
@@ -135,6 +141,7 @@ export class RgpdService {
       reponsesActivites,
       visionnagesVideo,
       activiteParJour,
+      activiteParJourEtMatiere,
     };
   }
 

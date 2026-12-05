@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { AppShell, RequireAuth } from '@/components/app-shell';
 import { BackLink } from '@/components/back-link';
 import { styleMatiere } from '@/components/enfant';
+import { MaitriseEleve } from '@/components/maitrise';
 import {
   Alertes,
   Avatar,
@@ -22,6 +23,15 @@ import {
   useDuree,
   useQuand,
 } from '@/components/stats';
+import {
+  ActivitesReussite,
+  BarresCompetences,
+  CalendrierRegularite,
+  CarteRisque,
+  CourbeEvolution,
+  Position,
+  TempsMatieres,
+} from '@/components/stats-avancees';
 import { Alert, Badge, buttonClass, Icon, ICON_PATHS, Table } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import { useLoad } from '@/lib/use-load';
@@ -99,13 +109,23 @@ function FicheEleve({ eleveId }: { eleveId: string }) {
         </Link>
       </header>
 
-      <DetailEngagement e={k.engagement} />
+      <div className="grid gap-5 xl:grid-cols-[1fr_2fr]">
+        <CarteRisque r={s.risque} />
+        <DetailEngagement e={k.engagement} />
+      </div>
+
+      <MaitriseEleve classeId={s.classe.id} eleveId={s.eleve.id} />
 
       <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
         <Kpi
           label={t('kpi.time')}
           valeur={duree(k.tempsPeriodeSec)}
-          detail={t('last', { n: s.periode.jours })}
+          detail={
+            <>
+              {t('last', { n: s.periode.jours })}
+              <Position c={s.comparaisons.tempsPeriodeSec} format={duree} />
+            </>
+          }
           icone={ICONES_STATS.horloge}
           teinte="bleu"
         />
@@ -119,21 +139,36 @@ function FicheEleve({ eleveId }: { eleveId: string }) {
         <Kpi
           label={t('kpi.lessonsDone')}
           valeur={`${k.leconsTerminees}/${k.leconsTotal}`}
-          detail={t('kpi.lessonTime', { d: duree(k.tempsLeconsSec) })}
+          detail={
+            <>
+              {t('kpi.lessonTime', { d: duree(k.tempsLeconsSec) })}
+              <Position c={s.comparaisons.leconsTerminees} format={(v) => String(Math.round(v))} />
+            </>
+          }
           icone={ICONES_STATS.livre}
           teinte="vert"
         />
         <Kpi
           label={t('kpi.success')}
           valeur={pct(k.reussite)}
-          detail={t('kpi.exercisesCount', { n: k.exercices })}
+          detail={
+            <>
+              {t('kpi.exercisesCount', { n: k.exercices })}
+              <Position c={s.comparaisons.reussite} format={(v) => pct(v)} />
+            </>
+          }
           icone={ICONES_STATS.cible}
           teinte="rose"
         />
         <Kpi
           label={t('kpi.grade')}
           valeur={sur20(k.moyenneDevoirs)}
-          detail={t('submitted', { n: k.devoirsRendus, total: k.devoirsTotal })}
+          detail={
+            <>
+              {t('submitted', { n: k.devoirsRendus, total: k.devoirsTotal })}
+              <Position c={s.comparaisons.moyenneDevoirs} format={(v) => sur20(v)} />
+            </>
+          }
           icone={ICONES_STATS.note}
           teinte="orange"
         />
@@ -146,6 +181,53 @@ function FicheEleve({ eleveId }: { eleveId: string }) {
       </div>
 
       <GrapheActivite jours={s.jours} titre={t('chart.titlePeriod', { n: s.periode.jours })} />
+
+      <CourbeEvolution
+        points={s.evolution}
+        classe={s.evolutionClasse}
+        sens={s.tendance.sens}
+        titre={t('adv.evolution.titleStudent')}
+      />
+
+      <BarresCompetences liste={s.competences} />
+
+      <CalendrierRegularite
+        calendrier={s.regularite.calendrier}
+        mode="eleve"
+        heures={s.regularite.heures}
+        joursSemaine={s.regularite.joursSemaine}
+        resume={[
+          { label: t('adv.regularity.activeDays'), valeur: String(s.regularite.joursActifs) },
+          {
+            label: t('adv.regularity.longest'),
+            valeur: t('adv.regularity.daysN', { n: s.regularite.plusLongueSerie }),
+          },
+          {
+            label: t('adv.regularity.current'),
+            valeur: t('adv.regularity.daysN', { n: s.regularite.serieActuelle }),
+          },
+          {
+            label: t('adv.regularity.vsClass'),
+            valeur: s.comparaisons.joursActifs.position
+              ? t(`adv.position.${s.comparaisons.joursActifs.position}`)
+              : '—',
+          },
+        ]}
+      />
+
+      <div className="grid gap-5 xl:grid-cols-[3fr_2fr]">
+        <ActivitesReussite
+          liste={s.activites.map((a) => ({
+            id: a.jeuId,
+            titre: a.titre,
+            cours: a.cours,
+            reponses: a.reponses + a.tentatives,
+            reussite: a.reussite,
+            reussiteClasse: a.reussiteClasse,
+          }))}
+        />
+        <TempsMatieres liste={s.tempsMatieres} />
+      </div>
 
       {/* Cours et leçons */}
       <section aria-labelledby="fiche-cours" className="flex flex-col gap-3">

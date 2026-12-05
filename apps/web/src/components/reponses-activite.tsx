@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ModaleRemarquesIa } from './remarques-ia';
 import { Badge, Button, Icon, ICON_PATHS } from './ui';
 import { useLoad } from '@/lib/use-load';
 
@@ -51,6 +52,8 @@ export function ReponsesActivite({ jeuId }: { jeuId: string }) {
   const c = useTranslations('common');
   const { data, error, reload } = useLoad<Donnees>(`/jeux/${jeuId}/reponses`);
   const [ouvert, setOuvert] = useState<string | null>(null);
+  const [ia, setIa] = useState<{ id: string; nom: string } | null>(null);
+  const d = useTranslations('devoirs');
 
   if (error) return null;
   if (!data) return <p role="status">{c('loading')}</p>;
@@ -120,7 +123,17 @@ export function ReponsesActivite({ jeuId }: { jeuId: string }) {
                       )}
                     </td>
                     <td className="py-2">{e.majLe ? new Date(e.majLe).toLocaleString() : '—'}</td>
-                    <td className="py-2 text-end">
+                    <td className="flex flex-wrap justify-end gap-2 py-2">
+                      {e.majLe && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setIa({ id: e.id, nom: `${e.prenom} ${e.nom}` })}
+                          aria-label={d('aiBtnFor', { nom: `${e.prenom} ${e.nom}` })}
+                        >
+                          {d('aiBtn')}
+                        </Button>
+                      )}
                       {e.majLe && (
                         <Button
                           variant="ghost"
@@ -149,6 +162,13 @@ export function ReponsesActivite({ jeuId }: { jeuId: string }) {
             </tbody>
           </table>
         </div>
+      )}
+      {ia && (
+        <ModaleRemarquesIa
+          url={`/adaptation/jeux/${jeuId}/eleves/${ia.id}/remarques`}
+          titre={d('aiTitle', { nom: ia.nom })}
+          onClose={() => setIa(null)}
+        />
       )}
     </section>
   );

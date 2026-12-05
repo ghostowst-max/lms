@@ -53,6 +53,60 @@ export interface IndicateursEleve {
   alertes: Alerte[];
 }
 
+/* ---------- Analyses avancées (compétences, évolution, régularité, risque…) ---------- */
+
+export type NiveauCompetence = 'ACQUIS' | 'EN_COURS' | 'NON_ACQUIS';
+export type SensTendance = 'HAUSSE' | 'STABLE' | 'BAISSE';
+export type Position = 'AU_DESSUS' | 'DANS' | 'EN_DESSOUS';
+export type NiveauRisque = 'ELEVE' | 'MOYEN' | 'FAIBLE';
+export type RaisonRisque = 'INACTIVITE' | 'REUSSITE' | 'BAISSE' | 'DEVOIRS';
+export interface MaitriseCompetence {
+  maitrise: number;
+  niveau: NiveauCompetence;
+  reponses: number;
+}
+export interface Competence {
+  id: string;
+  code: string;
+  libelle: string;
+}
+export interface PointSemaine {
+  semaine: string;
+  reussite: number | null;
+  reponses: number;
+  note20: number | null;
+}
+export interface Tendance {
+  pente: number | null;
+  sens: SensTendance | null;
+}
+export interface Comparaison {
+  eleve: number | null;
+  mediane: number | null;
+  position: Position | null;
+}
+export interface Risque {
+  score: number;
+  niveau: NiveauRisque;
+  raisons: RaisonRisque[];
+}
+export interface JourCalendrier {
+  jour: string;
+  minutes: number;
+  reponses: number;
+  /** Classe seulement : élèves actifs ce jour-là. */
+  actifs?: number;
+}
+export interface TempsMatiere {
+  matiere: string;
+  code: string;
+  sec: number;
+}
+export interface RepartitionNotes {
+  tranches: [number, number, number, number];
+  auDessus10: number | null;
+}
+
 export interface ClasseResume {
   id: string;
   nom: string;
@@ -82,7 +136,40 @@ export interface StatsClasse {
     aCorriger: number;
   };
   jours: JourStat[];
-  eleves: ({ id: string; prenom: string; nom: string; genre?: string | null } & IndicateursEleve)[];
+  eleves: ({ id: string; prenom: string; nom: string; genre?: string | null } & IndicateursEleve & {
+      tendance: Tendance;
+      risque: Risque;
+      plusLongueSerie: number;
+    })[];
+  competences: {
+    liste: Competence[];
+    eleves: {
+      id: string;
+      prenom: string;
+      nom: string;
+      niveaux: Record<string, MaitriseCompetence>;
+    }[];
+  };
+  evolution: PointSemaine[];
+  tendance: Tendance;
+  regularite: {
+    calendrier: JourCalendrier[];
+    heures: number[];
+    joursSemaine: number[];
+    joursActifsMoyen: number | null;
+    plusLongueSerieMediane: number | null;
+  };
+  activites: {
+    id: string;
+    titre: string;
+    integre: boolean;
+    cours: string;
+    eleves: number;
+    reponses: number;
+    reussite: number | null;
+  }[];
+  risques: ({ id: string; prenom: string; nom: string; tendance: SensTendance | null } & Risque)[];
+  tempsMatieres: TempsMatiere[];
   cours: {
     id: string;
     titre: string;
@@ -111,6 +198,7 @@ export interface StatsClasse {
     eleves: number;
     secondesTotal: number;
     completionMoyenne: number | null;
+    retention: { seuil: number; eleves: number }[];
   }[];
   devoirs: {
     id: string;
@@ -119,6 +207,7 @@ export interface StatsClasse {
     rendus: number;
     eleves: number;
     moyenne20: number | null;
+    repartition: RepartitionNotes;
   }[];
   exercices: {
     id: string;
@@ -188,7 +277,48 @@ export interface StatsEleve {
     reponses: number;
     tentatives: number;
     misAJourLe: string;
+    reussite: number | null;
+    reussiteClasse: number | null;
   }[];
+  comparaisons: Record<
+    | 'tempsPeriodeSec'
+    | 'joursActifs'
+    | 'leconsTerminees'
+    | 'exercices'
+    | 'reussite'
+    | 'moyenneDevoirs'
+    | 'engagement',
+    Comparaison
+  >;
+  competences: (Competence & MaitriseCompetence)[];
+  evolution: PointSemaine[];
+  evolutionClasse: PointSemaine[];
+  tendance: Tendance;
+  regularite: {
+    calendrier: JourCalendrier[];
+    joursActifs: number;
+    plusLongueSerie: number;
+    serieActuelle: number;
+    heures: number[];
+    joursSemaine: number[];
+  };
+  risque: Risque;
+  tempsMatieres: TempsMatiere[];
+}
+
+export interface StatsEtablissement {
+  periode: { jours: number };
+  classes: (ClasseResume & {
+    actifs: number;
+    tempsMoyenSec: number;
+    reussite: number | null;
+    renduDevoirs: number | null;
+    moyenneDevoirs: number | null;
+    engagementMoyen: number | null;
+    risqueEleve: number;
+    risqueMoyen: number;
+    tendance: SensTendance | null;
+  })[];
 }
 
 /* ---------- Formats ---------- */

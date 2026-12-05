@@ -13,7 +13,9 @@ const nextConfig = {
       "script-src 'self' 'unsafe-inline'" +
         (process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"),
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data:",
+      // Images, sons et vidéos des cours : adresses signées servies par l'API (/fichiers/…).
+      `img-src 'self' data: ${api}`,
+      `media-src 'self' ${api}`,
       `connect-src 'self' ${api}`,
       // Videos de lecon : lecteur YouTube en mode « confidentialite renforcee » uniquement.
       "frame-src 'self' https://www.youtube-nocookie.com",
@@ -29,7 +31,7 @@ const nextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
         ],
       },
     ];

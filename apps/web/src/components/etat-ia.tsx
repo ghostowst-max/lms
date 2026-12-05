@@ -113,6 +113,9 @@ export function EtatIa() {
           >
             {occupe ? t('testing') : t('test')}
           </Button>
+          <Link href="/atelier-ia" className="btn btn-primary">
+            {t('tryLab')}
+          </Link>
           <span className="text-sm text-muted">{t('privacy')}</span>
         </div>
         {test && (

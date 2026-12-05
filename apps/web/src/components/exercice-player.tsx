@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Alert, Button, Icon, ICON_PATHS, Input, Select } from './ui';
 import { Mascot } from './mascot';
 import { api, ApiError } from '@/lib/api';
+import { TexteGras } from './maitrise';
 import { Jeu, ResultatTrace, segmenterTrous } from '@/lib/exercices';
 
 type Rep = Record<string, unknown>;
@@ -58,6 +59,8 @@ export function ExercicePlayer({
   const [erreur, setErreur] = useState<string | null>(null);
   const [rep, setRep] = useState<Rep>({});
   const [resultat, setResultat] = useState<ResultatTrace | null>(null);
+  // Identifiant de la trace = reponseId envoyé (clé primaire côté serveur) : pour l'aide de l'IA.
+  const [traceId, setTraceId] = useState<string | null>(null);
   const [indices, setIndices] = useState<string[]>([]);
   const [envoi, setEnvoi] = useState(false);
   const [reste, setReste] = useState<number | null>(null);
@@ -106,6 +109,7 @@ export function ExercicePlayer({
             repondueLe: new Date().toISOString(),
           },
         });
+        setTraceId(reponseId.current);
         setResultat(r);
         onDone?.();
       } catch {
@@ -534,6 +538,7 @@ export function ExercicePlayer({
                   {resultat.explication}
                 </p>
               )}
+              {traceId && statut !== 'CORRECT' && <AideIa traceId={traceId} statut={statut} />}
               {jeu.tentativesMax === null || resultat.tentative < jeu.tentativesMax ? (
                 <Button
                   variant={statut === 'CORRECT' ? 'secondary' : 'primary'}
@@ -565,5 +570,91 @@ function Lettre({ i }: { i: number }) {
     >
       {String.fromCharCode(65 + (i % 26))}
     </span>
+  );
+}
+
+const ETINCELLE =
+  'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z';
+
+/**
+ * Aide de l'IA après une réponse fausse ou partielle (« Comprendre mon erreur ») ou en attente de
+ * correction (« Avis de l'IA », sans note). Une demande par réponse, quota quotidien côté serveur.
+ */
+function AideIa({ traceId, statut }: { traceId: string; statut: string }) {
+  const t = useTranslations('exercices.player');
+  const [etat, setEtat] = useState<'repos' | 'attente' | 'erreur'>('repos');
+  const [aide, setAide] = useState<{
+    explication: string;
+    astuce: string;
+    encouragement: string;
+  } | null>(null);
+  const [code, setCode] = useState('');
+
+  async function demander() {
+    setEtat('attente');
+    try {
+      setAide(await api(`/adaptation/moi/traces/${traceId}/explication`, { method: 'POST' }));
+      setEtat('repos');
+    } catch (e) {
+      setCode(
+        e instanceof ApiError ? ((e.details as { code?: string } | undefined)?.code ?? '') : '',
+      );
+      setEtat('erreur');
+    }
+  }
+
+  if (aide)
+    return (
+      <div className="mt-5 flex flex-col gap-3 rounded-3xl border-2 border-primary bg-primary-soft p-5 text-lg text-text">
+        <p className="flex items-center gap-2 font-display text-xl font-semibold">
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="currentColor"
+            aria-hidden="true"
+            className="text-primary"
+          >
+            <path d={ETINCELLE} />
+          </svg>
+          {statut === 'EN_ATTENTE' ? t('aiOpinionTitle') : t('aiExplainTitle')}
+        </p>
+        <p>
+          <TexteGras texte={aide.explication} />
+        </p>
+        {aide.astuce && (
+          <p className="rounded-2xl bg-white/70 p-3">
+            <strong>{t('aiTip')} </strong>
+            <TexteGras texte={aide.astuce} />
+          </p>
+        )}
+        {aide.encouragement && <p className="font-semibold">{aide.encouragement}</p>}
+        <p className="text-sm text-muted">{t('aiNote')}</p>
+      </div>
+    );
+  return (
+    <div className="mt-5">
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full text-lg sm:w-auto"
+        disabled={etat === 'attente'}
+        onClick={() => void demander()}
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <path d={ETINCELLE} />
+        </svg>
+        {etat === 'attente'
+          ? t('aiWorking')
+          : statut === 'EN_ATTENTE'
+            ? t('aiOpinion')
+            : t('aiExplain')}
+      </Button>
+      {etat === 'erreur' && (
+        <p role="alert" className="mt-3 rounded-2xl bg-danger-bg p-3 text-danger">
+          {code === 'QUOTA_JOUR' ? t('aiQuota') : t('aiError')}
+        </p>
+      )}
+    </div>
   );
 }

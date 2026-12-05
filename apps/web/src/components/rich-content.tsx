@@ -3,9 +3,10 @@
 import { ReactNode } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
-import { lienSur, NoeudDoc, videosDuContenu } from '@lms/shared';
+import { GenreMedia, lienSur, mediasDuContenu, NoeudDoc, videosDuContenu } from '@lms/shared';
 import { useTranslations } from 'next-intl';
 import { ActiviteIntegree } from './activite-integree';
+import { MediaBloc, useMedias } from './media-lecon';
 import { VideoYoutube } from './video-youtube';
 import { Link } from '@/i18n/navigation';
 
@@ -42,6 +43,8 @@ export function RichContent({
   const t = useTranslations('cours.reader');
   // Rang de chaque bloc vidéo (même parcours que l'API) pour le suivi du temps de visionnage.
   const videos = videosDuContenu(doc);
+  // Images, sons, vidéos et PDF : adresses signées demandées en une fois pour toute la leçon.
+  const medias = useMedias(mediasDuContenu(doc));
 
   const marquer = (n: NoeudDoc, base: ReactNode): ReactNode =>
     (n.marks ?? []).reduce<ReactNode>((acc, m) => {
@@ -176,6 +179,20 @@ export function RichContent({
             sel={leconId}
             titre={titre}
             suivi={voile && leconId && index >= 0 ? { leconId, index } : undefined}
+          />
+        );
+      }
+      case 'media': {
+        const a = n.attrs ?? {};
+        const txt = (k: string) => (typeof a[k] === 'string' ? (a[k] as string) : undefined);
+        return (
+          <MediaBloc
+            mediaId={String(a['mediaId'] ?? '')}
+            genre={(txt('genre') ?? 'IMAGE') as GenreMedia}
+            alt={txt('alt')}
+            legende={txt('legende')}
+            largeur={typeof a['largeur'] === 'number' ? a['largeur'] : undefined}
+            medias={medias}
           />
         );
       }

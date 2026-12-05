@@ -21,8 +21,16 @@ import { TracesService } from './exercices/traces.service';
 import { ImportsController } from './imports/imports.controller';
 import { ImportsService } from './imports/imports.service';
 import { MailModule } from './mail/mail.module';
+import { MediasController } from './medias/medias.controller';
+import { MediasService } from './medias/medias.service';
+import { StockageModule } from './stockage/stockage.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { IaController } from './ia/ia.controller';
+import { AdaptationController } from './adaptation/adaptation.controller';
+import { AdaptationService } from './adaptation/adaptation.service';
+import { IaCoursController } from './ia/ia-cours.controller';
+import { IaCoursService } from './ia/ia-cours.service';
+import { IaPedagogieService } from './ia/ia-pedagogie.service';
 import { IaService } from './ia/ia.service';
 import { RapportsController } from './rapports/rapports.controller';
 import { RapportsService } from './rapports/rapports.service';
@@ -45,6 +53,7 @@ import { StructureService } from './structure/structure.service';
     AuditModule,
     MailModule,
     AuthModule,
+    StockageModule,
   ],
   controllers: [
     StructureController,
@@ -58,6 +67,9 @@ import { StructureService } from './structure/structure.service';
     StatistiquesController,
     RapportsController,
     IaController,
+    AdaptationController,
+    IaCoursController,
+    MediasController,
   ],
   providers: [
     StructureService,
@@ -74,6 +86,10 @@ import { StructureService } from './structure/structure.service';
     StatistiquesService,
     RapportsService,
     IaService,
+    IaPedagogieService,
+    AdaptationService,
+    IaCoursService,
+    MediasService,
     // Ordre : limitation de debit -> authentification -> roles.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },

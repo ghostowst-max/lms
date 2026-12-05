@@ -1,22 +1,37 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
 import PDFDocument from 'pdfkit';
-import type { StatistiquesService } from '../statistiques/statistiques.service';
+import {
+  Anneau,
+  Barres,
+  C,
+  Cellule,
+  Colonne,
+  composerClasse,
+  composerEleve,
+  composerEtablissement,
+  Courbe,
+  dateFr,
+  jourCourt,
+  LECTURE,
+  MetaRapport,
+  Sortie,
+  StatsClasse,
+  StatsEleve,
+  StatsEtablissement,
+  Tuile,
+  VIDEO,
+} from './composition';
 
-export type StatsClasse = Awaited<ReturnType<StatistiquesService['classe']>>;
-export type StatsEleve = Awaited<ReturnType<StatistiquesService['eleve']>>;
-export interface MetaRapport {
-  etablissement: string;
-  auteur: string;
-  /** Mot de l'enseignant (facultatif), affiché en tête du rapport. */
-  message?: string;
-}
+export { dateFr, duree } from './composition';
+export type { MetaRapport } from './composition';
 
 /*
  * Rapports PDF (A4) dessinés avec pdfkit : en-tête « education time » en haut à gauche, filigrane
  * (planète du logo de l'établissement, `assets/rapport-filigrane.png`), bandeau titre, tuiles
  * d'indicateurs, graphiques (barres empilées jour par jour, anneau, barres horizontales), tableaux
  * et encadrés. Police standard Helvetica (jeu WinAnsi : pas d'emoji ni de flèches Unicode).
+ * Le contenu vient de `composition.ts` (le même que le rapport HTML).
  */
 
 const W = 595.28;
@@ -24,55 +39,9 @@ const H = 841.89;
 const M = 40;
 const CW = W - 2 * M;
 const BAS = H - 62;
-const C = {
-  encre: '#1e1b4b',
-  texte: '#334155',
-  doux: '#64748b',
-  pale: '#94a3b8',
-  ligne: '#e2e8f0',
-  fond: '#f8fafc',
-  violet: '#7c3aed',
-  violetPale: '#ede9fe',
-  teal: '#0d9488',
-  vert: '#15803d',
-  vertPale: '#dcfce7',
-  rouge: '#b91c1c',
-  rougePale: '#fee2e2',
-  orange: '#c2410c',
-  orangePale: '#ffedd5',
-  jaune: '#a16207',
-  jaunePale: '#fef9c3',
-};
-/** Séries du graphique d'activité (mêmes couleurs que l'écran des statistiques). */
-const LECTURE = '#7c3aed';
-const VIDEO = '#0d9488';
-const FILIGRANE = join(process.cwd(), 'assets', 'rapport-filigrane.png');
+export const FILIGRANE = join(process.cwd(), 'assets', 'rapport-filigrane.png');
 
-// ---------- formats ----------
-const JOUR_MS = 86_400_000;
-export const dateFr = (d: Date | string) =>
-  new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-const jourCourt = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-export function duree(sec: number): string {
-  const m = Math.round(sec / 60);
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
-}
-const pct = (x: number | null | undefined) => (x == null ? '—' : `${Math.round(x * 100)} %`);
-const note = (x: number | null | undefined) =>
-  x == null ? '—' : `${(Math.round(x * 10) / 10).toString().replace('.', ',')} / 20`;
-const variation = (a: number, b: number) => (b > 0 ? (a - b) / b : null);
-const periodeTexte = (p: { jours: number; debut: string }) =>
-  `${p.jours} derniers jours (du ${dateFr(p.debut)} au ${dateFr(new Date(new Date(p.debut).getTime() + (p.jours - 1) * JOUR_MS))})`;
-
-type Cellule = string | { t: string; c: string; bg: string };
-interface Colonne {
-  titre: string;
-  w: number;
-  align?: 'left' | 'right' | 'center';
-}
-
-class Rapport {
+class Rapport implements Sortie {
   readonly doc: PDFKit.PDFDocument;
   y = 0;
 
@@ -275,15 +244,7 @@ class Rapport {
     this.y += 28;
   }
 
-  tuiles(
-    ts: {
-      label: string;
-      valeur: string;
-      sous?: string;
-      couleur: string;
-      delta?: number | null;
-    }[],
-  ) {
+  tuiles(ts: Tuile[]) {
     const d = this.doc;
     const col = 3;
     const gap = 10;
@@ -679,472 +640,117 @@ class Rapport {
   espace(h: number) {
     this.y += h;
   }
-}
 
-// ---------- puces de statut ----------
-const PUCE = {
-  ok: (t: string) => ({ t, c: C.vert, bg: C.vertPale }),
-  ko: (t: string) => ({ t, c: C.rouge, bg: C.rougePale }),
-  warn: (t: string) => ({ t, c: C.orange, bg: C.orangePale }),
-  info: (t: string) => ({ t, c: C.jaune, bg: C.jaunePale }),
-  neutre: (t: string) => ({ t, c: C.doux, bg: C.ligne }),
-};
-type Alerte = 'INACTIF' | 'DIFFICULTE' | 'DEVOIRS';
-const ALERTE: Record<Alerte, { t: string; p: (t: string) => Cellule }> = {
-  INACTIF: { t: 'Inactif', p: PUCE.warn },
-  DIFFICULTE: { t: 'En difficulté', p: PUCE.ko },
-  DEVOIRS: { t: 'Devoirs manquants', p: PUCE.info },
-};
-type Niveau = 'TRES_ENGAGE' | 'ENGAGE' | 'PEU_ENGAGE' | 'DECROCHE';
-const NIVEAU_ENGAGEMENT: Record<Niveau, { t: string; c: string; puce: (t: string) => Cellule }> = {
-  TRES_ENGAGE: { t: 'Très engagés', c: '#16a34a', puce: PUCE.ok },
-  ENGAGE: { t: 'Engagés', c: '#0369a1', puce: (t) => ({ t, c: '#075985', bg: '#e0f2fe' }) },
-  PEU_ENGAGE: { t: 'Peu engagés', c: '#f59e0b', puce: PUCE.info },
-  DECROCHE: { t: 'À relancer', c: '#dc2626', puce: PUCE.ko },
-};
-const puceEngagement = (score: number, niveau: Niveau): Cellule =>
-  NIVEAU_ENGAGEMENT[niveau].puce(String(score));
-const LIBELLE_COMPOSANTE: Record<string, (b: number, o: number) => [string, string]> = {
-  regularite: (b, o) => ['Régularité', `${b} jour(s) actif(s) / ${o}`],
-  temps: (b, o) => ["Temps d'apprentissage", `${b} min / ${o} min`],
-  lecons: (b, o) => ['Leçons du cours', `${b} terminée(s) / ${o}`],
-  videos: (b, o) => ['Vidéos regardées', `${b} terminée(s) / ${o}`],
-  pratique: (b, o) => ['Exercices et activités', `${b} réponse(s) / ${o}`],
-  devoirs: (b, o) => ['Devoirs rendus', `${b} / ${o}`],
-  connexions: (b, o) => ['Connexions à la plateforme', `${b} / ${o}`],
-};
+  duo(a: Anneau, b: Barres) {
+    const demi = (CW - 12) / 2;
+    const h1 = this.anneau(M, this.y, demi, a.titre, a.segs, a.centre, a.centreSous);
+    const h2 = this.barres(M + demi + 12, this.y, demi, b.titre, b.lignes, b.hMin);
+    this.espace(Math.max(h1, h2) + 16);
+  }
 
-function puceAlertes(as: Alerte[]): Cellule {
-  const a = as[0];
-  if (!a) return PUCE.ok('Régulier');
-  const p = ALERTE[a];
-  return p.p(as.length > 1 ? `${p.t} +${as.length - 1}` : p.t);
+  barresPleines(b: Barres) {
+    this.assurer(40 + b.lignes.length * 24);
+    const h = this.barres(M, this.y, CW, b.titre, b.lignes, b.hMin ?? 0);
+    this.espace(h + 16);
+  }
+
+  /** Courbes d'un taux (0-100 %) semaine par semaine ; les semaines sans donnée coupent le trait. */
+  courbe(c: Courbe) {
+    const d = this.doc;
+    const h = 170;
+    this.assurer(h + 10);
+    const x0 = M + 34;
+    const y0 = this.y + 26;
+    const pw = CW - 48;
+    const ph = h - 56;
+    d.roundedRect(M, this.y, CW, h, 12).fill(C.fond);
+    d.font('Helvetica-Bold')
+      .fontSize(9)
+      .fillColor(C.encre)
+      .text(c.titre, M + 12, this.y + 9, {
+        lineBreak: false,
+      });
+    let lx = M + CW - 12 - c.series.length * 90;
+    for (const s of c.series) {
+      d.moveTo(lx, this.y + 13)
+        .lineTo(lx + 16, this.y + 13)
+        .lineWidth(s.pointilles ? 1.5 : 2.2);
+      if (s.pointilles) d.dash(3, { space: 2 });
+      d.stroke(s.c);
+      d.undash();
+      d.font('Helvetica')
+        .fontSize(8)
+        .fillColor(C.texte)
+        .text(s.label, lx + 20, this.y + 9.5, {
+          lineBreak: false,
+        });
+      lx += 90;
+    }
+    for (const v of [0, 0.5, 1]) {
+      const gy = y0 + ph * (1 - v);
+      d.moveTo(x0, gy)
+        .lineTo(x0 + pw, gy)
+        .lineWidth(0.5);
+      if (v) d.dash(2, { space: 3 });
+      d.stroke(v ? C.ligne : C.pale);
+      d.undash();
+      d.font('Helvetica')
+        .fontSize(7)
+        .fillColor(C.pale)
+        .text(`${v * 100} %`, M + 2, gy - 3.5, { width: 28, align: 'right' });
+    }
+    const n = c.etiquettes.length;
+    const x = (i: number) => x0 + (n <= 1 ? 0 : (i / (n - 1)) * pw);
+    const y = (v: number) => y0 + ph * (1 - v);
+    for (const s of c.series) {
+      let ouvert = false;
+      s.points.forEach((v, i) => {
+        if (v === null) {
+          ouvert = false;
+          return;
+        }
+        if (!ouvert) d.moveTo(x(i), y(v));
+        else d.lineTo(x(i), y(v));
+        ouvert = true;
+      });
+      d.lineWidth(s.pointilles ? 1.5 : 2.2);
+      if (s.pointilles) d.dash(3, { space: 2 });
+      d.stroke(s.c);
+      d.undash();
+      if (!s.pointilles)
+        s.points.forEach((v, i) => {
+          if (v !== null) d.circle(x(i), y(v), 2.6).fill(s.c);
+        });
+    }
+    c.etiquettes.forEach((e, i) => {
+      if (i % 2 === 0 || i === n - 1)
+        d.font('Helvetica')
+          .fontSize(6.8)
+          .fillColor(C.doux)
+          .text(e, x(i) - 15, y0 + ph + 6, { width: 30, align: 'center' });
+    });
+    this.y += h + 14;
+  }
 }
 
 // =====================================================================================
 export async function rendreClasse(s: StatsClasse, meta: MetaRapport): Promise<Buffer> {
   const r = new Rapport('Rapport de classe', meta);
-  const k = s.kpis;
-  r.bandeau(
-    'Rapport de classe',
-    `Classe ${s.classe.nom} — ${s.classe.niveau}`,
-    [`Période : ${periodeTexte(s.periode)}`, `Préparé par ${meta.auteur}`, meta.etablissement],
-    { v: String(k.eleves), l: k.eleves > 1 ? 'élèves' : 'élève' },
-  );
-  if (meta.message) r.encadre("Mot de l'enseignant", [meta.message], C.violet, '#f5f3ff');
-
-  r.section('Les indicateurs clés', 'comparés à la période précédente');
-  r.tuiles([
-    {
-      label: 'Élèves actifs',
-      valeur: `${k.actifs} / ${k.eleves}`,
-      sous: 'ont travaillé sur la période',
-      couleur: C.violet,
-      delta: variation(k.actifs, k.actifsPrecedent),
-    },
-    {
-      label: "Temps d'apprentissage",
-      valeur: duree(k.tempsSec),
-      sous: k.eleves ? `soit ${duree(k.tempsSec / k.eleves)} par élève` : undefined,
-      couleur: C.teal,
-      delta: variation(k.tempsSec, k.tempsPrecedentSec),
-    },
-    {
-      label: 'Vidéo regardée',
-      valeur: duree(k.videoSec),
-      sous: 'temps réellement visionné',
-      couleur: '#0891b2',
-    },
-    {
-      label: 'Leçons terminées',
-      valeur: pct(k.achevement),
-      sous: `${k.leconsTerminees} leçons terminées au total`,
-      couleur: '#f59e0b',
-    },
-    {
-      label: 'Réussite aux exercices',
-      valeur: pct(k.reussite),
-      sous: `${k.exercices} réponses sur la période`,
-      couleur: '#db2777',
-    },
-    {
-      label: 'Moyenne des devoirs',
-      valeur: note(k.moyenneDevoirs),
-      sous: k.aCorriger ? `${k.aCorriger} réponse(s) à corriger` : 'toutes les réponses corrigées',
-      couleur: '#4f46e5',
-    },
-  ]);
-
-  r.section('Activité jour par jour', 'minutes de lecture et de vidéo de toute la classe', 184);
-  r.activite(s.jours);
-
-  // Engagement + progression par cours
-  const statut = (as: Alerte[]) =>
-    as.includes('INACTIF')
-      ? 'INACTIF'
-      : as.includes('DIFFICULTE')
-        ? 'DIFFICULTE'
-        : as.includes('DEVOIRS')
-          ? 'DEVOIRS'
-          : 'OK';
-  r.section('Engagement et progression', undefined, 172);
-  const demi = (CW - 12) / 2;
-  const h1 = r.anneau(
-    M,
-    r.y,
-    demi,
-    'Engagement des élèves',
-    k.engagementNiveaux.map((n) => ({
-      label: NIVEAU_ENGAGEMENT[n.niveau].t,
-      v: n.eleves,
-      c: NIVEAU_ENGAGEMENT[n.niveau].c,
-    })),
-    k.engagementMoyen === null ? '—' : String(Math.round(k.engagementMoyen)),
-    'score moyen / 100',
-  );
-  const h2 = r.barres(
-    M + demi + 12,
-    r.y,
-    demi,
-    'Achèvement des cours',
-    s.cours.slice(0, 5).map((c) => ({
-      label: c.titre,
-      v: c.achevement,
-      txt: pct(c.achevement),
-      c: C.violet,
-    })),
-  );
-  r.espace(Math.max(h1, h2) + 16);
-
-  r.section('Devoirs', `${s.devoirs.length} devoir(s) ouvert(s)`);
-  r.tableau(
-    [
-      { titre: 'Devoir', w: 46 },
-      { titre: 'Date limite', w: 17, align: 'center' },
-      { titre: 'Rendus', w: 17, align: 'center' },
-      { titre: 'Moyenne', w: 20, align: 'right' },
-    ],
-    s.devoirs.map((dv) => [
-      dv.titre,
-      dateFr(dv.fermeLe),
-      dv.eleves && dv.rendus / dv.eleves >= 0.8
-        ? PUCE.ok(`${dv.rendus} / ${dv.eleves}`)
-        : dv.rendus / Math.max(1, dv.eleves) >= 0.5
-          ? PUCE.info(`${dv.rendus} / ${dv.eleves}`)
-          : PUCE.ko(`${dv.rendus} / ${dv.eleves}`),
-      note(dv.moyenne20),
-    ]),
-    'Aucun devoir sur la période.',
-  );
-
-  const difficiles = s.exercices.slice(0, 6);
-  if (difficiles.length) {
-    r.section('Exercices à retravailler', 'du plus difficile au plus réussi');
-    r.assurer(40 + difficiles.length * 24);
-    const h = r.barres(
-      M,
-      r.y,
-      CW,
-      'Taux de réussite',
-      difficiles.map((e) => ({
-        label: `${e.titre}  (${e.eleves} élève(s), ${e.tentatives} réponses)`,
-        v: e.reussite,
-        txt: pct(e.reussite),
-        c: (e.reussite ?? 0) < 0.5 ? '#dc2626' : (e.reussite ?? 0) < 0.75 ? '#f59e0b' : '#16a34a',
-      })),
-      0,
-    );
-    r.espace(h + 16);
-  }
-
-  r.section('Détail par élève', 'temps sur la période, leçons, exercices et devoirs');
-  r.tableau(
-    [
-      { titre: 'Élève', w: 25 },
-      { titre: 'Engagement /100', w: 17, align: 'center' },
-      { titre: 'Temps', w: 11, align: 'right' },
-      { titre: 'Vidéo', w: 10, align: 'right' },
-      { titre: 'Leçons', w: 12, align: 'center' },
-      { titre: 'Réussite', w: 12, align: 'right' },
-      { titre: 'Devoirs', w: 12, align: 'right' },
-      { titre: 'Suivi', w: 18, align: 'center' },
-    ],
-    s.eleves.map((e) => [
-      `${e.nom.toUpperCase()} ${e.prenom}`,
-      puceEngagement(e.engagement.score, e.engagement.niveau),
-      duree(e.tempsPeriodeSec),
-      duree(e.videoPeriodeSec),
-      `${e.leconsTerminees} / ${e.leconsTotal}`,
-      pct(e.reussite),
-      note(e.moyenneDevoirs),
-      puceAlertes(e.alertes as Alerte[]),
-    ]),
-    'Aucun élève inscrit.',
-  );
-
-  // À retenir
-  const points: string[] = [];
-  if (k.engagementMoyen !== null) {
-    const aRelancer = k.engagementNiveaux.find((n) => n.niveau === 'DECROCHE')?.eleves ?? 0;
-    points.push(
-      `Engagement moyen de la classe : ${Math.round(k.engagementMoyen)} / 100${aRelancer ? ` (${aRelancer} élève(s) à relancer)` : ''}.`,
-    );
-  }
-  const dt = variation(k.tempsSec, k.tempsPrecedentSec);
-  if (dt !== null)
-    points.push(
-      `Le temps d'apprentissage est ${dt >= 0 ? 'en hausse' : 'en baisse'} de ${Math.abs(Math.round(dt * 100))} % par rapport à la période précédente.`,
-    );
-  const nomme = (st: string) =>
-    s.eleves.filter((e) => statut(e.alertes as Alerte[]) === st).map((e) => `${e.prenom} ${e.nom}`);
-  const inactifs = nomme('INACTIF');
-  if (inactifs.length)
-    points.push(
-      `${inactifs.length} élève(s) sans activité depuis plus de 7 jours : ${inactifs.slice(0, 8).join(', ')}${inactifs.length > 8 ? '…' : ''}.`,
-    );
-  const diff = nomme('DIFFICULTE');
-  if (diff.length)
-    points.push(
-      `${diff.length} élève(s) en difficulté aux exercices (moins de 50 % de réussite) : ${diff.slice(0, 8).join(', ')}${diff.length > 8 ? '…' : ''}.`,
-    );
-  const dur = s.exercices[0];
-  if (dur && dur.reussite !== null && dur.reussite < 0.6)
-    points.push(
-      `Exercice le plus difficile : « ${dur.titre} » (${pct(dur.reussite)} de réussite).`,
-    );
-  if (k.aCorriger) points.push(`${k.aCorriger} réponse(s) ouverte(s) attendent une correction.`);
-  if (!points.length)
-    points.push('Aucun point d’attention particulier sur la période. Bravo à la classe !');
-  r.encadre('À retenir', points, '#0f766e', '#f0fdfa');
+  composerClasse(r, s, meta);
   return r.fin();
 }
 
-// =====================================================================================
 export async function rendreEleve(s: StatsEleve, meta: MetaRapport): Promise<Buffer> {
   const r = new Rapport('Rapport individuel', meta);
-  const k = s.kpis;
-  const nom = `${s.eleve.prenom} ${s.eleve.nom}`;
-  const initiales = `${s.eleve.prenom.charAt(0)}${s.eleve.nom.charAt(0)}`.toUpperCase();
-  r.bandeau(
-    'Rapport individuel de suivi',
-    nom,
-    [
-      `Classe ${s.classe.nom} (${s.classe.niveau}) · ${periodeTexte(s.periode)}`,
-      `Préparé par ${meta.auteur}`,
-      meta.etablissement,
-    ],
-    { v: initiales, l: s.classe.nom },
-  );
-  if (meta.message) r.encadre("Mot de l'enseignant", [meta.message], C.violet, '#f5f3ff');
+  composerEleve(r, s, meta);
+  return r.fin();
+}
 
-  const joursActifs = s.jours.filter((j) => j.lectureSec + j.videoSec > 0).length;
-  r.section('Les indicateurs clés');
-  r.tuiles([
-    {
-      label: 'Temps de travail',
-      valeur: duree(k.tempsPeriodeSec),
-      sous: `${joursActifs} jour(s) actif(s) sur ${s.periode.jours}`,
-      couleur: C.violet,
-    },
-    {
-      label: 'Vidéo regardée',
-      valeur: duree(k.videoPeriodeSec),
-      sous: `${k.videosTerminees} vidéo(s) terminée(s)`,
-      couleur: C.teal,
-    },
-    {
-      label: 'Leçons terminées',
-      valeur: `${k.leconsTerminees} / ${k.leconsTotal}`,
-      sous: `temps total en leçon : ${duree(k.tempsLeconsSec)}`,
-      couleur: '#f59e0b',
-    },
-    {
-      label: 'Exercices',
-      valeur: String(k.exercices),
-      sous: 'réponses sur la période',
-      couleur: '#0891b2',
-    },
-    {
-      label: 'Réussite',
-      valeur: pct(k.reussite),
-      sous: 'aux exercices corrigés',
-      couleur: '#db2777',
-    },
-    {
-      label: 'Moyenne des devoirs',
-      valeur: note(k.moyenneDevoirs),
-      sous: `${k.devoirsRendus} / ${k.devoirsTotal} devoir(s) rendu(s)`,
-      couleur: '#4f46e5',
-    },
-  ]);
-
-  const eg = k.engagement;
-  r.section(
-    'Engagement',
-    `score ${eg.score} / 100 · ${NIVEAU_ENGAGEMENT[eg.niveau].t.replace(/s$/, '')} — effort et présence, pas les résultats`,
-    40 + eg.composantes.length * 24,
-  );
-  {
-    const h = r.barres(
-      M,
-      r.y,
-      CW,
-      'Ce qui compose le score',
-      eg.composantes.map((x) => {
-        const [lib, det] = LIBELLE_COMPOSANTE[x.cle]?.(x.brut, x.objectif) ?? [x.cle, ''];
-        return {
-          label: `${lib} (${x.poids} %) — ${det}`,
-          v: x.valeur,
-          txt: `${Math.round(x.valeur * 100)} %`,
-          c: NIVEAU_ENGAGEMENT[eg.niveau].c,
-        };
-      }),
-      0,
-    );
-    r.espace(h + 16);
-  }
-
-  r.section('Activité jour par jour', 'minutes de lecture et de vidéo', 184);
-  r.activite(s.jours);
-
-  const lecons = s.cours.flatMap((c) => c.lecons);
-  const terminees = lecons.filter((l) => l.termine).length;
-  const commencees = lecons.filter((l) => !l.termine && (l.position > 0 || l.tempsSec > 0)).length;
-  r.section('Progression dans les cours', undefined, 172);
-  const demi = (CW - 12) / 2;
-  const h1 = r.anneau(
-    M,
-    r.y,
-    demi,
-    'Avancement des leçons',
-    [
-      { label: 'Terminées', v: terminees, c: '#16a34a' },
-      { label: 'Commencées', v: commencees, c: '#f59e0b' },
-      { label: 'Pas ouvertes', v: lecons.length - terminees - commencees, c: '#cbd5e1' },
-    ],
-    pct(lecons.length ? terminees / lecons.length : null),
-    'terminées',
-  );
-  const h2 = r.barres(
-    M + demi + 12,
-    r.y,
-    demi,
-    'Par cours',
-    s.cours.slice(0, 5).map((c) => {
-      const t = c.lecons.filter((l) => l.termine).length;
-      return {
-        label: c.titre,
-        v: c.lecons.length ? t / c.lecons.length : null,
-        txt: `${t} / ${c.lecons.length}`,
-        c: C.violet,
-      };
-    }),
-  );
-  r.espace(Math.max(h1, h2) + 16);
-
-  r.section('Devoirs');
-  r.tableau(
-    [
-      { titre: 'Devoir', w: 48 },
-      { titre: 'Date limite', w: 17, align: 'center' },
-      { titre: 'Statut', w: 18, align: 'center' },
-      { titre: 'Note', w: 17, align: 'right' },
-    ],
-    s.devoirs.map((dv) => [
-      dv.titre,
-      dateFr(dv.fermeLe),
-      dv.rendu
-        ? dv.enAttente
-          ? PUCE.info('À corriger')
-          : PUCE.ok('Rendu')
-        : dv.ferme
-          ? PUCE.ko('Non rendu')
-          : PUCE.neutre('En cours'),
-      note(dv.note20),
-    ]),
-    'Aucun devoir sur la période.',
-  );
-
-  r.section('Exercices', 'les plus récents');
-  r.tableau(
-    [
-      { titre: 'Exercice', w: 46 },
-      { titre: 'Essais', w: 11, align: 'center' },
-      { titre: 'Meilleur', w: 14, align: 'right' },
-      { titre: 'Dernier', w: 14, align: 'center' },
-      { titre: 'Le', w: 15, align: 'center' },
-    ],
-    s.exercices
-      .slice(0, 10)
-      .map((e) => [
-        e.titre,
-        String(e.tentatives),
-        pct(e.meilleurScore),
-        e.dernierResultat === 'EN_ATTENTE'
-          ? PUCE.info('À corriger')
-          : e.dernierScore >= 0.75
-            ? PUCE.ok(pct(e.dernierScore))
-            : e.dernierScore >= 0.5
-              ? PUCE.info(pct(e.dernierScore))
-              : PUCE.ko(pct(e.dernierScore)),
-        dateFr(e.derniereFois),
-      ]),
-    'Aucun exercice réalisé sur la période.',
-  );
-
-  if (s.videos.length) {
-    r.section('Vidéos des leçons');
-    r.tableau(
-      [
-        { titre: 'Vidéo', w: 44 },
-        { titre: 'Cours', w: 24 },
-        { titre: 'Regardé', w: 14, align: 'right' },
-        { titre: 'Statut', w: 18, align: 'center' },
-      ],
-      s.videos
-        .slice(0, 10)
-        .map((v) => [
-          v.titre,
-          v.coursTitre,
-          duree(v.secondesVues),
-          v.termine
-            ? PUCE.ok('Terminée')
-            : v.secondesVues > 0
-              ? PUCE.info(v.dureeSec ? `En cours ${pct(v.positionMax / v.dureeSec)}` : 'En cours')
-              : PUCE.neutre('Pas vue'),
-        ]),
-    );
-  }
-
-  // Bilan
-  const forts: string[] = [];
-  const travailler: string[] = [];
-  if (k.reussite !== null && k.reussite >= 0.75)
-    forts.push(`Très bons résultats aux exercices : ${pct(k.reussite)} de réussite.`);
-  if (joursActifs >= Math.min(10, Math.ceil(s.periode.jours / 3)))
-    forts.push(`Travail régulier : ${joursActifs} jour(s) d'activité sur la période.`);
-  if (k.moyenneDevoirs !== null && k.moyenneDevoirs >= 14)
-    forts.push(`Bonne moyenne aux devoirs : ${note(k.moyenneDevoirs)}.`);
-  if (k.videosTerminees > 0)
-    forts.push(`${k.videosTerminees} vidéo(s) de cours regardée(s) en entier.`);
-  const al = k.alertes as Alerte[];
-  if (al.includes('INACTIF'))
-    travailler.push(
-      'Aucune activité depuis plus de 7 jours : un petit encouragement aidera à reprendre le rythme.',
-    );
-  if (al.includes('DIFFICULTE'))
-    travailler.push(
-      `Quelques difficultés aux exercices (${pct(k.reussite)} de réussite) : relire les leçons puis refaire les exercices.`,
-    );
-  const nonRendus = s.devoirs.filter((dv) => dv.ferme && !dv.rendu).map((dv) => `« ${dv.titre} »`);
-  if (nonRendus.length) travailler.push(`Devoir(s) non rendu(s) : ${nonRendus.join(', ')}.`);
-  if (k.leconsTotal && k.leconsTerminees / k.leconsTotal < 0.5)
-    travailler.push(
-      `Avancer dans les leçons : ${k.leconsTerminees} terminée(s) sur ${k.leconsTotal}.`,
-    );
-  if (!forts.length)
-    forts.push('Chaque effort compte : continuer à travailler un peu chaque jour.');
-  r.encadre('Points forts', forts, '#15803d', '#f0fdf4');
-  if (travailler.length) r.encadre('À travailler', travailler, '#c2410c', '#fff7ed');
+export async function rendreEtablissement(
+  s: StatsEtablissement,
+  meta: MetaRapport,
+): Promise<Buffer> {
+  const r = new Rapport('Rapport d’établissement', meta);
+  composerEtablissement(r, s, meta);
   return r.fin();
 }

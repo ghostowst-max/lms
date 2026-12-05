@@ -283,13 +283,14 @@
       "month": "Consommation du mois",
       "budget": "Part du budget mensuel utilisée",
       "calls": "{n} appel(s) ce mois-ci",
-      "howTo": "Pour activer l’IA : ajoutez la clé ANTHROPIC_API_KEY et IA_ACTIVE=true dans le fichier .env du serveur, puis redémarrez le service IA.",
+      "howTo": "Pour activer l’IA : ajoutez une clé (ANTHROPIC_API_KEY pour Claude, ou IA_FOURNISSEUR=gemini + GEMINI_API_KEY pour Gemini) et IA_ACTIVE=true dans le fichier .env du serveur, puis redémarrez le service IA.",
       "test": "Tester la configuration",
       "testing": "Test en cours…",
       "privacy": "Aucune donnée d’élève n’est envoyée lors de ce test.",
       "testOk": "Le modèle répond : « {message} » (coût {cout}, {duree} s).",
       "testKo": "Le test a échoué (code {code}).",
-      "details": "Voir le détail"
+      "details": "Voir le détail",
+      "tryLab": "Essayer l’IA (Atelier)"
     }
   },
   "exercices": {
@@ -421,7 +422,16 @@
         "PARTIEL": "Réponse partiellement correcte.",
         "INCORRECT": "Réponse incorrecte.",
         "EN_ATTENTE": "Réponse enregistrée : votre enseignant la corrigera."
-      }
+      },
+      "aiExplain": "Comprendre mon erreur avec l’IA",
+      "aiOpinion": "Avis de l’IA sur ma réponse",
+      "aiWorking": "L’IA réfléchit…",
+      "aiExplainTitle": "L’IA t’explique",
+      "aiOpinionTitle": "L’avis de l’IA (ton enseignant donnera la note)",
+      "aiTip": "Astuce :",
+      "aiNote": "Explication proposée par l’IA : en cas de doute, demande à ton enseignant.",
+      "aiQuota": "Tu as utilisé toutes tes aides de l’IA pour aujourd’hui. Reviens demain !",
+      "aiError": "L’IA n’a pas pu répondre. Réessaie dans un moment."
     }
   },
   "devoirs": {
@@ -467,7 +477,39 @@
       "open": "Ouvert",
       "upcoming": "À venir",
       "closed": "Clos"
-    }
+    },
+    "aiCol": "Remarques IA",
+    "aiBtn": "Remarques IA",
+    "aiBtnFor": "Remarques de l’IA pour {nom}",
+    "aiNothing": "Rien rendu",
+    "aiTitle": "Remarques de l’IA — {nom}",
+    "aiThinking": "L’IA analyse les réponses de l’élève…",
+    "aiScore": "Note : {total} / {sur}",
+    "aiStrengths": "Points forts",
+    "aiWork": "À travailler",
+    "aiAdvice": "Conseils",
+    "aiPerQuestion": "Les erreurs, question par question",
+    "aiQuestion": "Question {n}",
+    "aiFooter": "Remarques proposées par {modele} en {duree} s, à relire avant de les transmettre. Le nom de l’élève n’est pas envoyé à l’IA.",
+    "aiErr": {
+      "IA_INACTIVE": "L’IA est désactivée sur la plateforme.",
+      "IA_BUDGET": "Le budget IA du mois de l’établissement est atteint.",
+      "INDISPONIBLE": "Le modèle est surchargé ou indisponible. Réessayez dans un instant.",
+      "OTHER": "L’IA n’a pas pu répondre. Réessayez.",
+      "QUOTA_JOUR": "Le quota d’aide de l’IA est atteint pour aujourd’hui. Reviens demain !",
+      "RIEN_RENDU": "Il n’y a pas encore de réponse à analyser."
+    },
+    "aiProposeAll": "Proposer toutes les corrections (IA)",
+    "aiPropose": "Proposition de l’IA",
+    "aiAgain": "Nouvelle proposition",
+    "aiProposing": "L’IA corrige…",
+    "aiProposal": "Proposition de l’IA : {note} / {sur}",
+    "aiProposalHint": "La note et le commentaire ci-dessous sont pré-remplis : modifiez-les si besoin, puis validez. Rien n’est enregistré sans votre validation.",
+    "aiProposalError": "L’IA n’a pas pu proposer de correction. Réessayez ou corrigez à la main.",
+    "aiAdviceShort": "Conseil :",
+    "aiValidate": "Valider la note",
+    "aiScoreStudent": "Tes réponses corrigées : {total} justes sur {sur}",
+    "aiFooterStudent": "Bilan proposé par l’IA à partir de tes réponses. En cas de doute, demande à ton enseignant."
   },
   "cours": {
     "title": "Cours",
@@ -596,7 +638,10 @@
         "activite": "Activité",
         "exercice": "Exercice",
         "jeu": "Jeu"
-      }
+      },
+      "mediaUnavailable": "Ce fichier n’est pas disponible.",
+      "mediaLoading": "Chargement du fichier…",
+      "downloadPdf": "Télécharger « {nom} » (PDF, {taille})"
     },
     "editor": {
       "label": "Contenu de la leçon",
@@ -643,13 +688,50 @@
         "deleteRow": "Supprimer la ligne",
         "deleteColumn": "Supprimer la colonne",
         "deleteTable": "Supprimer le tableau",
-        "video": "Vidéo"
+        "video": "Vidéo",
+        "ai": "✨ Rédiger avec l’IA",
+        "media": "Image / fichier"
       },
       "videoUrl": "Lien de la vidéo YouTube",
       "videoHint": "Collez le lien (youtube.com/watch?v=… ou youtu.be/…). Les élèves ne verront pas ce lien.",
       "videoTitle": "Titre affiché sous la vidéo (facultatif)",
-      "badVideo": "Lien YouTube non reconnu."
-    }
+      "badVideo": "Lien YouTube non reconnu.",
+      "ia": {
+        "intro": "L’IA rédige une leçon structurée (introduction, parties, exemples, « À retenir », questions de compréhension). Elle s’ajoute au brouillon : relisez-la et corrigez-la avant de publier.",
+        "subject": "Sujet de la leçon",
+        "level": "Niveau",
+        "length": "Longueur",
+        "lengths": {
+          "courte": "Courte (≈ 250 mots)",
+          "moyenne": "Moyenne (≈ 500 mots)",
+          "longue": "Longue (≈ 900 mots)"
+        },
+        "instructions": "Consignes pour l’IA (facultatif)",
+        "instructionsHint": "Par exemple : « avec des exemples tirés de la vie au Maroc », « insister sur les exceptions ».",
+        "write": "Rédiger la leçon",
+        "working": "L’IA rédige la leçon…",
+        "done": "✓ Leçon rédigée par l’IA ajoutée au brouillon : relisez-la avant de publier.",
+        "error": "L’IA n’a pas pu rédiger la leçon. Réessayez.",
+        "errINDISPONIBLE": "Le modèle est surchargé. Réessayez dans un instant.",
+        "errIA_INACTIVE": "L’IA est désactivée sur la plateforme."
+      },
+      "media": {
+        "intro": "Image (PNG, JPEG, GIF, WebP — 10 Mo), son (MP3, OGG, WAV, M4A — 30 Mo), vidéo (MP4, WebM — 300 Mo) ou PDF (30 Mo). Les fichiers restent privés : seuls les élèves du cours peuvent les voir.",
+        "file": "Fichier",
+        "alt": "Description de l’image (pour les élèves malvoyants)",
+        "altHint": "Ce que montre l’image, en une phrase. Laisser vide si elle est seulement décorative.",
+        "caption": "Légende ou titre (facultatif)",
+        "width": "Largeur de l’image",
+        "sending": "Envoi en cours… {pct} %",
+        "send": "Envoyer et insérer",
+        "library": "Fichiers déjà envoyés pour ce cours (cliquer pour insérer)",
+        "reuse": "Insérer « {nom} »",
+        "errType": "Format non accepté. Formats possibles : PNG, JPEG, GIF, WebP, MP3, OGG, WAV, M4A, MP4, WebM, PDF.",
+        "errSize": "Fichier trop volumineux (image 10 Mo, son ou PDF 30 Mo, vidéo 300 Mo).",
+        "errOther": "L’envoi a échoué. Vérifiez la connexion et réessayez."
+      }
+    },
+    "newAi": "✨ Créer un cours avec l’IA"
   },
   "superAdmin": {
     "title": "Console de la plateforme",
@@ -738,7 +820,10 @@
     "myHomework": "Mes devoirs",
     "admin": "Administration",
     "stats": "Statistiques",
-    "reports": "Rapports"
+    "reports": "Rapports",
+    "aiLab": "Atelier IA",
+    "myPath": "Mon parcours",
+    "speak": "Parler avec l’IA"
   },
   "jeux": {
     "title": "Let's play",
@@ -796,7 +881,9 @@
       "ok": "Juste",
       "ko": "Faux",
       "notGraded": "À corriger"
-    }
+    },
+    "aiReview": "Bilan de l’IA sur mes réponses",
+    "aiReviewTitle": "Bilan de l’IA — {title}"
   },
   "enfant": {
     "hello": "Bonjour",
@@ -841,7 +928,8 @@
     "exCORRECT": "Super travail, continue comme ça !",
     "exPARTIEL": "Tu y es presque ! Regarde bien ce qui manque.",
     "exEN_ATTENTE": "Bien joué ! Ton enseignant va lire ta réponse.",
-    "exINCORRECT": "Pas grave : on apprend en se trompant. Essaie encore !"
+    "exINCORRECT": "Pas grave : on apprend en se trompant. Essaie encore !",
+    "hwNoMoreTries": "Déjà répondu : tu n’avais qu’un essai."
   },
   "video": {
     "player": "Lecteur vidéo : {title}",
@@ -1193,7 +1281,10 @@
       "courses": "Cours et leçons",
       "videos": "Vidéos",
       "homework": "Devoirs",
-      "exercises": "Exercices"
+      "exercises": "Exercices",
+      "skills": "Compétences",
+      "regularity": "Régularité",
+      "activities": "Activités et livres"
     },
     "col": {
       "student": "Élève",
@@ -1266,7 +1357,7 @@
       "m": "{m} min",
       "h": "{h} h {m}"
     },
-    "report": "Rapport PDF",
+    "report": "Rapport (PDF / HTML)",
     "engagement": {
       "classTitle": "Engagement de la classe",
       "classHint": "Score sur 100 calculé pour chaque élève : présence, temps passé, leçons, vidéos, exercices et activités, devoirs rendus et connexions. La réussite n’en fait pas partie.",
@@ -1305,11 +1396,168 @@
         "devoirs": "{n} rendu(s) sur {objectif}",
         "connexions": "{n} connexion(s) sur {objectif} attendues"
       }
+    },
+    "compareClasses": "Comparer les classes",
+    "adv": {
+      "trend": {
+        "HAUSSE": "En progrès",
+        "BAISSE": "En baisse",
+        "STABLE": "Stable",
+        "none": "Tendance : pas assez de semaines"
+      },
+      "evolution": {
+        "titleClass": "Évolution de la réussite, semaine par semaine",
+        "titleStudent": "Progresse-t-il ? Réussite semaine par semaine",
+        "hint": "Réussite aux exercices sur les 12 dernières semaines ; la tendance compare le début et la fin.",
+        "student": "Élève",
+        "class": "Classe",
+        "week": "Semaine du {date}",
+        "weekCol": "Semaine",
+        "answers": "{n, plural, one {# réponse} other {# réponses}}",
+        "grade": "Devoirs",
+        "empty": "Pas encore de réponse sur ces 12 semaines."
+      },
+      "position": {
+        "student": "Élève",
+        "class": "Classe",
+        "AU_DESSUS": "Au-dessus de la classe",
+        "DANS": "Dans la moyenne",
+        "EN_DESSOUS": "En dessous de la classe"
+      },
+      "skills": {
+        "classTitle": "Maîtrise par compétence",
+        "classHint": "Calculée à partir des exercices liés à chaque compétence du référentiel (les réponses récentes comptent plus).",
+        "classCaption": "Niveau de maîtrise (en %) de chaque élève pour chaque compétence",
+        "studentTitle": "Compétences",
+        "studentHint": "Ce que l’élève maîtrise, d’après les exercices liés au référentiel de compétences.",
+        "student": "Élève",
+        "acquiredShare": "Part d’élèves ayant acquis",
+        "empty": "Aucun exercice de cette classe n’est encore rattaché à une compétence. Rattachez les exercices au référentiel dans la banque d’exercices.",
+        "emptyStudent": "Pas encore de réponse à des exercices liés à une compétence.",
+        "answers": "{n, plural, one {# réponse} other {# réponses}}",
+        "level": {
+          "ACQUIS": "Acquis",
+          "EN_COURS": "En cours",
+          "NON_ACQUIS": "Non acquis"
+        },
+        "range": {
+          "ACQUIS": "(≥ 80 %)",
+          "EN_COURS": "(50 à 79 %)",
+          "NON_ACQUIS": "(< 50 %)"
+        }
+      },
+      "grades": {
+        "col": "Répartition des notes",
+        "none": "Aucune note",
+        "above": "{p} ≥ 10/20",
+        "aria": "Notes : {a} entre 0 et 5, {b} entre 5 et 10, {c} entre 10 et 15, {d} entre 15 et 20"
+      },
+      "regularity": {
+        "titleClass": "Régularité de la classe (12 semaines)",
+        "titleStudent": "Régularité du travail (12 semaines)",
+        "hint": "Chaque case est un jour : plus elle est foncée, plus il y a eu de travail.",
+        "activeAvg": "Jours actifs par élève (moyenne)",
+        "streakMedian": "Plus longue série (médiane)",
+        "activeDays": "Jours actifs",
+        "bestHour": "Heure la plus travaillée",
+        "longest": "Plus longue série",
+        "current": "Série en cours",
+        "vsClass": "Par rapport à la classe",
+        "daysN": "{n, plural, one {# jour} other {# jours}}",
+        "tipStudent": "{date} : {m} min, {r} réponse(s)",
+        "tipClass": "{date} : {n} élève(s) actif(s) sur {total}",
+        "aria": "{actifs} jours actifs sur {total}",
+        "less": "Moins",
+        "more": "Plus",
+        "hours": "Heures de travail (réponses aux exercices et activités)",
+        "hoursAria": "Heure la plus fréquente : {h} h",
+        "hourTip": "{h} h : {n} réponse(s)",
+        "days": "Jours de la semaine",
+        "weekdays": ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
+        "note": "Le temps de lecture est enregistré par jour ; les heures viennent des réponses horodatées."
+      },
+      "activities": {
+        "title": "Réussite aux activités, jeux et livres",
+        "hint": "Zones corrigées des livres et réponses notées des jeux.",
+        "empty": "Aucune réponse aux activités sur ces cours.",
+        "students": "{n, plural, one {# élève} other {# élèves}}",
+        "answers": "{n, plural, one {# réponse} other {# réponses}}",
+        "classAvg": "Moyenne de la classe : {p}"
+      },
+      "retention": {
+        "col": "Rétention (élèves à 25 / 50 / 75 / 100 %)",
+        "aria": "Sur {n} spectateurs : {a} à 25 %, {b} à 50 %, {c} à 75 %, {d} jusqu’au bout",
+        "tip": "{n} élève(s) ont atteint {s} %"
+      },
+      "risk": {
+        "listTitle": "Élèves à contacter en priorité",
+        "listHint": "Score de risque de décrochage : inactivité, réussite faible ou en baisse, devoirs non rendus.",
+        "counts": "{e} risque élevé · {m} moyen",
+        "none": "Aucun élève en risque de décrochage. 👍",
+        "studentTitle": "Risque de décrochage",
+        "studentHint": "Un seul indicateur qui combine inactivité, réussite, tendance et devoirs.",
+        "noReason": "Aucun signal d’alerte : l’élève travaille régulièrement.",
+        "level": {
+          "ELEVE": "Élevé",
+          "MOYEN": "Moyen",
+          "FAIBLE": "Faible"
+        },
+        "reason": {
+          "INACTIVITE": "Inactif",
+          "REUSSITE": "Réussite faible",
+          "BAISSE": "En baisse",
+          "DEVOIRS": "Devoirs non rendus"
+        },
+        "reasonLong": {
+          "INACTIVITE": "N’a pas travaillé depuis plusieurs jours.",
+          "REUSSITE": "Réussite faible aux exercices.",
+          "BAISSE": "Réussite en baisse ces dernières semaines.",
+          "DEVOIRS": "Des devoirs n’ont pas été rendus."
+        }
+      },
+      "subjects": {
+        "title": "Temps par matière",
+        "hint": "Lecture et vidéo sur la période, réparties par matière du cours.",
+        "empty": "Pas encore de temps enregistré par matière sur la période (suivi récent)."
+      }
+    },
+    "school": {
+      "back": "Retour aux statistiques",
+      "title": "Comparaison des classes",
+      "subtitle": "Temps, réussite et rendu des devoirs, classe par classe.",
+      "period": "Période",
+      "report": {
+        "pdf": "Rapport PDF",
+        "html": "Rapport HTML"
+      },
+      "loadError": "Impossible de charger la comparaison.",
+      "loading": "Chargement…",
+      "empty": "Aucune classe avec des élèves.",
+      "time": "Temps moyen par élève",
+      "success": "Réussite aux exercices",
+      "submitted": "Devoirs rendus",
+      "caption": "Indicateurs par classe sur {n} jours",
+      "riskHigh": "{n} élevé",
+      "riskMedium": "{n} moyen",
+      "riskNone": "Aucun",
+      "col": {
+        "class": "Classe",
+        "students": "Élèves actifs",
+        "time": "Temps moyen",
+        "success": "Réussite",
+        "trend": "Tendance",
+        "submitted": "Rendus",
+        "grade": "Moyenne devoirs",
+        "engagement": "Engagement",
+        "risk": "Risque de décrochage"
+      },
+      "downloading": "Préparation…",
+      "reportError": "Le rapport n’a pas pu être préparé. Réessayez."
     }
   },
   "rapports": {
     "title": "Rapports",
-    "subtitle": "Génère un rapport PDF clair (graphiques, indicateurs, détail) pour une classe ou un élève, puis envoie-le aux parents ou à l’établissement.",
+    "subtitle": "Génère un rapport clair (graphiques, indicateurs, détail) pour une classe ou un élève, en PDF ou en page HTML, puis envoie-le aux parents ou à l’établissement.",
     "noClass": "Aucune classe ne vous est affectée pour le moment.",
     "step1": "Quel rapport ?",
     "kind": "Type de rapport",
@@ -1324,7 +1572,7 @@
     "noStudent": "Aucun élève",
     "nbStudents": "{n} élèves",
     "period": "Période",
-    "step2": "Télécharger le PDF",
+    "step2": "Télécharger le rapport",
     "step2Hint": "Le rapport porte le logo Education Time et le filigrane de l’établissement.",
     "contentClasse": [
       "Indicateurs clés et évolution",
@@ -1342,12 +1590,11 @@
       "Exercices récents et vidéos regardées",
       "Points forts et points à travailler"
     ],
-    "download": "Télécharger le PDF",
+    "download": "Télécharger ({format})",
     "preview": "Aperçu",
     "generating": "Génération…",
-    "pdfError": "Le rapport n’a pas pu être généré. Réessayez.",
     "step3": "Envoyer par e-mail",
-    "step3Hint": "Le PDF est joint à l’e-mail. Choisissez un ou plusieurs destinataires.",
+    "step3Hint": "Le rapport est joint à l’e-mail. Choisissez un ou plusieurs destinataires.",
     "recipients": "Destinataires",
     "dest": {
       "PARENTS": "Parents",
@@ -1370,7 +1617,18 @@
     "failures": "{n} envoi(s) en échec.",
     "noParent": "Sans parent lié (rapport non envoyé) : {liste}.",
     "sendError": "L’envoi a échoué. Réessayez.",
-    "notFound": "Classe ou élève introuvable."
+    "notFound": "Classe ou élève introuvable.",
+    "fileError": "Le rapport n’a pas pu être généré. Réessayez.",
+    "format": "Format",
+    "formats": {
+      "PDF": "PDF",
+      "PDFHint": "Document A4 prêt à imprimer ou à archiver.",
+      "HTML": "Page HTML",
+      "HTMLHint": "S’ouvre dans un navigateur, s’adapte au téléphone, données des graphiques consultables."
+    },
+    "attachments": "Pièces jointes",
+    "pickFormat": "Choisissez au moins un format.",
+    "confirmFormats": "Format joint : {liste}."
   },
   "ia": {
     "usage": {
@@ -1413,7 +1671,10 @@
       "fn": {
         "CORRECTION": "Correction des réponses",
         "GENERATION": "Génération d’exercices",
-        "DIAGNOSTIC": "Test de configuration"
+        "DIAGNOSTIC": "Test de configuration",
+        "REMEDIATION": "Remédiation (entraînement élève)",
+        "EXPLICATION": "Explications et bilans (élève)",
+        "ORAL": "Entraînement oral (élève)"
       },
       "titleMe": "Ma consommation de l’IA",
       "introMe": "Vos appels à l’IA ce mois-ci : coût et tokens, jour par jour. Seuls vos propres appels sont affichés."
@@ -1436,5 +1697,316 @@
       "sub": "Coût et tokens du mois",
       "used": "{p} du budget du mois"
     }
+  },
+  "atelier": {
+    "title": "Atelier IA",
+    "subtitle": "Voyez l’IA au travail : elle corrige une réponse d’élève avec une note et des conseils, ou crée un QCM sur le sujet de votre choix.",
+    "on": "IA active",
+    "off": "L’IA n’est pas activée sur la plateforme : demandez à l’administrateur de la configurer.",
+    "model": "Modèle : {m}",
+    "seeUsage": "Voir ma consommation",
+    "tools": "Outils de l’atelier",
+    "tab": {
+      "corriger": "Corriger une réponse",
+      "generer": "Créer un QCM"
+    },
+    "correctTitle": "Réponse à corriger",
+    "otherExample": "Autre exemple ({n}/{total})",
+    "level": "Niveau",
+    "scale": "Barème",
+    "outOf": "sur {n}",
+    "question": "Question posée",
+    "expected": "Éléments de réponse attendus (facultatif)",
+    "expectedHint": "Aide l’IA à noter comme vous.",
+    "answer": "Réponse de l’élève",
+    "answerHint": "N’écrivez pas le nom de l’élève : seul le texte est envoyé.",
+    "correctBtn": "Corriger avec l’IA",
+    "working": "L’IA travaille…",
+    "correctEmpty": "Le résultat apparaîtra ici : note proposée, appréciation pour l’élève, points forts, points à améliorer et un conseil.",
+    "resultTitle": "Correction proposée",
+    "proposedGrade": "Note proposée : {note} / {bareme}",
+    "levelGood": "Bien réussi",
+    "levelMid": "Partiellement réussi",
+    "levelLow": "À retravailler",
+    "strengths": "Points forts",
+    "improve": "À améliorer",
+    "nothingToImprove": "Rien de particulier.",
+    "advice": "Conseil :",
+    "disclaimer": "Proposition de l’IA : relisez-la et ajustez la note avant de la communiquer à l’élève.",
+    "genTitle": "Créer un QCM",
+    "topic": "Sujet",
+    "topicHint": "Une notion précise donne de meilleures questions.",
+    "genExample": "Les fractions simples : moitié, tiers, quart",
+    "count": "Nombre de questions",
+    "genBtn": "Créer les questions",
+    "genDone": "{n} questions créées : cliquez sur une réponse pour vous tester.",
+    "score": "Score : {ok} / {n}",
+    "right": "Bonne réponse",
+    "wrong": "Faux",
+    "why": "Pourquoi ?",
+    "genDisclaimer": "Questions créées par l’IA : vérifiez-les avant de les donner aux élèves.",
+    "thinking": "L’IA réfléchit…",
+    "thinkingHint": "Quelques secondes en général.",
+    "usage": "Réalisé par {modele} en {duree} s · coût {cout}",
+    "errors": {
+      "IA_INACTIVE": "L’IA est désactivée sur la plateforme.",
+      "IA_BUDGET": "Le budget IA du mois de l’établissement est atteint.",
+      "LIMITE": "Trop de demandes en ce moment : réessayez dans une minute.",
+      "INDISPONIBLE": "Le modèle est surchargé ou indisponible (côté fournisseur). Réessayez dans un instant.",
+      "IA_INJOIGNABLE": "Le service IA ne répond pas. Est-il démarré ?",
+      "REFUS": "Le modèle a refusé de traiter ce contenu.",
+      "OTHER": "L’IA n’a pas pu répondre. Réessayez."
+    },
+    "examples": [
+      {
+        "niveau": "6e",
+        "bareme": "10",
+        "consigne": "Pourquoi l’invention de l’imprimerie par Gutenberg a-t-elle changé la vie des gens ? Donne deux raisons.",
+        "attendu": "Les livres coûtent moins cher et se diffusent plus vite ; plus de personnes apprennent à lire ; les idées et les savoirs circulent.",
+        "reponse": "Avant les livres etaient ecrit a la main donc c’etait tres long. Avec l’imprimerie on fait beaucoup de livres vite alors plus de gens peuvent lire."
+      },
+      {
+        "niveau": "CM2",
+        "bareme": "10",
+        "consigne": "Explique avec tes mots ce qu’est le cycle de l’eau. Cite au moins trois étapes.",
+        "attendu": "Évaporation, condensation (nuages), précipitations (pluie, neige), ruissellement ou infiltration vers les rivières et la mer.",
+        "reponse": "L’eau tombe du ciel quand il pleut et après elle va dans la mer."
+      },
+      {
+        "niveau": "CE2",
+        "bareme": "5",
+        "consigne": "Léa a 24 bonbons. Elle les partage également entre ses 4 amis. Combien chaque ami reçoit-il ? Explique ton calcul.",
+        "attendu": "24 ÷ 4 = 6 ; chaque ami reçoit 6 bonbons.",
+        "reponse": "Chaque ami a 8 bonbons parce que 24 - 4 = 20 et je partage."
+      }
+    ],
+    "hwTitle": "Donner ce QCM en devoir",
+    "hwHint": "Les questions deviennent des exercices publiés (un seul essai) et un devoir ouvert tout de suite pour la classe choisie.",
+    "hwDefaultTitle": "QCM — {sujet}",
+    "hwInstruction": "Lis bien chaque question et choisis la bonne réponse. Tu n’as qu’un seul essai !",
+    "hwName": "Titre du devoir",
+    "hwClass": "Classe",
+    "hwSubject": "Matière",
+    "hwDue": "À rendre avant le",
+    "hwCreate": "Créer le devoir ({n} questions)",
+    "hwDone": "Devoir créé : les élèves de la classe le voient dans « Mes devoirs ».",
+    "hwOpen": "Voir le devoir et les résultats",
+    "hwForbidden": "Cette classe ou cette matière ne vous est pas affectée.",
+    "hwError": "Le devoir n’a pas pu être créé. Réessayez."
+  },
+  "maitrise": {
+    "level": {
+      "A_REVOIR": "À revoir",
+      "EN_COURS": "En cours",
+      "MAITRISE": "Maîtrisé"
+    },
+    "answers": "{n, plural, =1 {1 réponse} other {# réponses}}",
+    "staffTitle": "Maîtrise par notion",
+    "staffHint": "Calculée à partir de toutes ses réponses (devoirs, entraînement), les plus récentes comptant davantage. Dans vos matières seulement.",
+    "staffEmpty": "Pas encore assez de réponses pour mesurer la maîtrise.",
+    "loadError": "La maîtrise n’a pas pu être chargée.",
+    "recoTitle": "Recommandation :",
+    "reco": "à retravailler en priorité : {liste}. L’élève peut s’entraîner avec l’IA sur ces notions depuis « Mon parcours ».",
+    "sugTitle": "Pour retravailler cette notion",
+    "sugTitleStaff": "Contenus de la plateforme que l’élève peut ouvrir",
+    "sugLesson": "Revoir la leçon",
+    "sugExercise": "Faire l’exercice",
+    "sugRedo": "Refaire l’exercice",
+    "sugActivity": "Rejouer",
+    "sugRead": "déjà lue",
+    "sugDone": "déjà réussi",
+    "sugNone": "Aucune leçon ni aucun exercice publié ne correspond encore à cette notion."
+  },
+  "parcours": {
+    "title": "Mon parcours",
+    "subtitle": "Ce que tu maîtrises déjà, et ce que tu peux encore travailler avec l’aide de l’IA.",
+    "empty": "Fais des exercices et des devoirs : ton parcours apparaîtra ici, notion par notion.",
+    "left": "{n, plural, =0 {Plus d’entraînement IA aujourd’hui : reviens demain !} =1 {Il te reste 1 entraînement IA aujourd’hui.} other {Il te reste # entraînements IA aujourd’hui.}}",
+    "group": {
+      "A_REVOIR": "À revoir",
+      "EN_COURS": "En cours",
+      "MAITRISE": "Je maîtrise"
+    },
+    "groupHint": {
+      "A_REVOIR": "Ces notions te posent encore problème : entraîne-toi, tu vas y arriver !",
+      "EN_COURS": "Tu es sur la bonne voie, encore un petit effort.",
+      "MAITRISE": "Bravo, tu maîtrises ces notions !"
+    },
+    "train": "Je m’entraîne",
+    "trainAgain": "Encore",
+    "trainFor": "M’entraîner avec l’IA sur « {notion} »",
+    "preparing": "L’IA prépare ton entraînement sur « {notion} »…",
+    "trainTitle": "Entraînement : {notion}",
+    "tip": "Astuce :",
+    "right": "Bravo !",
+    "wrong": "Pas tout à fait",
+    "why": "Pourquoi ?",
+    "allRight": "Parfait, {n} sur {n} ! Tu as bien compris.",
+    "someRight": "{ok} sur {n}. Relis l’explication et recommence : tu progresses !",
+    "back": "Retour à mon parcours",
+    "aiNote": "Entraînement préparé par l’IA à partir de tes erreurs. Il ne compte pas dans tes notes.",
+    "errQuota": "Tu as fait tous tes entraînements IA du jour. Reviens demain !",
+    "errOff": "L’entraînement IA n’est pas disponible pour le moment.",
+    "errOther": "L’IA n’a pas pu préparer ton entraînement. Réessaie dans un moment."
+  },
+  "coursIa": {
+    "back": "Retour aux cours",
+    "title": "Créer un cours avec l’IA",
+    "subtitle": "Remplissez le formulaire : l’IA propose un plan, puis rédige les leçons, crée les exercices et un jeu. Le cours reste en brouillon jusqu’à votre relecture.",
+    "stepsLabel": "Étapes",
+    "steps": {
+      "form": "Formulaire",
+      "plan": "Plan à relire",
+      "creation": "Création"
+    },
+    "subject": "Sujet du cours",
+    "subjectHint": "Par exemple : « Les fractions : comprendre, comparer et additionner ».",
+    "matiere": "Matière",
+    "niveau": "Niveau",
+    "sections": "Nombre de sections",
+    "notions": "Notions par section",
+    "duree": "Longueur des leçons",
+    "durees": {
+      "courte": "Courtes (≈ 250 mots)",
+      "moyenne": "Moyennes (≈ 500 mots)",
+      "longue": "Longues (≈ 900 mots)"
+    },
+    "exercices": "Exercices par notion",
+    "jeu": "Jeu du cours",
+    "jeux": {
+      "auto": "✨ Choix automatique",
+      "autoHint": "L’IA lit le contenu du cours et choisit le jeu le plus adapté (quiz, paires ou ordre).",
+      "fusee": "La Fusée des Questions",
+      "fuseeHint": "Quiz : la fusée fonce sur la planète qui porte la bonne réponse.",
+      "peche": "La Pêche aux Réponses",
+      "pecheHint": "Quiz : pêcher le poisson qui porte la bonne réponse.",
+      "marmottes": "Tape la Bonne Réponse",
+      "marmottesHint": "Quiz de rapidité : taper la marmotte qui montre la bonne réponse.",
+      "cartes": "Les Cartes Magiques",
+      "cartesHint": "Mémoire : retrouver les cartes qui vont ensemble.",
+      "mare": "La Mare aux Suites",
+      "mareHint": "Ordre : sauter sur les nénuphars dans le bon ordre.",
+      "chenille": "La Chenille Gourmande des Suites",
+      "chenilleHint": "Ordre : guider la chenille pour manger les éléments dans l’ordre.",
+      "aucun": "Pas de jeu",
+      "aucunHint": "Seulement les leçons et les exercices."
+    },
+    "consignes": "Consignes pour l’IA (facultatif)",
+    "consignesHint": "Par exemple : « exemples tirés de la vie au Maroc », « insister sur les exceptions ».",
+    "proposePlan": "Proposer un plan",
+    "working": "L’IA travaille…",
+    "planHint": "Relisez et modifiez le plan si besoin : chaque notion deviendra une sous-section avec une leçon « Cours » et une leçon « Exercices ».",
+    "courseTitle": "Titre du cours",
+    "description": "Description",
+    "sectionN": "Section {n}",
+    "notionN": "Notion {n}",
+    "objectif": "Objectif",
+    "willCreate": "{lecons} unités seront créées.",
+    "create": "Créer le cours",
+    "backToForm": "Modifier le formulaire",
+    "progress": "Création en cours : {n} étape(s) sur {total}…",
+    "done": "Le cours est prêt ! Relisez-le avant de le publier pour vos classes.",
+    "doneWithErrors": "Cours créé, mais {n} étape(s) ont échoué : relancez-les.",
+    "kind": {
+      "lecon": "Leçon",
+      "exercices": "Exercices",
+      "jeu": "Jeu"
+    },
+    "statut": {
+      "attente": "en attente",
+      "encours": "en cours…",
+      "ok": "terminé",
+      "erreur": "échec"
+    },
+    "open": "Ouvrir le cours",
+    "retry": "Relancer les étapes en échec",
+    "draftNote": "Le cours est en brouillon : les élèves ne le voient qu’après publication. Les exercices sont publiés en entraînement et le jeu apparaît dans « Let’s play » du cours.",
+    "errForbidden": "Cette matière ne vous est pas affectée.",
+    "err": {
+      "INDISPONIBLE": "Le modèle est surchargé. Réessayez dans un instant.",
+      "IA_INACTIVE": "L’IA est désactivée sur la plateforme.",
+      "IA_BUDGET": "Le budget IA du mois est atteint.",
+      "OTHER": "L’IA n’a pas pu répondre. Réessayez."
+    },
+    "willCreateGame": "{lecons} unités seront créées, plus le jeu « {jeu} ».",
+    "preview": "Voir en grand",
+    "previewFor": "Voir l’aperçu du jeu « {jeu} » en grand",
+    "previewAlt": "Capture du jeu « {jeu} » en pleine partie",
+    "previewNote": "Aperçu avec des questions d’exemple : votre jeu aura le même décor, avec des questions écrites par l’IA sur votre sujet.",
+    "chooseGame": "Choisir ce jeu",
+    "gameChosen": "Jeu créé : « {modele} »"
+  },
+  "oral": {
+    "title": "Parler avec l’IA",
+    "subtitle": "Je parle au micro, l’IA m’écoute et me répond à voix haute.",
+    "setup": "Avant de commencer",
+    "modeLabel": "Ce que je veux faire",
+    "mode": {
+      "CONVERSATION": "💬 Discuter avec l’IA",
+      "LECTURE": "📖 Lire à voix haute"
+    },
+    "modeHint": {
+      "CONVERSATION": "L’IA te pose des questions et tu réponds à l’oral.",
+      "LECTURE": "Tu lis un texte, l’IA te dit ce qui est réussi et les mots à retravailler."
+    },
+    "language": "Langue",
+    "lang": {
+      "fr": "Français",
+      "en": "Anglais",
+      "ar": "Arabe"
+    },
+    "topic": "Sujet de la discussion (facultatif)",
+    "topicHint": "Par exemple : mes vacances, les animaux, mon sport préféré.",
+    "textToRead": "Texte à lire",
+    "textHint": "Tu peux garder ce texte, en choisir un autre ou coller celui de ton livre.",
+    "otherText": "Un autre texte",
+    "readAloud": "Lire les réponses de l’IA à voix haute",
+    "chatTitle": "Notre conversation",
+    "readingTitle": "Ma lecture",
+    "restart": "Recommencer",
+    "introChat": "Appuie sur le micro, dis bonjour et présente-toi. Appuie encore pour envoyer. L’IA te répondra !",
+    "introReading": "Appuie sur le micro, lis le texte à voix haute, puis appuie encore pour envoyer ta lecture.",
+    "you": "Toi",
+    "tutor": "L’IA",
+    "notHeard": "(je n’ai pas bien entendu)",
+    "replay": "Réécouter la réponse",
+    "langTip": "Petit conseil :",
+    "score": "Ta lecture : {n} / 100",
+    "words": "Mots à retravailler :",
+    "advice": "Conseil :",
+    "listening": "L’IA écoute ce que tu as dit…",
+    "start": "Appuie pour parler",
+    "startReading": "Appuie pour lire",
+    "stop": "Terminer et envoyer",
+    "recording": "Je t’écoute… {s} s (au plus {max} s). Appuie pour envoyer.",
+    "left": "{n, plural, =0 {Plus d’échange possible aujourd’hui} one {Encore # échange aujourd’hui} other {Encore # échanges aujourd’hui}}",
+    "privacy": "Ta voix est envoyée à l’IA seulement pour être comprise, puis effacée : rien n’est enregistré sur la plateforme. Les réponses sont lues par la voix de ton navigateur.",
+    "errDenied": "Le micro est bloqué. Autorise le micro pour ce site (icône à gauche de l’adresse), puis réessaie.",
+    "errNoMic": "Aucun micro trouvé. Branche un micro ou un casque, puis réessaie.",
+    "errBrowser": "Ce navigateur ne permet pas d’enregistrer la voix. Utilise Chrome, Edge, Firefox ou Safari récent.",
+    "errQuota": "Tu as beaucoup parlé aujourd’hui ! Reviens demain pour continuer.",
+    "errOff": "L’IA n’est pas activée pour le moment.",
+    "errProvider": "L’IA configurée ne comprend pas la voix (il faut le fournisseur Gemini).",
+    "errLong": "C’était trop long : parle une minute au plus.",
+    "errEmpty": "Je n’ai rien entendu. Parle plus près du micro.",
+    "errOther": "L’IA n’a pas pu répondre. Réessaie dans un instant.",
+    "samples": {
+      "fr": [
+        "Le matin, Léa se lève tôt. Elle prend son petit-déjeuner, prépare son cartable et part à l’école avec son frère. Sur le chemin, ils regardent les oiseaux dans les arbres.",
+        "Le soleil est une étoile. Il nous donne la lumière et la chaleur. Sans lui, les plantes ne pourraient pas pousser et la vie sur la Terre serait impossible.",
+        "Dans la forêt, un petit renard cherche sa maman. Il appelle, il écoute, puis il entend un bruit derrière un grand chêne. Quelle joie : c’est elle !"
+      ],
+      "en": [
+        "My name is Sam. I am ten years old. I live in a small house with my family and my cat. Every morning, I walk to school with my best friend.",
+        "The sun is a star. It gives us light and heat. Plants need the sun to grow, and we need plants to live.",
+        "On Saturday, we went to the park. We played football, ate sandwiches and watched the ducks on the lake. It was a wonderful day."
+      ],
+      "ar": [
+        "ذهب سامي إلى المدرسة في الصباح الباكر. حيّا معلمه وجلس في مكانه، ثم فتح كتابه وبدأ يقرأ الدرس بانتباه.",
+        "الشمس نجم كبير. تعطينا الضوء والحرارة. بدون الشمس لا تنمو النباتات ولا تستطيع الحياة أن تستمر على الأرض.",
+        "في الحديقة أشجار كثيرة وأزهار جميلة. يلعب الأطفال فرحين، وتغني العصافير فوق الأغصان."
+      ]
+    },
+    "skipped": "Passages oubliés :"
   }
 }

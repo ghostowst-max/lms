@@ -71,8 +71,11 @@ export function LeconStaff({ coursId, leconId }: { coursId: string; leconId: str
         <LeconEditor
           key={`${l.id}`}
           leconId={l.id}
+          coursId={coursId}
           contenu={l.contenu}
           revision={l.revision}
+          sujetInitial={l.titre}
+          cours={cours.data.titre}
           onSaved={() => setMajVersions((n) => n + 1)}
         />
       ) : (

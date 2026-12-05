@@ -18,6 +18,13 @@ jobs:
         ports: ['5433:5432']
         options: >-
           --health-cmd "pg_isready -U lms" --health-interval 5s --health-timeout 5s --health-retries 10
+      # Stockage des fichiers (livres interactifs, médias des cours) : le seed y envoie les pages.
+      minio:
+        image: bitnamilegacy/minio:latest
+        env:
+          MINIO_ROOT_USER: ci-minio
+          MINIO_ROOT_PASSWORD: ci-minio-password
+        ports: ['9000:9000']
     env:
       # Valeurs propres a la CI (aucun secret reel).
       DATABASE_URL: postgresql://lms:ci-password@localhost:5433/lms
@@ -29,6 +36,9 @@ jobs:
       TOTP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       SMTP_HOST: localhost
       SMTP_PORT: '1025'
+      S3_ENDPOINT: http://localhost:9000
+      S3_ACCESS_KEY: ci-minio
+      S3_SECRET_KEY: ci-minio-password
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -44,7 +54,7 @@ jobs:
       - run: pip install -r apps/ai/requirements.txt
       - run: pnpm install --frozen-lockfile
       - name: Fichier .env pour les scripts (valeurs CI)
-        run: env | grep -E '^(DATABASE_URL|WEB_ORIGIN|NEXT_PUBLIC_API_URL|API_PORT|JWT_|TOTP_|SMTP_)' > .env
+        run: env | grep -E '^(DATABASE_URL|WEB_ORIGIN|NEXT_PUBLIC_API_URL|API_PORT|JWT_|TOTP_|SMTP_|S3_)' > .env
       - run: pnpm --filter @lms/shared build
       - run: pnpm format:check
       - run: pnpm lint

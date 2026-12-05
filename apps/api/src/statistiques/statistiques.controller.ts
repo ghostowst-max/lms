@@ -23,6 +23,12 @@ export class StatistiquesController {
     return this.stats.classes(u);
   }
 
+  /** Comparaison des classes du périmètre (établissement entier pour la direction). */
+  @Get('etablissement')
+  etablissement(@CurrentUser() u: AuthUser, @Query('jours') j?: string) {
+    return this.stats.etablissement(u, periode(j));
+  }
+
   @Get('classes/:id')
   classe(
     @CurrentUser() u: AuthUser,

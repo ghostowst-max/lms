@@ -57,6 +57,8 @@ model Etablissement {
   visionnages         VisionnageVideo[]
   activitesJour       ActiviteJour[]
   appelsIA            AppelIA[]
+  medias              Media[]
+  activitesMatiere    ActiviteJourMatiere[]
 }
 
 model Utilisateur {
@@ -103,6 +105,8 @@ model Utilisateur {
   visionnages         VisionnageVideo[]
   activitesJour       ActiviteJour[]
   appelsIA            AppelIA[]
+  mediasCrees         Media[]
+  activitesMatiere    ActiviteJourMatiere[]
   consentementsRecus  ConsentementParental[] @relation("consentEleve")
   consentementsDonnes ConsentementParental[] @relation("consentParent")
 
@@ -221,6 +225,7 @@ model Matiere {
   exercices     Exercice[]
   devoirs       Devoir[]
   cours         Cours[]
+  activitesJour ActiviteJourMatiere[]
 
   @@unique([etablissementId, code])
 }
@@ -589,8 +594,43 @@ model Cours {
   classes       CoursClasse[]
   progressions  ProgressionLecture[]
   jeux          Jeu[]
+  medias        Media[]
 
   @@index([etablissementId, auteurId])
+}
+
+enum GenreMedia {
+  IMAGE
+  AUDIO
+  VIDEO
+  PDF
+}
+
+// Fichier envoyé par un enseignant (image, audio, vidéo, PDF) : les octets sont dans MinIO/S3
+// sous `cle`, jamais en base. Type réel vérifié par signature (octets de tête) à l'envoi ; servi
+// uniquement par adresse signée de courte durée (`/fichiers/:jeton`), après contrôle d'accès au
+// cours. `coursId` = cours qui l'utilise (droits de lecture = ceux du cours).
+model Media {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  etablissementId String     @db.Uuid
+  auteurId        String     @db.Uuid
+  coursId         String?    @db.Uuid
+  genre           GenreMedia
+  mime            String
+  taille          Int
+  nom             String
+  cle             String     @unique
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int        @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  auteur        Utilisateur   @relation(fields: [auteurId], references: [id])
+  cours         Cours?        @relation(fields: [coursId], references: [id])
+
+  @@index([etablissementId, coursId])
 }
 
 /// « Let's play » : jeu éducatif HTML autonome rattaché à un cours. Il n'est jamais servi
@@ -841,6 +881,28 @@ model ActiviteJour {
   eleve         Utilisateur   @relation(fields: [eleveId], references: [id])
 
   @@unique([eleveId, jour])
+  @@index([etablissementId, jour])
+}
+
+// Même cumul, détaillé par matière (matière du cours de la leçon lue ou regardée). Table à part :
+// `ActiviteJour` garde une seule ligne par élève et par jour (élèves actifs, temps total). Cumul
+// SQL `ON CONFLICT` comme `ActiviteJour` ; pas de suppression logique (statistique dérivée).
+model ActiviteJourMatiere {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  etablissementId String   @db.Uuid
+  eleveId         String   @db.Uuid
+  matiereId       String   @db.Uuid
+  jour            DateTime @db.Date
+  lectureSec      Int      @default(0)
+  videoSec        Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  eleve         Utilisateur   @relation(fields: [eleveId], references: [id])
+  matiere       Matiere       @relation(fields: [matiereId], references: [id])
+
+  @@unique([eleveId, jour, matiereId])
   @@index([etablissementId, jour])
 }
 

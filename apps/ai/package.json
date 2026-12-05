@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node run-py.mjs -m uvicorn app.main:app --reload --port 8000",
+    "dev": "node run-py.mjs -m uvicorn app.main:app --port 8000",
+    "dev:reload": "node run-py.mjs -m uvicorn app.main:app --reload --reload-dir app --port 8000",
     "build": "node run-py.mjs -m compileall -q app",
     "lint": "node run-py.mjs -m compileall -q app",
     "test": "node run-py.mjs -m pytest -q"

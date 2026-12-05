@@ -283,7 +283,7 @@ export class LeconsService {
           version: { increment: 1 },
         },
       });
-      await this.ajouterActivite(user, { lectureSec: dto.tempsSec });
+      await this.ajouterActivite(user, l.coursId, { lectureSec: dto.tempsSec });
     } else {
       try {
         await db.progressionLecture.create({
@@ -297,7 +297,7 @@ export class LeconsService {
             tempsSec: dto.tempsSec,
           },
         });
-        await this.ajouterActivite(user, { lectureSec: dto.tempsSec });
+        await this.ajouterActivite(user, l.coursId, { lectureSec: dto.tempsSec });
         return;
       } catch (e) {
         // Deux envois simultanés : le second met à jour la ligne créée par le premier.
@@ -367,12 +367,16 @@ export class LeconsService {
         throw e;
       }
     }
-    await this.ajouterActivite(user, { videoSec: dto.secondes });
+    await this.ajouterActivite(user, l.coursId, { videoSec: dto.secondes });
   }
 
-  /** Cumul du temps d'activité du jour (UTC), en un seul ordre SQL (sûr sous concurrence). */
+  /**
+   * Cumul du temps d'activité du jour (UTC), en un seul ordre SQL (sûr sous concurrence) : total du
+   * jour (`ActiviteJour`) et détail par matière du cours (`ActiviteJourMatiere`).
+   */
   private async ajouterActivite(
     user: AuthUser,
+    coursId: string,
     t: { lectureSec?: number; videoSec?: number },
   ): Promise<void> {
     const lecture = t.lectureSec ?? 0;
@@ -385,6 +389,14 @@ export class LeconsService {
       ON CONFLICT ("eleveId", "jour") DO UPDATE SET
         "lectureSec" = "ActiviteJour"."lectureSec" + EXCLUDED."lectureSec",
         "videoSec" = "ActiviteJour"."videoSec" + EXCLUDED."videoSec",
+        "updatedAt" = now()`;
+    await this.prisma.$executeRaw`
+      INSERT INTO "ActiviteJourMatiere" ("id", "etablissementId", "eleveId", "matiereId", "jour", "lectureSec", "videoSec", "updatedAt")
+      SELECT ${randomUUID()}::uuid, ${user.etablissementId}::uuid, ${user.id}::uuid, c."matiereId", ${jour}::date, ${lecture}, ${video}, now()
+      FROM "Cours" c WHERE c."id" = ${coursId}::uuid AND c."etablissementId" = ${user.etablissementId}::uuid
+      ON CONFLICT ("eleveId", "jour", "matiereId") DO UPDATE SET
+        "lectureSec" = "ActiviteJourMatiere"."lectureSec" + EXCLUDED."lectureSec",
+        "videoSec" = "ActiviteJourMatiere"."videoSec" + EXCLUDED."videoSec",
         "updatedAt" = now()`;
   }
 }

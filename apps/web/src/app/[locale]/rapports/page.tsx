@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import type { EnvoiRapport } from '@lms/shared';
+import type { EnvoiRapport, FormatRapport } from '@lms/shared';
 import { AppShell, RequireAuth } from '@/components/app-shell';
 import { ChoixPeriode, ClasseResume, StatsClasse } from '@/components/stats';
 import {
@@ -23,6 +23,7 @@ import { useAuth } from '@/lib/auth-context';
 import { useLoad } from '@/lib/use-load';
 
 type Portee = 'classe' | 'eleve';
+const FORMATS: FormatRapport[] = ['PDF', 'HTML'];
 type Dest = EnvoiRapport['destinataires'][number];
 interface Resultat {
   envoyes: number;
@@ -155,8 +156,10 @@ function Rapports() {
   const [eleveId, setEleve] = useState<string>(params.get('eleve') ?? '');
   const [jours, setJours] = useState(Number(params.get('jours')) || 30);
   const [dest, setDest] = useState<Dest[]>(['PARENTS']);
+  const [format, setFormat] = useState<FormatRapport>('PDF');
+  const [joints, setJoints] = useState<FormatRapport[]>(['PDF']);
   const [message, setMessage] = useState('');
-  const [occupe, setOccupe] = useState<'apercu' | 'pdf' | 'envoi' | null>(null);
+  const [occupe, setOccupe] = useState<'apercu' | 'fichier' | 'envoi' | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [confirmer, setConfirmer] = useState(false);
@@ -178,16 +181,17 @@ function Rapports() {
   }, [portee, eleves, eleveId]);
 
   const pret = !!classeId && (portee === 'classe' || !!eleve);
+  const ext = format.toLowerCase();
   const chemin = () =>
     portee === 'eleve'
-      ? `/rapports/classes/${classeId}/eleves/${eleveId}/pdf?jours=${jours}`
-      : `/rapports/classes/${classeId}/pdf?jours=${jours}`;
+      ? `/rapports/classes/${classeId}/eleves/${eleveId}/${ext}?jours=${jours}`
+      : `/rapports/classes/${classeId}/${ext}?jours=${jours}`;
   const nomFichier = () =>
     portee === 'eleve' && eleve
-      ? `rapport-${eleve.prenom}-${eleve.nom}.pdf`
-      : `rapport-classe-${classe?.nom ?? ''}.pdf`;
+      ? `rapport-${eleve.prenom}-${eleve.nom}.${ext}`
+      : `rapport-classe-${classe?.nom ?? ''}.${ext}`;
 
-  async function pdf(mode: 'apercu' | 'pdf') {
+  async function generer(mode: 'apercu' | 'fichier') {
     setErreur(null);
     setOccupe(mode);
     // L'onglet est ouvert tout de suite (sinon bloqué par le navigateur), rempli ensuite.
@@ -204,7 +208,7 @@ function Rapports() {
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
       onglet?.close();
-      setErreur(t('pdfError'));
+      setErreur(t('fileError'));
     } finally {
       setOccupe(null);
     }
@@ -220,6 +224,7 @@ function Rapports() {
         classeId: classeId!,
         jours: jours as EnvoiRapport['jours'],
         destinataires: dest,
+        formats: joints,
         ...(portee === 'eleve' ? { eleveId } : {}),
         ...(message.trim() ? { message: message.trim() } : {}),
       };
@@ -233,6 +238,8 @@ function Rapports() {
 
   const cible =
     portee === 'eleve' && eleve ? `${eleve.prenom} ${eleve.nom}` : `${classe?.nom ?? ''}`;
+  const basculerJoint = (f: FormatRapport) =>
+    setJoints((s) => (s.includes(f) ? s.filter((x) => x !== f) : [...s, f]));
   const basculer = (d: Dest) =>
     setDest((s) => (s.includes(d) ? s.filter((x) => x !== d) : [...s, d]));
 
@@ -320,6 +327,27 @@ function Rapports() {
               {t('step2')}
             </h2>
             <p className="mb-4 text-sm text-muted">{t('step2Hint')}</p>
+            <fieldset className="mb-5">
+              <legend className="mb-2 text-sm font-semibold">{t('format')}</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {FORMATS.map((f) => (
+                  <label key={f} className="choice items-start">
+                    <input
+                      type="radio"
+                      name="format"
+                      checked={format === f}
+                      onChange={() => setFormat(f)}
+                    />
+                    <span className="font-semibold">
+                      {t(`formats.${f}`)}
+                      <span className="block text-sm font-normal text-muted">
+                        {t(`formats.${f}Hint`)}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <ul className="mb-5 grid gap-2 text-sm sm:grid-cols-2">
               {(t.raw(portee === 'classe' ? 'contentClasse' : 'contentEleve') as string[]).map(
                 (c) => (
@@ -331,13 +359,13 @@ function Rapports() {
               )}
             </ul>
             <div className="flex flex-wrap gap-3">
-              <Button onClick={() => pdf('pdf')} disabled={!pret || !!occupe}>
+              <Button onClick={() => generer('fichier')} disabled={!pret || !!occupe}>
                 <Icon d={ICON_PATHS.download} className="size-4" />
-                {occupe === 'pdf' ? t('generating') : t('download')}
+                {occupe === 'fichier' ? t('generating') : t('download', { format })}
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => pdf('apercu')}
+                onClick={() => generer('apercu')}
                 disabled={!pret || !!occupe}
               >
                 <Icon d={ICON_PATHS.file} className="size-4" />
@@ -377,6 +405,21 @@ function Rapports() {
                 ))}
               </div>
             </fieldset>
+            <fieldset className="mt-4">
+              <legend className="mb-2 text-sm font-semibold">{t('attachments')}</legend>
+              <div className="flex flex-wrap gap-3">
+                {FORMATS.map((f) => (
+                  <label key={f} className="choice min-w-40 items-center">
+                    <input
+                      type="checkbox"
+                      checked={joints.includes(f)}
+                      onChange={() => basculerJoint(f)}
+                    />
+                    <span className="font-semibold">{t(`formats.${f}`)}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <div className="mt-4">
               <Textarea
                 label={t('message')}
@@ -390,12 +433,16 @@ function Rapports() {
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Button
                 onClick={() => setConfirmer(true)}
-                disabled={!pret || !dest.length || !!occupe}
+                disabled={!pret || !dest.length || !joints.length || !!occupe}
               >
                 <Icon d={ICON_PATHS.send} className="size-4" />
                 {occupe === 'envoi' ? t('sending') : t('send')}
               </Button>
-              {!dest.length && <span className="text-sm text-muted">{t('pickRecipient')}</span>}
+              {(!dest.length || !joints.length) && (
+                <span className="text-sm text-muted">
+                  {!dest.length ? t('pickRecipient') : t('pickFormat')}
+                </span>
+              )}
             </div>
             {resultat && (
               <div className="mt-4 flex flex-col gap-2">
@@ -444,6 +491,9 @@ function Rapports() {
             </li>
           ))}
         </ul>
+        <p className="mb-4 text-sm text-muted">
+          {t('confirmFormats', { liste: joints.map((f) => t(`formats.${f}`)).join(' + ') })}
+        </p>
         <div className="flex justify-end gap-3">
           <Button variant="secondary" onClick={() => setConfirmer(false)}>
             {t('cancel')}

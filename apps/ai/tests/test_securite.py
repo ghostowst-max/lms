@@ -16,6 +16,7 @@ SECRET = "s" * 40
 def env_ia(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("IA_SECRET_INTERNE", SECRET)
     monkeypatch.setenv("IA_ACTIVE", "false")
+    monkeypatch.setenv("IA_FOURNISSEUR", "claude")
     monkeypatch.setenv("IA_MODELE", "claude-opus-5-5")
     monkeypatch.setenv("IA_EFFORT", "medium")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
@@ -33,6 +34,7 @@ def test_secret_obligatoire() -> None:
     assert r.status_code == 200
     assert r.json() == {
         "active": False,
+        "fournisseur": "claude",
         "cle": False,
         "operationnelle": False,
         "modele": "claude-opus-5-5",

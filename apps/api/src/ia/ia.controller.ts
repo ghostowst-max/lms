@@ -1,8 +1,19 @@
-import { Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import {
+  CorrectionIa,
+  correctionIaSchema,
+  devoirQcmIaSchema,
+  generationIaSchema,
+  leconIaSchema,
+  QuestionQcmIa,
+} from '@lms/shared';
+import type { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/auth-user';
 import { ClientIp, CurrentUser, Roles } from '../common/decorators';
+import { ZodPipe } from '../common/zod.pipe';
+import { IaPedagogieService } from './ia-pedagogie.service';
 import { IaService, UsageIA } from './ia.service';
 
 @ApiTags('ia')
@@ -11,6 +22,7 @@ export class IaController {
   constructor(
     private readonly ia: IaService,
     private readonly audit: AuditService,
+    private readonly pedagogie: IaPedagogieService,
   ) {}
 
   /** État du service IA et consommation du mois de l'établissement. */
@@ -58,5 +70,81 @@ export class IaController {
       ip,
     });
     return { message: r.resultat.message, usage: r.usage };
+  }
+
+  /**
+   * Atelier IA : correction d'une réponse ouverte (note, appréciation, points forts, conseil).
+   * Le texte est saisi par l'enseignant ; aucune identité d'élève n'est envoyée au modèle.
+   */
+  @Post('corriger')
+  @HttpCode(200)
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
+  async corriger(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(correctionIaSchema)) dto: z.output<typeof correctionIaSchema>,
+  ) {
+    return this.ia.appeler<{ resultat: CorrectionIa; usage: UsageIA }>(
+      u,
+      'CORRECTION',
+      '/v1/corriger',
+      dto,
+    );
+  }
+
+  /** Atelier IA : génération de QCM sur un sujet (questions vérifiées par le service). */
+  @Post('generer')
+  @HttpCode(200)
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
+  async generer(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(generationIaSchema)) dto: z.output<typeof generationIaSchema>,
+  ) {
+    return this.ia.appeler<{ resultat: { questions: QuestionQcmIa[] }; usage: UsageIA }>(
+      u,
+      'GENERATION',
+      '/v1/generer',
+      dto,
+    );
+  }
+
+  /** Le QCM généré devient des exercices publiés (un essai) et un devoir pour la classe. */
+  @Post('qcm/devoir')
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR')
+  qcmEnDevoir(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(devoirQcmIaSchema)) dto: z.output<typeof devoirQcmIaSchema>,
+  ) {
+    return this.pedagogie.qcmEnDevoir(u, dto);
+  }
+
+  /** Remarques de l'IA sur les résultats d'un élève à un devoir (identité non transmise). */
+  @Post('devoirs/:id/eleves/:eleveId/remarques')
+  @HttpCode(200)
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
+  remarques(
+    @CurrentUser() u: AuthUser,
+    @Param('id', new ParseUUIDPipe()) devoirId: string,
+    @Param('eleveId', new ParseUUIDPipe()) eleveId: string,
+  ) {
+    return this.pedagogie.remarquesEleve(u, devoirId, eleveId);
+  }
+
+  /** Proposition de l'IA pour une réponse ouverte « à corriger » d'un devoir (non enregistrée). */
+  @Post('traces/:traceId/proposition')
+  @HttpCode(200)
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR')
+  proposition(@CurrentUser() u: AuthUser, @Param('traceId', new ParseUUIDPipe()) traceId: string) {
+    return this.pedagogie.propositionCorrection(u, traceId);
+  }
+
+  /** Leçon rédigée par l'IA (document de leçon validé), à insérer dans l'éditeur. */
+  @Post('lecon')
+  @HttpCode(200)
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR')
+  lecon(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(leconIaSchema)) dto: z.output<typeof leconIaSchema>,
+  ) {
+    return this.pedagogie.genererLecon(u, dto);
   }
 }

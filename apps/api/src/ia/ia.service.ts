@@ -5,7 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { agreger, bornesMois, grouper, SELECT_APPEL } from './usage-ia';
 
 /** Fonctions IA journalisées (une valeur par usage, pour le suivi des coûts). */
-export type FonctionIA = 'DIAGNOSTIC' | 'CORRECTION' | 'GENERATION';
+export type FonctionIA =
+  'DIAGNOSTIC' | 'CORRECTION' | 'GENERATION' | 'REMEDIATION' | 'EXPLICATION' | 'ORAL';
 
 export interface UsageIA {
   modele: string;

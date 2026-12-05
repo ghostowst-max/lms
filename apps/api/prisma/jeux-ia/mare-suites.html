@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Mare aux Suites</title>
+<style>
+/* =====================================================================
+   Rainette et la Mare aux Nombres
+   Jeu vidéo éducatif : ranger les nombres, compter de 1 en 1, de 2 en 2,
+   de 5 en 5, de 10 en 10, et compter à l'envers.
+   Un seul fichier (HTML + CSS + JavaScript), tout est dessiné par le code.
+   ===================================================================== */
+:root {
+  --encre: #14402f;
+  --orange: #f47b20; --orange-fonce: #c25a0c;
+  --jaune: #ffd54a;
+  --vert: #1fa35c;
+  --police: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--police);
+  color: var(--encre);
+  background: #0c2b22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+button { font-family: inherit; color: inherit; border: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--jaune); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Le jeu garde un format 16/9 et remplit l'écran au maximum. */
+#jeu {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  background: #3fb6c9;
+}
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+
+/* ---------- Bandeau du haut ---------- */
+#bandeau {
+  position: absolute; left: 0; right: 0; top: 0;
+  display: flex; align-items: flex-start; gap: 1cqw;
+  padding: 1cqw 1.2cqw;
+  font-size: 2cqw;
+  font-weight: bold;
+  pointer-events: none;
+}
+#bandeau > * { pointer-events: auto; }
+.pastille {
+  background: rgba(255, 255, 255, .94);
+  border-radius: 99px;
+  padding: .5cqw 1.2cqw;
+  white-space: nowrap;
+  box-shadow: 0 .4cqw 0 rgba(10, 50, 40, .3);
+}
+.pastille.niveau { background: #1f8f5f; color: #fff; }
+.vide { filter: grayscale(1); opacity: .3; }
+.espace { flex: 1; }
+.rond {
+  width: 5cqw; height: 5cqw; min-width: 34px; min-height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .94);
+  font-size: 2.3cqw;
+  box-shadow: 0 .4cqw 0 rgba(10, 50, 40, .3);
+}
+.rond:active { transform: translateY(2px); }
+
+/* ---------- La consigne et la suite à compléter ---------- */
+#consigne {
+  display: flex; flex-direction: column; align-items: center; gap: .4cqw;
+  background: rgba(255, 255, 255, .96);
+  border-radius: 2cqw;
+  padding: .5cqw 1.6cqw .7cqw;
+  box-shadow: 0 .5cqw 0 rgba(10, 50, 40, .3);
+}
+#consigne.nouveau { animation: pop .45s ease; }
+@keyframes pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.1); } }
+#regle { font-size: 2.5cqw; }
+#regle strong { color: var(--orange-fonce); }
+#suite { display: flex; gap: .5cqw; }
+.case {
+  min-width: 4cqw;
+  padding: 0 .6cqw;
+  border-radius: 1cqw;
+  background: #d9f2e4;
+  color: #7aa893;
+  font-size: 2.6cqw;
+  line-height: 1.3;
+  text-align: center;
+}
+.case.remplie { background: var(--vert); color: #fff; animation: pop .45s ease; }
+.case.suivante { background: var(--orange); color: #fff; animation: battre 1.2s ease-in-out infinite; }
+@keyframes battre { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+/* ---------- Panneaux ---------- */
+.voile {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(12, 43, 34, .42);
+}
+.panneau {
+  background: rgba(255, 255, 255, .96);
+  border-radius: 3cqw;
+  padding: 2.2cqw 3.4cqw;
+  text-align: center;
+  max-width: 88%;
+  box-shadow: 0 1cqw 0 rgba(10, 50, 40, .35);
+  animation: arrive .45s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+@keyframes arrive { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.panneau h1 { margin: 0; font-size: 4.8cqw; line-height: 1.1; }
+.panneau h1 span { color: #1f8f5f; }
+.panneau p { margin: 1cqw 0; font-size: 2.2cqw; }
+.panneau .aide { font-size: 1.9cqw; color: #3f6b5a; }
+.bouton {
+  margin-top: 1cqw;
+  padding: 1.1cqw 4cqw;
+  min-height: 48px;
+  border-radius: 99px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 3cqw;
+  font-weight: bold;
+  box-shadow: 0 .8cqw 0 var(--orange-fonce);
+}
+.bouton:active { transform: translateY(.5cqw); box-shadow: 0 .3cqw 0 var(--orange-fonce); }
+.niveaux { display: flex; gap: 1cqw; justify-content: center; margin: 1cqw 0; }
+.niveaux button {
+  padding: .7cqw 1.1cqw;
+  min-height: 44px;
+  border-radius: 1.6cqw;
+  background: #d9f2e4;
+  font-size: 1.55cqw;
+  font-weight: bold;
+  border: .4cqw solid transparent;
+}
+.niveaux button b { display: block; font-size: 2.6cqw; }
+.niveaux button[aria-pressed="true"] { background: var(--jaune); border-color: var(--encre); }
+.grand { font-size: 6cqw; line-height: 1; margin: .6cqw 0; }
+
+#tourne {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: var(--jaune);
+  padding: 10px;
+  text-align: center;
+  font-weight: bold;
+}
+@media (orientation: portrait) and (max-width: 700px) { #tourne { display: block; } }
+</style>
+</head>
+<body>
+
+<div id="jeu">
+  <canvas id="toile" aria-label="Zone de jeu : une grenouille, une mare et des nénuphars qui portent des nombres"></canvas>
+
+  <div id="bandeau" hidden>
+    <span class="pastille niveau">Niveau <span id="aff-niveau">1</span></span>
+    <span class="pastille" id="aff-etoiles" aria-label="Étoiles du niveau"></span>
+    <span class="espace"></span>
+    <button id="consigne" type="button" aria-live="polite" title="Clique pour écouter la consigne">
+      <span id="regle"></span>
+      <span id="suite"></span>
+    </button>
+    <span class="espace"></span>
+    <button class="rond" id="btn-son" type="button" aria-label="Couper le son">🔊</button>
+    <button class="rond" id="btn-plein" type="button" aria-label="Plein écran">⛶</button>
+    <button class="rond" id="btn-accueil" type="button" aria-label="Retour à l'accueil">🏠</button>
+  </div>
+
+  <!-- Accueil -->
+  <div id="ecran-accueil" class="voile">
+    <div class="panneau">
+      <h1 id="titre-jeu">La Mare <span>aux Suites</span></h1>
+      <p>Traverse la mare en sautant sur les nénuphars <b>dans le bon ordre</b> !</p>
+      <div class="niveaux" id="choix-niveau" role="group" aria-label="Niveau de départ"></div>
+      <button class="bouton" id="btn-jouer" type="button">▶ Jouer</button>
+      <p class="aide">🖱️ Touche un nénuphar : Rainette saute dessus.<br>⌨️ Clavier : ← → pour choisir un nénuphar, Espace pour sauter.</p>
+    </div>
+  </div>
+
+  <!-- Victoire -->
+  <div id="ecran-gagne" class="voile" hidden>
+    <div class="panneau">
+      <div class="grand" id="fin-etoiles-grandes">⭐⭐⭐</div>
+      <h1>Bravo, <span>quelle traversée !</span></h1>
+      <p>🪰 <b id="fin-mouches">0</b> mouches attrapées · <b id="fin-erreurs">0</b> <span id="fin-erreurs-nom">plongeons</span></p>
+      <p id="fin-message"></p>
+      <button class="bouton" id="btn-rejouer" type="button">🔁 Rejouer</button>
+    </div>
+  </div>
+</div>
+
+<div id="tourne">📱 Tourne ton téléphone pour mieux jouer !</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   SOMMAIRE
+     1. Réglages et niveaux
+     2. État du jeu
+     3. Création des suites de nombres
+     4. Déroulement : manche, saut, bon nénuphar, plongeon, arrivée
+     5. Mise à jour du monde (à chaque image)
+     6. Dessin (mare, berges, nénuphars, grenouille, effets)
+     7. Sons et voix
+     8. Commandes et écrans
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. RÉGLAGES ET NIVEAUX
+   --------------------------------------------------------------------- */
+const L = 960, H = 540;                    // taille « logique » de la scène
+const DEPART = { x: 62, y: 318 };          // berge de gauche
+const ARRIVEE = { x: 898, y: 318 };        // berge de droite
+const RAYON = 45;                          // rayon d'un nénuphar
+const MANCHES_PAR_NIVEAU = 3;
+const POLICE = '"Comic Sans MS", "Chalkboard SE", "Comic Neue", "Trebuchet MS", sans-serif';
+
+/** Les niveaux. */
+/* =====================================================================
+   GABARIT IA (dérivé de « Rainette et la Mare aux Nombres ») : les suites
+   viennent de DONNEES, écrites par l'IA et injectées par la plateforme
+   (JSON, jamais de code). Sans données, un petit exemple.
+   DONNEES = { titre, consigne, niveaux: [{ titre, court, suites:
+               [{ consigne, elements: [3 à 6, dans l'ordre], intrus: [0 à 2] }] }] }
+   ===================================================================== */
+const DONNEES = /*__DONNEES_IA__*/null;
+const EXEMPLE = {
+  titre: 'La Mare aux Suites',
+  niveaux: [{ titre: 'Dans l\'ordre', court: 'Exemple', suites: [
+    { consigne: 'Les jours de la semaine, dans l\'ordre', elements: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'], intrus: ['avril'] },
+    { consigne: 'Du plus petit au plus grand', elements: ['3', '8', '15', '27', '40'], intrus: [] },
+    { consigne: 'Les saisons, à partir du printemps', elements: ['printemps', 'été', 'automne', 'hiver'], intrus: ['soleil'] },
+  ] }],
+};
+const NIVEAUX = [
+  null,
+  ...((DONNEES && Array.isArray(DONNEES.niveaux) && DONNEES.niveaux.length ? DONNEES : EXEMPLE).niveaux)
+    .slice(0, 5)
+    .map((n, i) => ({ court: n.court || `Manche ${i + 1}`, titre: n.titre || `Manche ${i + 1}`, suites: n.suites })),
+];
+const NB_NIVEAUX = NIVEAUX.length - 1;
+
+const alea = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const hasard = (min, max) => min + Math.random() * (max - min);
+const borner = (v, min, max) => Math.max(min, Math.min(max, v));
+const choisir = (t) => t[alea(0, t.length - 1)];
+function melanger(tableau) {
+  const copie = tableau.slice();
+  for (let i = copie.length - 1; i > 0; i--) { const j = alea(0, i); [copie[i], copie[j]] = [copie[j], copie[i]]; }
+  return copie;
+}
+
+/* ---------------------------------------------------------------------
+   2. ÉTAT DU JEU
+   --------------------------------------------------------------------- */
+const jeu = {
+  etat: 'accueil',        // 'accueil' | 'niveau' (annonce) | 'jeu' | 'gagne'
+  phase: 'choix',         // dans une manche : 'choix' | 'saut' | 'plouf' | 'arrivee'
+  niveau: 1,
+  niveauDepart: 1,
+  etoilesNiveau: 0,
+  mouches: 0,
+  erreurs: 0,
+  question: null,         // { regle, parole, suite: [...], intrus: [...] }
+  rang: 0,                // combien de nombres de la suite sont déjà trouvés
+  nenuphars: [],
+  selection: -1,          // nénuphar choisi au clavier
+  derniereRegle: '',
+  attente: 0, apres: null,
+  temps: 0,
+};
+
+/** Rainette la grenouille. */
+const rainette = {
+  x: DEPART.x, y: DEPART.y, angle: 0,
+  base: { x: DEPART.x, y: DEPART.y, nenuphar: null },   // dernier endroit sûr
+  saut: null,             // { de, vers, u, duree, cible }
+  humeur: 'normal', humeurT: 0,
+  sousLEau: 0,            // temps restant sous l'eau après un plongeon
+  langue: 0,              // temps restant de la langue tirée
+};
+const mouche = { visible: true };
+
+const ronds = [];         // ronds dans l'eau
+const particules = [];    // éclaboussures
+const textes = [];
+
+/* ---------------------------------------------------------------------
+   3. CRÉATION DES SUITES DE NOMBRES
+   Chaque manche : une suite de 5 nombres à parcourir dans l'ordre,
+   et parfois 2 intrus (des nombres qui ne sont pas dans la suite).
+   --------------------------------------------------------------------- */
+/** Suite suivante du niveau (données de l'IA) : file mélangée, rechargée quand elle est vide. */
+function creerQuestion(niveau) {
+  const n = NIVEAUX[niveau];
+  if (!jeu.file || jeu.fileNiveau !== niveau || !jeu.file.length) {
+    jeu.file = melanger(n.suites);
+    jeu.fileNiveau = niveau;
+  }
+  const d = jeu.file.shift();
+  return {
+    regle: [d.consigne, '', ''], parole: d.consigne,
+    suite: d.elements.slice(0, 6).map(String), intrus: (d.intrus || []).slice(0, 2).map(String),
+    cle: d.consigne,
+  };
+}
+
+/** Envoie le saut à la plateforme (suivi de l'enseignant, bilans de l'IA). */
+function envoyerTentative(valeur, ok) {
+  try {
+    parent.postMessage({ lms: 1, type: 'tentative', q: `${jeu.question.parole} (élément ${jeu.rang + 1})`.slice(0, 500), r: String(valeur).slice(0, 300), ok }, '*');
+  } catch (e) { /* hors de la plateforme : rien à envoyer */ }
+}
+
+/** Manches (étoiles) du niveau : pas plus que de suites. */
+function manchesDuNiveau() { return Math.min(MANCHES_PAR_NIVEAU, NIVEAUX[jeu.niveau].suites.length); }
+/** Places possibles des nénuphars : une grille un peu bousculée, sans chevauchement. */
+function placesLibres(nombre) {
+  const places = [];
+  for (let colonne = 0; colonne < 5; colonne++) {
+    for (let ligne = 0; ligne < 3; ligne++) {
+      places.push({
+        x: 208 + colonne * 136 + hasard(-16, 16),
+        y: 178 + ligne * 126 + hasard(-12, 12),
+      });
+    }
+  }
+  return melanger(places).slice(0, nombre);
+}
+
+/* ---------------------------------------------------------------------
+   4. DÉROULEMENT DU JEU
+   --------------------------------------------------------------------- */
+const $ = (s) => document.querySelector(s);
+
+function demarrer(niveau) {
+  jeu.niveau = niveau;
+  jeu.etoilesNiveau = 0;
+  jeu.mouches = 0;
+  jeu.erreurs = 0;
+  jeu.derniereRegle = '';
+  montrerEcran(null);
+  annoncerNiveau();
+}
+
+function attendre(secondes, action) { jeu.attente = secondes; jeu.apres = action; }
+
+function replacerRainette() {
+  rainette.x = DEPART.x; rainette.y = DEPART.y; rainette.angle = 0;
+  rainette.base = { x: DEPART.x, y: DEPART.y, nenuphar: null };
+  rainette.saut = null; rainette.sousLEau = 0; rainette.langue = 0;
+  rainette.humeur = 'normal';
+}
+
+/** Affiche « Niveau 2 ! » deux secondes, puis lance la manche. */
+function annoncerNiveau() {
+  jeu.etat = 'niveau';
+  jeu.nenuphars = [];
+  replacerRainette();
+  $('#consigne').hidden = true;
+  majBandeau();
+  sonNiveau();
+  attendre(2, () => { jeu.etat = 'jeu'; nouvelleManche(); });
+}
+
+/** Nouvelle manche : une suite, ses nénuphars, Rainette revient à gauche. */
+function nouvelleManche() {
+  const q = jeu.question = creerQuestion(jeu.niveau);
+  jeu.rang = 0;
+  jeu.phase = 'choix';
+  jeu.selection = -1;
+  replacerRainette();
+  mouche.visible = true;
+  const valeurs = melanger([...q.suite, ...q.intrus]);
+  const places = placesLibres(valeurs.length);
+  jeu.nenuphars = valeurs.map((valeur, i) => ({
+    valeur, x0: places[i].x, y0: places[i].y, x: places[i].x, y: places[i].y,
+    phase: Math.random() * 6, rotation: Math.random() * 6,
+    visite: false,       // Rainette y est déjà passée (bon nénuphar)
+    coule: 0,            // temps restant sous l'eau après une erreur
+    indice: 0,           // temps restant du halo « c'est celui-ci »
+    enfonce: 0,          // petit creux à l'atterrissage
+  }));
+  afficherConsigne();
+  majBandeau();
+}
+
+function nombreAttendu() { return jeu.question.suite[jeu.rang]; }
+
+/** Rainette saute vers un nénuphar (si c'est possible maintenant). */
+function sauterVers(nenuphar) {
+  if (jeu.etat !== 'jeu' || jeu.phase !== 'choix' || nenuphar.visite || nenuphar.coule > 0) return false;
+  lancerSaut({ x: nenuphar.x, y: nenuphar.y }, nenuphar);
+  jeu.phase = 'saut';
+  return true;
+}
+
+function lancerSaut(vers, cible) {
+  const de = { x: rainette.x, y: rainette.y };
+  const distance = Math.hypot(vers.x - de.x, vers.y - de.y);
+  rainette.saut = { de, vers, u: 0, duree: 0.36 + distance / 2200, cible };
+  rainette.angle = Math.atan2(vers.y - de.y, vers.x - de.x);
+  sonSaut();
+}
+
+/** Rainette atterrit : bon nénuphar, mauvais nénuphar, ou berge d'arrivée. */
+function atterrir(cible) {
+  if (cible === 'arrivee') return arriver();
+  if (cible === 'retour') { jeu.phase = 'choix'; return; }
+
+  if (cible.valeur === nombreAttendu()) {
+    // ----- Bon nénuphar -----
+    envoyerTentative(cible.valeur, true);
+    cible.visite = true;
+    cible.enfonce = 0.3;
+    rainette.base = { x: cible.x, y: cible.y, nenuphar: cible };
+    jeu.rang++;
+    ronds.push({ x: cible.x, y: cible.y, r: RAYON, vie: 0.8 });
+    rainette.humeur = 'content'; rainette.humeurT = 0.6;
+    sonBon(jeu.rang);
+    majSuite();
+    if (jeu.rang >= jeu.question.suite.length) {
+      // toute la suite est trouvée : dernier bond vers la berge
+      jeu.phase = 'arrivee';
+      attendre(0.35, () => lancerSaut(ARRIVEE, 'arrivee'));
+    } else {
+      jeu.phase = 'choix';
+    }
+  } else {
+    // ----- Mauvais nénuphar : il coule, Rainette fait un plongeon -----
+    envoyerTentative(cible.valeur, false);
+    jeu.erreurs++;
+    jeu.phase = 'plouf';
+    cible.coule = 1.6;
+    rainette.sousLEau = 0.75;
+    rainette.humeur = 'triste'; rainette.humeurT = 1.6;
+    eclabousser(cible.x, cible.y, 22);
+    ronds.push({ x: cible.x, y: cible.y, r: 20, vie: 1 });
+    const bon = jeu.nenuphars.find((n) => n.valeur === nombreAttendu());
+    bon.indice = 2.2;                               // le bon nénuphar s'illumine
+    textes.push({ x: cible.x, y: cible.y - 50, texte: 'Plouf !', vie: 1.2, couleur: '#ffffff' });
+    sonPlouf();
+    attendre(0.75, () => {                          // elle ressort de l'eau là où elle était
+      rainette.x = rainette.base.x; rainette.y = rainette.base.y;
+      ronds.push({ x: rainette.x, y: rainette.y, r: 18, vie: 0.7 });
+      jeu.phase = 'choix';
+    });
+  }
+}
+
+/** Arrivée sur la berge : Rainette attrape la mouche, une étoile est gagnée. */
+function arriver() {
+  rainette.langue = 0.32;
+  rainette.angle = -0.5;
+  rainette.humeur = 'content'; rainette.humeurT = 1.6;
+  mouche.visible = false;
+  jeu.mouches++;
+  jeu.etoilesNiveau++;
+  textes.push({ x: ARRIVEE.x - 40, y: ARRIVEE.y - 80, texte: 'Miam ! ⭐', vie: 1.4, couleur: '#fff7c2' });
+  sonMiam();
+  majBandeau();
+  attendre(1.6, () => {
+    if (jeu.etoilesNiveau >= manchesDuNiveau()) {
+      if (jeu.niveau >= NB_NIVEAUX) return victoire();
+      jeu.niveau++;
+      jeu.etoilesNiveau = 0;
+      return annoncerNiveau();
+    }
+    nouvelleManche();
+  });
+}
+
+function victoire() {
+  jeu.etat = 'gagne';
+  jeu.nenuphars = [];
+  $('#consigne').hidden = true;
+  const etoiles = jeu.erreurs <= 3 ? 3 : jeu.erreurs <= 10 ? 2 : 1;
+  $('#fin-etoiles-grandes').innerHTML = [1, 2, 3].map((n) => `<span class="${n <= etoiles ? '' : 'vide'}">⭐</span>`).join('');
+  $('#fin-mouches').textContent = jeu.mouches;
+  $('#fin-erreurs').textContent = jeu.erreurs;
+  $('#fin-erreurs-nom').textContent = jeu.erreurs > 1 ? 'plongeons' : 'plongeon';
+  $('#fin-message').textContent = etoiles === 3 ? 'Presque pas de plongeon : Rainette est restée au sec !'
+    : etoiles === 2 ? 'Très belle traversée ! Rainette a bien mangé.' : 'Tu es allé jusqu\'au bout, bravo ! Rejoue pour moins plonger.';
+  sonNiveau();
+  montrerEcran('#ecran-gagne');
+}
+
+function eclabousser(x, y, nombre) {
+  for (let i = 0; i < nombre; i++) {
+    const angle = Math.random() * Math.PI * 2, vitesse = hasard(60, 240);
+    particules.push({ x, y, vx: Math.cos(angle) * vitesse, vy: Math.sin(angle) * vitesse * 0.6 - 120, vie: hasard(0.4, 0.8), taille: hasard(3, 7) });
+  }
+}
+
+/* ---------------------------------------------------------------------
+   5. MISE À JOUR DU MONDE (dt en secondes)
+   --------------------------------------------------------------------- */
+function avancer(dt) {
+  jeu.temps += dt;
+  const t = jeu.temps;
+
+  if (jeu.apres && (jeu.attente -= dt) <= 0) {
+    const action = jeu.apres;
+    jeu.apres = null;
+    action();
+  }
+
+  // ----- Nénuphars : ils flottent doucement -----
+  for (const n of jeu.nenuphars) {
+    n.x = n.x0 + Math.sin(t * 0.7 + n.phase) * 5;
+    n.y = n.y0 + Math.cos(t * 0.9 + n.phase) * 3;
+    if (n.coule > 0) n.coule -= dt;
+    if (n.indice > 0) n.indice -= dt;
+    if (n.enfonce > 0) n.enfonce -= dt;
+  }
+
+  // ----- Rainette -----
+  if (rainette.saut) {
+    const s = rainette.saut;
+    // la cible bouge un peu : le saut vise toujours sa position actuelle
+    if (typeof s.cible === 'object') { s.vers.x = s.cible.x; s.vers.y = s.cible.y; }
+    s.u += dt / s.duree;
+    const u = Math.min(1, s.u);
+    rainette.x = s.de.x + (s.vers.x - s.de.x) * u;
+    rainette.y = s.de.y + (s.vers.y - s.de.y) * u;
+    if (u >= 1) { rainette.saut = null; atterrir(s.cible); }
+  } else if (rainette.base.nenuphar && rainette.sousLEau <= 0 && jeu.phase !== 'arrivee') {
+    // posée sur un nénuphar, elle flotte avec lui
+    rainette.x = rainette.base.nenuphar.x; rainette.y = rainette.base.nenuphar.y;
+    rainette.base.x = rainette.x; rainette.base.y = rainette.y;
+  }
+  if (rainette.sousLEau > 0) rainette.sousLEau -= dt;
+  if (rainette.langue > 0) rainette.langue -= dt;
+  if (rainette.humeurT > 0 && (rainette.humeurT -= dt) <= 0) rainette.humeur = 'normal';
+
+  // ----- Effets -----
+  if (Math.random() < dt * 0.9) ronds.push({ x: hasard(150, 810), y: hasard(130, 500), r: 4, vie: 1.4, discret: true });
+  for (let i = ronds.length - 1; i >= 0; i--) {
+    ronds[i].vie -= dt; ronds[i].r += dt * (ronds[i].discret ? 16 : 60);
+    if (ronds[i].vie <= 0) ronds.splice(i, 1);
+  }
+  for (let i = particules.length - 1; i >= 0; i--) {
+    const p = particules[i];
+    p.vie -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt;
+    if (p.vie <= 0) particules.splice(i, 1);
+  }
+  for (let i = textes.length - 1; i >= 0; i--) {
+    textes[i].vie -= dt; textes[i].y -= 30 * dt;
+    if (textes[i].vie <= 0) textes.splice(i, 1);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   6. DESSIN
+   --------------------------------------------------------------------- */
+const toile = $('#toile');
+const ctx = toile.getContext('2d');
+let echelle = 1;
+
+function ajusterToile() {
+  const cadre = toile.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  toile.width = Math.max(320, Math.round(cadre.width * ratio));
+  toile.height = Math.round(toile.width * H / L);
+  echelle = toile.width / L;
+}
+
+function ellipse(x, y, rx, ry, couleur, rotation = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+  ctx.fillStyle = couleur;
+  ctx.fill();
+}
+
+const poissons = Array.from({ length: 5 }, (_, i) => ({ y: 160 + i * 78, v: 18 + (i * 7) % 14, taille: 12 + (i * 5) % 8, decalage: i * 211, sens: i % 2 ? 1 : -1 }));
+const roseaux = [18, 44, 96, 120, 838, 866, 916, 942].map((x, i) => ({ x, h: 70 + (i * 37) % 50, y: 120 + (i * 97) % 380, phase: i * 1.1 }));
+const fleursBerge = Array.from({ length: 10 }, (_, i) => ({ x: i < 5 ? 14 + (i * 23) % 100 : 850 + (i * 29) % 100, y: 110 + (i * 83) % 410, couleur: ['#ff7eb6', '#ffe27a', '#ffffff'][i % 3] }));
+
+/** Bord ondulé de la berge (gauche : cote = -1, droite : cote = 1). */
+function bordBerge(y, cote) {
+  return cote < 0 ? 128 + Math.sin(y * 0.021) * 12 + Math.sin(y * 0.05) * 5 : L - 128 - Math.sin(y * 0.019 + 2) * 12 - Math.sin(y * 0.047) * 5;
+}
+
+function dessinerMare(t) {
+  // eau
+  const eau = ctx.createLinearGradient(0, 0, 0, H);
+  eau.addColorStop(0, '#5fd0d8');
+  eau.addColorStop(1, '#2a9bb5');
+  ctx.fillStyle = eau;
+  ctx.fillRect(0, 0, L, H);
+
+  // reflets qui glissent
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 16; i++) {
+    const x = ((i * 137 + t * 14) % (L - 240)) + 120, y = 110 + (i * 71) % 410, l = 16 + (i * 13) % 26;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + l / 2, y - 4 + Math.sin(t * 2 + i) * 2, x + l, y); ctx.stroke();
+  }
+
+  // ombres de poissons sous l'eau
+  ctx.fillStyle = 'rgba(10,70,90,.25)';
+  for (const p of poissons) {
+    const parcours = (t * p.v + p.decalage) % (L - 200);
+    const x = p.sens > 0 ? 100 + parcours : L - 100 - parcours;
+    ctx.beginPath(); ctx.ellipse(x, p.y, p.taille * 1.7, p.taille * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - p.sens * p.taille * 1.4, p.y);
+    ctx.lineTo(x - p.sens * p.taille * 2.7, p.y - p.taille * 0.9 + Math.sin(t * 8 + p.decalage) * 3);
+    ctx.lineTo(x - p.sens * p.taille * 2.7, p.y + p.taille * 0.9 + Math.sin(t * 8 + p.decalage) * 3); ctx.fill();
+  }
+
+  // ronds dans l'eau
+  for (const r of ronds) {
+    ctx.strokeStyle = `rgba(255,255,255,${borner(r.vie, 0, 1) * (r.discret ? 0.35 : 0.75)})`; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * 0.8, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+function dessinerBerges(t) {
+  for (const cote of [-1, 1]) {
+    // sable puis herbe
+    for (const [retrait, couleur] of [[0, '#e8d18f'], [14, '#6cc56b'], [30, '#4fae58']]) {
+      ctx.fillStyle = couleur;
+      ctx.beginPath();
+      ctx.moveTo(cote < 0 ? 0 : L, 0);
+      for (let y = 0; y <= H; y += 12) ctx.lineTo(bordBerge(y, cote) + cote * retrait, y);
+      ctx.lineTo(cote < 0 ? 0 : L, H);
+      ctx.fill();
+    }
+  }
+  // fleurs
+  for (const f of fleursBerge) {
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; ellipse(f.x + Math.cos(a) * 5, f.y + Math.sin(a) * 5, 3.6, 3.6, f.couleur); }
+    ellipse(f.x, f.y, 3, 3, '#f4a000');
+  }
+  // roseaux qui se balancent
+  ctx.lineCap = 'round';
+  for (const r of roseaux) {
+    const penche = Math.sin(t * 1.4 + r.phase) * 7;
+    ctx.strokeStyle = '#2f8a45'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.quadraticCurveTo(r.x, r.y - r.h * 0.5, r.x + penche, r.y - r.h); ctx.stroke();
+    ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(r.x + penche * 0.8, r.y - r.h * 0.82); ctx.lineTo(r.x + penche, r.y - r.h); ctx.stroke();
+  }
+  // pierre de départ et pierre d'arrivée
+  ellipse(DEPART.x, DEPART.y + 6, 44, 30, '#9aa7a0'); ellipse(DEPART.x - 3, DEPART.y, 40, 26, '#b9c4bd');
+  ellipse(ARRIVEE.x, ARRIVEE.y + 6, 44, 30, '#9aa7a0'); ellipse(ARRIVEE.x + 3, ARRIVEE.y, 40, 26, '#b9c4bd');
+}
+
+/* ----- Un nénuphar avec son nombre ----- */
+function dessinerNenuphar(n, t, selectionne) {
+  const cache = n.coule > 0 ? borner(Math.min(1.6 - n.coule, n.coule) * 4, 0, 1) : 0;   // 1 = complètement sous l'eau
+  const taille = (1 - cache * 0.55) * (n.enfonce > 0 ? 1 - n.enfonce * 0.25 : 1);
+  ctx.save();
+  ctx.translate(n.x, n.y);
+  ctx.globalAlpha = 1 - cache * 0.75;
+  ctx.scale(taille, taille);
+
+  // halo : indice après une erreur, ou choix au clavier
+  if (n.indice > 0) {
+    const pulsation = 0.5 + 0.5 * Math.sin(t * 14);
+    ctx.beginPath(); ctx.arc(0, 0, RAYON + 9 + pulsation * 7, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255,226,122,${0.55 + pulsation * 0.45})`; ctx.lineWidth = 8; ctx.stroke();
+  }
+  if (selectionne) {
+    ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 30;
+    ctx.beginPath(); ctx.arc(0, 0, RAYON + 8, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // ombre puis feuille (un disque avec une petite encoche)
+  ctx.save();
+  ctx.rotate(n.rotation + Math.sin(t * 0.5 + n.phase) * 0.08);
+  const feuille = (rayon, couleur) => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rayon, 0.22, Math.PI * 2 - 0.22); ctx.closePath(); ctx.fillStyle = couleur; ctx.fill(); };
+  ctx.translate(3, 6); feuille(RAYON, 'rgba(10,70,60,.3)'); ctx.translate(-3, -6);
+  feuille(RAYON, n.visite ? '#8bdc7a' : '#3fae5a');
+  feuille(RAYON - 7, n.visite ? '#a9ea98' : '#56c46c');
+  ctx.strokeStyle = 'rgba(20,90,50,.35)'; ctx.lineWidth = 2;
+  for (let i = 1; i < 7; i++) { const a = 0.22 + i * (Math.PI * 2 - 0.44) / 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * (RAYON - 9), Math.sin(a) * (RAYON - 9)); ctx.stroke(); }
+  ctx.restore();
+
+  // petite fleur rose sur les nénuphars déjà traversés
+  if (n.visite) {
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + t * 0.4; ellipse(27 + Math.cos(a) * 7, -27 + Math.sin(a) * 7, 5.5, 5.5, '#ff8fc0'); }
+    ellipse(27, -27, 4.5, 4.5, '#ffe27a');
+  }
+
+  // le nombre
+  const texte = String(n.valeur);
+  let police = texte.length > 1 ? 40 : 46;
+  ctx.font = `bold ${police}px ${POLICE}`;
+  while (police > 13 && ctx.measureText(texte).width > RAYON * 2 + 14) { police -= 2; ctx.font = `bold ${police}px ${POLICE}`; }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(3, police / 6); ctx.strokeStyle = '#14402f';
+  ctx.strokeText(texte, 0, 3);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(texte, 0, 3);
+  ctx.restore();
+}
+
+/* ----- La mouche qui attend sur la berge d'arrivée ----- */
+function positionMouche(t) {
+  return { x: ARRIVEE.x + 6 + Math.sin(t * 3.1) * 24, y: ARRIVEE.y - 78 + Math.sin(t * 4.7) * 16 };
+}
+
+function dessinerMouche(t) {
+  if (!mouche.visible || jeu.etat === 'accueil') return;
+  const m = positionMouche(t);
+  const aile = Math.abs(Math.sin(t * 40)) * 7 + 3;
+  ctx.globalAlpha = 0.7;
+  ellipse(m.x - 5, m.y - 5, 7, aile * 0.6, '#eaf8ff', -0.6); ellipse(m.x + 5, m.y - 5, 7, aile * 0.6, '#eaf8ff', 0.6);
+  ctx.globalAlpha = 1;
+  ellipse(m.x, m.y, 6, 5, '#2b2b3a');
+  ellipse(m.x + 4, m.y - 1, 2, 2, '#e5484d');
+}
+
+/* ----- Libellules (décor) ----- */
+function dessinerLibellules(t) {
+  [[330, 250, 0, '#39c0ff'], [650, 330, 2.2, '#ff9be0']].forEach(([cx, cy, k, couleur]) => {
+    const x = cx + Math.sin(t * 0.5 + k) * 230, y = cy + Math.sin(t * 0.9 + k * 2) * 130;
+    const sens = Math.cos(t * 0.5 + k) >= 0 ? 1 : -1;
+    const aile = Math.abs(Math.sin(t * 30 + k)) * 6 + 3;
+    ctx.globalAlpha = 0.55;
+    ellipse(x, y - aile, 13, 4, '#fff', 0.3 * sens); ellipse(x, y + aile, 13, 4, '#fff', -0.3 * sens);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = couleur; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - sens * 16, y); ctx.lineTo(x + sens * 8, y); ctx.stroke();
+    ellipse(x + sens * 10, y, 4, 4, '#1b4a5e');
+  });
+}
+
+/* ----- Rainette ----- */
+function dessinerRainette(t) {
+  if (jeu.etat === 'accueil') return;
+  if (rainette.sousLEau > 0) return;                  // elle est sous l'eau : on ne voit que les éclaboussures
+
+  const s = rainette.saut;
+  const hauteur = s ? Math.sin(Math.min(1, s.u) * Math.PI) : 0;       // 0 au sol, 1 au sommet du saut
+  const taille = 1 + hauteur * 0.45;
+  const respiration = Math.sin(t * 3) * 0.03;
+
+  // ombre (elle s'écarte pendant le saut)
+  ctx.globalAlpha = 0.22;
+  ellipse(rainette.x + hauteur * 10, rainette.y + 8 + hauteur * 34, 30 - hauteur * 6, 20 - hauteur * 5, '#000');
+  ctx.globalAlpha = 1;
+
+  // langue tirée vers la mouche
+  if (rainette.langue > 0) {
+    const m = positionMouche(t);
+    const u = Math.sin((1 - rainette.langue / 0.32) * Math.PI);
+    ctx.strokeStyle = '#ff6b8b'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(rainette.x, rainette.y - 10); ctx.lineTo(rainette.x + (m.x - rainette.x) * u, rainette.y - 10 + (m.y - rainette.y + 10) * u); ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.translate(rainette.x, rainette.y - hauteur * 26);
+  ctx.rotate(rainette.angle + Math.PI / 2);            // le dessin regarde vers le haut ; on le tourne vers la direction du saut
+  ctx.scale(taille, taille);
+
+  const etire = s ? 1 : 0;                             // pattes étirées en l'air
+  // pattes arrière
+  for (const cote of [-1, 1]) {
+    ctx.save(); ctx.translate(cote * 20, 14); ctx.rotate(cote * (0.5 + etire * 0.5));
+    ellipse(0, 6 + etire * 8, 9, 15 + etire * 7, '#3aa655');
+    ellipse(cote * 3, 22 + etire * 18, 10, 6, '#2f8f47');
+    ctx.restore();
+  }
+  // pattes avant
+  for (const cote of [-1, 1]) ellipse(cote * 20, -12 - etire * 8, 7, 11, '#3aa655', cote * 0.6);
+  // corps
+  ellipse(0, 4, 24, 27 + respiration * 30, '#4cc267');
+  ellipse(0, 8, 15, 17, '#8fe08f');
+  // taches
+  ellipse(-10, 14, 4, 3, '#3aa655'); ellipse(9, 18, 3, 2.5, '#3aa655');
+  // tête
+  ellipse(0, -16, 21, 17, '#4cc267');
+  // yeux
+  for (const cote of [-1, 1]) {
+    ellipse(cote * 12, -27, 9.5, 9.5, '#4cc267');
+    ellipse(cote * 12, -28, 7.5, 7.5, '#fff');
+    ctx.strokeStyle = '#14402f'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    if (rainette.humeur === 'content') { ctx.beginPath(); ctx.arc(cote * 12, -27, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    else if (rainette.humeur === 'triste') { ctx.beginPath(); ctx.moveTo(cote * 12 - 3, -31); ctx.lineTo(cote * 12 + 3, -25); ctx.moveTo(cote * 12 + 3, -31); ctx.lineTo(cote * 12 - 3, -25); ctx.stroke(); }
+    else if ((t % 3.6) < 0.12) { ctx.beginPath(); ctx.moveTo(cote * 12 - 5, -28); ctx.lineTo(cote * 12 + 5, -28); ctx.stroke(); }
+    else ellipse(cote * 12, -29, 3.6, 4.2, '#14402f');
+  }
+  // sourire
+  ctx.strokeStyle = '#14402f'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  if (rainette.humeur === 'triste') ctx.arc(0, -8, 8, Math.PI * 1.15, Math.PI * 1.85);
+  else ctx.arc(0, -17, 10, Math.PI * 0.15, Math.PI * 0.85);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function dessinerEffets() {
+  ctx.fillStyle = '#eafcff';
+  for (const p of particules) { ctx.globalAlpha = borner(p.vie * 2.5, 0, 1); ctx.beginPath(); ctx.arc(p.x, p.y, p.taille, 0, Math.PI * 2); ctx.fill(); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const m of textes) {
+    ctx.globalAlpha = borner(m.vie * 2, 0, 1);
+    ctx.font = `bold 32px ${POLICE}`;
+    ctx.lineWidth = 7; ctx.strokeStyle = '#14402f';
+    ctx.strokeText(m.texte, borner(m.x, 110, L - 110), m.y);
+    ctx.fillStyle = m.couleur;
+    ctx.fillText(m.texte, borner(m.x, 110, L - 110), m.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function dessinerAnnonce() {
+  if (jeu.etat !== 'niveau') return;
+  const apparition = borner((2 - jeu.attente) * 4, 0, 1);
+  const taille = 0.6 + 0.4 * apparition + Math.sin(jeu.temps * 6) * 0.02;
+  ctx.save();
+  ctx.translate(L / 2, 270);
+  ctx.scale(taille, taille);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = `bold 92px ${POLICE}`;
+  ctx.lineWidth = 16; ctx.strokeStyle = '#fff'; ctx.strokeText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.fillStyle = '#1f8f5f'; ctx.fillText(`Niveau ${jeu.niveau} !`, 0, 0);
+  ctx.font = `bold 38px ${POLICE}`;
+  ctx.lineWidth = 10; ctx.strokeText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.fillStyle = '#14402f'; ctx.fillText(NIVEAUX[jeu.niveau].titre, 0, 78);
+  ctx.restore();
+}
+
+function dessiner() {
+  const t = jeu.temps;
+  ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+  dessinerMare(t);
+  dessinerBerges(t);
+  jeu.nenuphars.forEach((n, i) => dessinerNenuphar(n, t, i === jeu.selection && jeu.phase === 'choix'));
+  dessinerMouche(t);
+  dessinerRainette(t);
+  dessinerLibellules(t);
+  dessinerEffets();
+  dessinerAnnonce();
+}
+
+let dernierInstant = 0;
+function boucle(instant) {
+  const dt = Math.min(0.05, (instant - dernierInstant) / 1000 || 0);
+  dernierInstant = instant;
+  avancer(dt);
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+
+/* ---------------------------------------------------------------------
+   7. SONS ET VOIX (fabriqués par le navigateur, aucun fichier)
+   --------------------------------------------------------------------- */
+let sonActif = true;
+let contexteAudio = null;
+
+function jouerNotes(notes, forme = 'sine') {
+  if (!sonActif) return;
+  try {
+    const Contexte = window.AudioContext || window.webkitAudioContext;
+    if (!Contexte) return;
+    if (!contexteAudio) contexteAudio = new Contexte();
+    if (contexteAudio.state === 'suspended') contexteAudio.resume();
+    const t0 = contexteAudio.currentTime;
+    for (const [frequence, debut, duree, fin] of notes) {
+      const oscillateur = contexteAudio.createOscillator();
+      const volume = contexteAudio.createGain();
+      oscillateur.type = forme;
+      oscillateur.frequency.setValueAtTime(frequence, t0 + debut);
+      if (fin) oscillateur.frequency.exponentialRampToValueAtTime(fin, t0 + debut + duree);
+      volume.gain.setValueAtTime(0.0001, t0 + debut);
+      volume.gain.exponentialRampToValueAtTime(0.16, t0 + debut + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+      oscillateur.connect(volume).connect(contexteAudio.destination);
+      oscillateur.start(t0 + debut);
+      oscillateur.stop(t0 + debut + duree + 0.05);
+    }
+  } catch (erreurAudio) { /* le son est facultatif */ }
+}
+const sonSaut = () => jouerNotes([[260, 0, 0.16, 620]], 'triangle');
+/** Chaque bon nénuphar joue une note plus haute : la suite devient une petite gamme. */
+const sonBon = (rang) => jouerNotes([[[523, 587, 659, 784, 880][rang - 1] || 880, 0, 0.2]]);
+const sonPlouf = () => jouerNotes([[340, 0, 0.25, 80], [140, 0.1, 0.3, 60]], 'triangle');
+const sonMiam = () => jouerNotes([[880, 0, 0.1], [1175, 0.1, 0.1], [1568, 0.2, 0.3]]);
+const sonNiveau = () => jouerNotes([[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.4]]);
+
+/** Lit la consigne à voix haute. */
+function lireConsigne() {
+  if (!('speechSynthesis' in window) || !jeu.question) return;
+  try {
+    window.speechSynthesis.cancel();
+    const parole = new SpeechSynthesisUtterance(jeu.question.parole);
+    parole.lang = 'fr-FR';
+    parole.rate = 0.85;
+    window.speechSynthesis.speak(parole);
+  } catch (erreurVoix) { /* la voix est facultative */ }
+}
+
+/* ---------------------------------------------------------------------
+   8. COMMANDES ET ÉCRANS
+   --------------------------------------------------------------------- */
+function afficherConsigne() {
+  const bouton = $('#consigne');
+  bouton.hidden = false;
+  const regle = $('#regle');
+  regle.innerHTML = '';
+  const [debut, fort, fin] = jeu.question.regle;
+  const gras = document.createElement('strong');
+  gras.textContent = fort;
+  regle.append(debut, gras, fin);
+  majSuite();
+  bouton.classList.remove('nouveau');
+  void bouton.offsetWidth;
+  bouton.classList.add('nouveau');
+}
+
+/** Les cases de la suite : remplies au fur et à mesure des bons sauts. */
+function majSuite() {
+  const zone = $('#suite');
+  zone.innerHTML = '';
+  jeu.question.suite.forEach((valeur, i) => {
+    const boite = document.createElement('span');
+    boite.className = 'case' + (i < jeu.rang ? ' remplie' : i === jeu.rang ? ' suivante' : '');
+    boite.textContent = i < jeu.rang ? valeur : '?';
+    zone.appendChild(boite);
+  });
+}
+
+function majBandeau() {
+  $('#bandeau').hidden = jeu.etat === 'accueil';
+  $('#aff-niveau').textContent = jeu.niveau;
+  $('#aff-etoiles').innerHTML = Array.from({ length: jeu.etat === 'accueil' ? MANCHES_PAR_NIVEAU : manchesDuNiveau() },
+    (_, i) => `<span class="${i < jeu.etoilesNiveau ? '' : 'vide'}">⭐</span>`).join('');
+}
+
+function montrerEcran(selecteur) {
+  for (const id of ['#ecran-accueil', '#ecran-gagne']) $(id).hidden = id !== selecteur;
+}
+
+function retourAccueil() {
+  jeu.etat = 'accueil';
+  jeu.apres = null;
+  jeu.nenuphars = [];
+  replacerRainette();
+  majBandeau();
+  montrerEcran('#ecran-accueil');
+}
+
+function choisirNiveauDepart(niveau) {
+  jeu.niveauDepart = niveau;
+  document.querySelectorAll('#choix-niveau button').forEach((b) =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.niveau) === niveau)));
+}
+
+/** Clic ou doigt sur un nénuphar : Rainette saute dessus. */
+function pointer(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  evenement.preventDefault();
+  const cadre = toile.getBoundingClientRect();
+  viser((evenement.clientX - cadre.left) * L / cadre.width, (evenement.clientY - cadre.top) * H / cadre.height);
+}
+
+function viser(x, y) {
+  const nenuphar = jeu.nenuphars.find((n) => Math.hypot(x - n.x, y - n.y) < RAYON + 6);
+  if (nenuphar) { jeu.selection = -1; sauterVers(nenuphar); }
+}
+
+/** Clavier : ← → parcourent les nénuphars encore libres (de gauche à droite), Espace saute. */
+function clavier(evenement) {
+  if (jeu.etat !== 'jeu') return;
+  const touche = evenement.key;
+  const libres = jeu.nenuphars.map((n, i) => i).filter((i) => !jeu.nenuphars[i].visite)
+    .sort((a, b) => jeu.nenuphars[a].x0 - jeu.nenuphars[b].x0 || jeu.nenuphars[a].y0 - jeu.nenuphars[b].y0);
+  if (touche === 'ArrowRight' || touche === 'ArrowLeft' || touche === 'ArrowDown' || touche === 'ArrowUp') {
+    if (!libres.length) return;
+    const pas = touche === 'ArrowRight' || touche === 'ArrowDown' ? 1 : -1;
+    const place = libres.indexOf(jeu.selection);
+    jeu.selection = libres[place < 0 ? (pas > 0 ? 0 : libres.length - 1) : (place + pas + libres.length) % libres.length];
+  } else if (touche === ' ' || touche === 'Enter') {
+    if (evenement.target !== document.body) return;
+    if (jeu.selection >= 0 && jeu.nenuphars[jeu.selection]) sauterVers(jeu.nenuphars[jeu.selection]);
+  } else return;
+  evenement.preventDefault();
+}
+
+function basculerPleinEcran() {
+  const cible = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else {
+    const demande = cible.requestFullscreen || cible.webkitRequestFullscreen;
+    const resultat = demande.call(cible);
+    if (resultat && resultat.catch) resultat.catch(() => {});
+  }
+}
+
+function initialiser() {
+  const d = DONNEES && DONNEES.titre ? DONNEES : EXEMPLE;
+  document.title = d.titre;
+  $('#titre-jeu').textContent = d.titre;
+  for (let n = 1; n <= NB_NIVEAUX; n++) {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.dataset.niveau = n;
+    bouton.innerHTML = `<b>${n}</b>${NIVEAUX[n].court}`;
+    bouton.setAttribute('aria-label', `Niveau ${n} : ${NIVEAUX[n].titre}`);
+    bouton.addEventListener('click', () => choisirNiveauDepart(n));
+    $('#choix-niveau').appendChild(bouton);
+  }
+  choisirNiveauDepart(1);
+
+  $('#btn-jouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-rejouer').addEventListener('click', () => demarrer(jeu.niveauDepart));
+  $('#btn-accueil').addEventListener('click', retourAccueil);
+  $('#consigne').addEventListener('click', lireConsigne);
+  $('#btn-son').addEventListener('click', () => {
+    sonActif = !sonActif;
+    $('#btn-son').textContent = sonActif ? '🔊' : '🔇';
+    $('#btn-son').setAttribute('aria-label', sonActif ? 'Couper le son' : 'Remettre le son');
+  });
+  const racine = document.documentElement;
+  if (racine.requestFullscreen || racine.webkitRequestFullscreen) $('#btn-plein').addEventListener('click', basculerPleinEcran);
+  else $('#btn-plein').hidden = true;
+  // après un clic sur un bouton, la barre d'espace doit rester une commande de jeu
+  document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => b.blur()));
+
+  toile.addEventListener('pointerdown', pointer);
+  window.addEventListener('keydown', clavier);
+  window.addEventListener('resize', ajusterToile);
+
+  ajusterToile();
+  majBandeau();
+  requestAnimationFrame(boucle);
+}
+
+initialiser();
+</script>
+</body>
+</html>

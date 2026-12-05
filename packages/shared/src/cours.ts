@@ -32,6 +32,7 @@ const BLOCS_RACINE = new Set([
   'exercice',
   'activite',
   'video',
+  'media',
 ]);
 /** Enfants autorisés par type de nœud (liste blanche). */
 const ENFANTS: Record<string, ReadonlySet<string>> = {
@@ -54,7 +55,37 @@ const ENFANTS: Record<string, ReadonlySet<string>> = {
   exercice: new Set(),
   activite: new Set(),
   video: new Set(),
+  media: new Set(),
 };
+
+/** Fichiers des cours stockés par la plateforme (MinIO/S3). */
+export const GENRES_MEDIA = ['IMAGE', 'AUDIO', 'VIDEO', 'PDF'] as const;
+export type GenreMedia = (typeof GENRES_MEDIA)[number];
+
+/** Média tel que le reçoit le navigateur : `url` = adresse signée de courte durée. */
+export interface MediaInfo {
+  id: string;
+  genre: GenreMedia;
+  mime: string;
+  nom: string;
+  taille: number;
+  url: string;
+}
+
+export const adressesMediasSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(200),
+});
+
+/** Identifiants des médias d'un document (pour demander leurs adresses en une fois). */
+export function mediasDuContenu(doc: NoeudDoc): string[] {
+  const ids = new Set<string>();
+  const rec = (n: NoeudDoc) => {
+    if (n.type === 'media' && typeof n.attrs?.['mediaId'] === 'string') ids.add(n.attrs['mediaId']);
+    n.content?.forEach(rec);
+  };
+  rec(doc);
+  return [...ids];
+}
 const MARQUES = new Set(['bold', 'italic', 'underline', 'code', 'link']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const entierPositif = (v: unknown, max: number): boolean =>
@@ -208,6 +239,18 @@ export function validerContenu(doc: unknown): string[] {
         if (a['titre'] != null && !(typeof a['titre'] === 'string' && a['titre'].length <= 200))
           err('Titre de vidéo invalide');
         break;
+      // Fichier de la plateforme : seul son identifiant est stocké (jamais d'URL), l'adresse
+      // signée est demandée à la lecture après contrôle des droits.
+      case 'media':
+        if (typeof a['mediaId'] !== 'string' || !UUID.test(a['mediaId'])) err('Média invalide');
+        if (!(GENRES_MEDIA as readonly unknown[]).includes(a['genre']))
+          err('Genre de média invalide');
+        for (const k of ['alt', 'legende'])
+          if (a[k] != null && !(typeof a[k] === 'string' && (a[k] as string).length <= 300))
+            err('Texte de média invalide');
+        if (a['largeur'] != null && !entierPositif(a['largeur'], 100))
+          err('Largeur de média invalide');
+        break;
       case 'tableCell':
       case 'tableHeader':
         for (const k of ['colspan', 'rowspan'])
@@ -339,6 +382,9 @@ export const PERIODES_STATS = [7, 30, 90] as const;
 
 /** Destinataires possibles d'un rapport PDF. */
 export const DESTINATAIRES_RAPPORT = ['PARENTS', 'ETABLISSEMENT'] as const;
+/** Formats de rapport : PDF (A4) ou page HTML autonome (s'ouvre dans un navigateur). */
+export const FORMATS_RAPPORT = ['PDF', 'HTML'] as const;
+export type FormatRapport = (typeof FORMATS_RAPPORT)[number];
 /**
  * Envoi d'un rapport par e-mail. Sans `eleveId` : rapport de classe à l'établissement ; « PARENTS »
  * envoie alors à chaque famille le rapport de SON enfant (jamais celui de la classe).
@@ -349,6 +395,8 @@ export const envoiRapportSchema = z.object({
   jours: z.union([z.literal(7), z.literal(30), z.literal(90)]),
   destinataires: z.array(z.enum(DESTINATAIRES_RAPPORT)).min(1).max(2),
   message: z.string().trim().max(1000).optional(),
+  /** Pièce(s) jointe(s) : PDF, page HTML autonome, ou les deux. */
+  formats: z.array(z.enum(FORMATS_RAPPORT)).min(1).max(2).default(['PDF']),
 });
 export type EnvoiRapport = z.infer<typeof envoiRapportSchema>;
 
