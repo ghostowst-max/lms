@@ -6,6 +6,8 @@ import { JEU_HTML_MAX } from '@lms/shared';
 import { Alert, Button, Icon, ICON_PATHS, Input, useToast } from './ui';
 import { Link } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
+import { ModalePartager } from './partage-activite';
 import { useLoad } from '@/lib/use-load';
 
 export interface JeuResume {
@@ -27,6 +29,10 @@ export function JeuxCours({ coursId, editable }: { coursId: string; editable: bo
   const t = useTranslations('jeux');
   const c = useTranslations('common');
   const toast = useToast();
+  const { user } = useAuth();
+  const partageur = user?.role === 'ENSEIGNANT' || user?.role === 'ADMINISTRATEUR';
+  const a = useTranslations('activites');
+  const [partage, setPartage] = useState<JeuResume | null>(null);
   const { data, reload } = useLoad<JeuResume[]>(`/cours/${coursId}/jeux`);
   const jeux = data ?? [];
   if (!editable && jeux.length === 0) return null;
@@ -79,6 +85,16 @@ export function JeuxCours({ coursId, editable }: { coursId: string; editable: bo
                   <Icon d={ICON_PATHS.play} size={16} />
                   {t('play')}
                 </Link>
+                {partageur && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    aria-label={a('shareTitle', { title: j.titre })}
+                    onClick={() => setPartage(j)}
+                  >
+                    {a('qrAndLink')}
+                  </button>
+                )}
                 {editable && (
                   <button
                     type="button"
@@ -96,6 +112,9 @@ export function JeuxCours({ coursId, editable }: { coursId: string; editable: bo
         ))}
       </ul>
       {editable && <AjoutJeu coursId={coursId} onAdded={reload} />}
+      {partage && (
+        <ModalePartager jeuId={partage.id} titre={partage.titre} onClose={() => setPartage(null)} />
+      )}
     </section>
   );
 }

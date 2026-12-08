@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode } from 'react';
+import { Fragment, ReactNode } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { GenreMedia, lienSur, mediasDuContenu, NoeudDoc, videosDuContenu } from '@lms/shared';
@@ -73,9 +73,11 @@ export function RichContent({
     }, base);
 
   const enfants = (n: NoeudDoc): ReactNode =>
-    (n.content ?? []).map((c, i) => <Noeud key={i} n={c} />);
+    (n.content ?? []).map((c, i) => <Fragment key={i}>{rendre(c)}</Fragment>);
 
-  function Noeud({ n }: { n: NoeudDoc }): ReactNode {
+  // Simple fonction, pas un composant : un composant défini ici changerait d'identité à chaque
+  // rendu et React recréerait tout le contenu (iframe rechargé, plein écran quitté).
+  function rendre(n: NoeudDoc): ReactNode {
     switch (n.type) {
       case 'text':
         return marquer(n, n.text ?? '');

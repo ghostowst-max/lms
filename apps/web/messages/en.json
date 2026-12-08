@@ -823,7 +823,9 @@
     "reports": "Reports",
     "aiLab": "AI workshop",
     "myPath": "My path",
-    "speak": "Talk with the AI"
+    "speak": "Talk with the AI",
+    "activities": "QR activities",
+    "myActivities": "My activities"
   },
   "jeux": {
     "title": "Let's play",
@@ -2008,5 +2010,148 @@
       ]
     },
     "skipped": "Skipped parts:"
+  },
+  "activites": {
+    "title": "Activities to share",
+    "intro": "Create a game, then give it to a class with a link and a QR code.",
+    "myTitle": "My activities",
+    "myIntro": "The games your teachers sent you.",
+    "new": "Create an activity",
+    "empty": "No activity yet.",
+    "back": "Back to activities",
+    "play": "Play",
+    "try": "Try it",
+    "qrAndLink": "QR code and link",
+    "answers": "Student answers",
+    "disable": "Disable link",
+    "disabled": "Link disabled.",
+    "alreadySent": "sent to the class",
+    "shareTitle": "Share “{title}”",
+    "forClass": "Only for students of class {classe}, who must sign in.",
+    "qrAlt": "QR code for the activity “{title}”",
+    "downloadQr": "Download the QR code",
+    "link": "Activity link",
+    "copy": "Copy",
+    "copied": "Link copied.",
+    "localWarning": "“localhost” address: it only works on this computer, not on a phone.",
+    "message": "Message to the class (optional)",
+    "send": "Send the link to class {classe}",
+    "sending": "Sending…",
+    "sent": "E-mails sent: {envoyes}. Failed: {echecs}.",
+    "generate": "Generate link and QR code",
+    "errClass": "Choose a class assigned to you.",
+    "errTitle": "Give the activity a name.",
+    "name": "Activity name",
+    "instructions": "Instructions for students (optional)",
+    "game": "Choose the game",
+    "round": "Round {n}",
+    "question": "Question or instruction for this round",
+    "addRound": "Add a round",
+    "removeRound": "Remove this round",
+    "create": "Create and get the QR code",
+    "ready": "Your activity is ready",
+    "notFound": "This activity does not exist, or it is not meant for your class.",
+    "fields": {
+      "questions": "Questions (one per line)",
+      "paires": "Pairs (one per line)",
+      "intrus": "Trap answer (optional)",
+      "seau": "Name of bucket {n}",
+      "liste": "Fish for bucket {n} (one per line)",
+      "bons": "Good fruits (one per line)",
+      "mauvais": "Wrong fruits (one per line)",
+      "wagons": "Wagons in the right order (one per line)",
+      "but": "Target amount (number)",
+      "fioles": "Flasks (one per line)",
+      "colonnes": "Towers (one per line)"
+    },
+    "scenes": {
+      "rainette": {
+        "name": "Froggy’s jumps",
+        "about": "Three-choice questions",
+        "welcome": "Put the frog on the lily pad with the right answer!",
+        "help": "Fill in the question, the right answer and two wrong ones. Answers are shuffled in the game (16 characters at most)."
+      },
+      "marmottes": {
+        "name": "The marmots",
+        "about": "Match pairs",
+        "welcome": "Give each marmot the right carrot!",
+        "help": "Each marmot has a question; the student gives it the carrot with its answer (2 to 4 marmots, all answers different)."
+      },
+      "peche": {
+        "name": "Whiskers goes fishing",
+        "about": "Sort into buckets",
+        "welcome": "Put each fish in the right bucket!",
+        "help": "Name 2 or 3 buckets, then write their fish, one per line (8 fish at most, 12 characters at most)."
+      },
+      "chenille": {
+        "name": "The hungry caterpillar",
+        "about": "Pick only the right ones",
+        "welcome": "Feed the caterpillar only the right fruits!",
+        "help": "1 to 4 good fruits and 0 to 3 wrong ones, one per line (10 characters at most)."
+      },
+      "train": {
+        "name": "The little train",
+        "about": "Put in order",
+        "welcome": "Hook the wagons in the right order!",
+        "help": "3 to 5 different wagons, one per line, in the right order (12 characters at most)."
+      },
+      "potion": {
+        "name": "The owl’s potion",
+        "about": "Reach a total",
+        "welcome": "Pour flasks to get exactly the right amount!",
+        "help": "Give the target amount, then the flasks. Some of the flasks must add up exactly to it."
+      },
+      "tours": {
+        "name": "Zap’s towers",
+        "about": "Build a chart",
+        "welcome": "Stack the cubes, then check!",
+        "help": "Give each tower a name and a height: the student stacks the cubes (2 to 4 towers)."
+      }
+    },
+    "removeRow": "Remove",
+    "row": {
+      "rainette": "Question {n}",
+      "marmottes": "Marmot {n}",
+      "potion": "Flask {n}",
+      "tours": "Tower {n}"
+    },
+    "addRow": {
+      "rainette": "+ Add a question",
+      "marmottes": "+ Add a marmot",
+      "potion": "+ Add a flask",
+      "tours": "+ Add a tower"
+    },
+    "labels": {
+      "q": "Question",
+      "bonne": "Right answer",
+      "fausse1": "Wrong answer 1",
+      "fausse2": "Wrong answer 2",
+      "a": "Marmot’s question",
+      "b": "Its answer (carrot)",
+      "t": "Text on the flask (optional)",
+      "v": "Value (number)",
+      "nom": "Tower name",
+      "n": "Height (0 to 10)",
+      "questions": "Questions",
+      "paires": "Marmots",
+      "intrus": "Trap answer",
+      "seaux": "Bucket names",
+      "poissons": "Fish",
+      "bons": "Good fruits",
+      "mauvais": "Wrong fruits",
+      "wagons": "Wagons",
+      "fioles": "Flasks",
+      "colonnes": "Towers",
+      "but": "Target amount",
+      "consigne": "Instruction"
+    },
+    "errors": {
+      "line": "line {n}",
+      "empty": "the “{champ}” box is empty.",
+      "long": "“{champ}” is too long ({n} characters at most).",
+      "few": "at least {n} needed in “{champ}”.",
+      "many": "no more than {n} in “{champ}”.",
+      "number": "“{champ}” must be a valid whole number."
+    }
   }
 }

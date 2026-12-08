@@ -6,6 +6,7 @@ import { Logo } from '@/components/logo';
 import { LanguagePills } from '@/components/language-pills';
 import { Link, useRouter } from '@/i18n/navigation';
 import { ApiError, useAuth } from '@/lib/auth-context';
+import { apresConnexion } from '@/lib/retour-connexion';
 
 const FIELD =
   'h-[clamp(46px,6vh,54px)] w-full rounded-[19px] border-[1.5px] border-[#D5DBE6] bg-white text-base text-[#1C2C42] shadow-[inset_0_2px_4px_rgba(0,0,0,.05)] placeholder:text-[#6B7790] read-only:bg-[#F1F3F8] focus:border-primary focus:outline focus:outline-[3px] focus:outline-[rgba(124,58,237,.28)]';
@@ -43,7 +44,7 @@ export default function LoginPage() {
   const errorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (status === 'authenticated') router.replace('/dashboard');
+    if (status === 'authenticated') router.replace(apresConnexion());
     if (status === 'totp-setup') router.replace('/2fa');
   }, [status, router]);
 

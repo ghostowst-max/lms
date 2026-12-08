@@ -53,6 +53,7 @@ model Etablissement {
   versionsLecon       LeconVersion[]
   progressions        ProgressionLecture[]
   jeux                Jeu[]
+  liensActivites      LienActivite[]
   reponsesActivites   ReponseActivite[]
   visionnages         VisionnageVideo[]
   activitesJour       ActiviteJour[]
@@ -101,6 +102,7 @@ model Utilisateur {
   devoirsCrees        Devoir[]
   evaluationsDonnees  EvaluationManuelle[]
   jeuxCrees           Jeu[]
+  liensActivites      LienActivite[]
   reponsesActivites   ReponseActivite[]
   visionnages         VisionnageVideo[]
   activitesJour       ActiviteJour[]
@@ -170,13 +172,14 @@ model Classe {
   deviceId        String?
   version         Int       @default(1)
 
-  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
-  niveau        Niveau        @relation(fields: [niveauId], references: [id])
-  groupes       Groupe[]
-  inscriptions  Inscription[]
-  affectations  Affectation[]
-  devoirs       Devoir[]
-  coursClasses  CoursClasse[]
+  etablissement  Etablissement  @relation(fields: [etablissementId], references: [id])
+  niveau         Niveau         @relation(fields: [niveauId], references: [id])
+  groupes        Groupe[]
+  inscriptions   Inscription[]
+  affectations   Affectation[]
+  devoirs        Devoir[]
+  coursClasses   CoursClasse[]
+  liensActivites LienActivite[]
 
   @@unique([etablissementId, nom, anneeScolaire])
 }
@@ -219,7 +222,7 @@ model Matiere {
   deviceId        String?
   version         Int       @default(1)
 
-  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  etablissement Etablissement         @relation(fields: [etablissementId], references: [id])
   competences   Competence[]
   affectations  Affectation[]
   exercices     Exercice[]
@@ -657,8 +660,36 @@ model Jeu {
   cours         Cours             @relation(fields: [coursId], references: [id])
   auteur        Utilisateur       @relation(fields: [auteurId], references: [id])
   reponses      ReponseActivite[]
+  liens         LienActivite[]
 
   @@index([coursId, ordre])
+}
+
+// Activite donnee a une classe par un lien (et son QR code) : les eleves inscrits dans la classe
+// peuvent l'ouvrir meme si son cours n'est pas publie pour eux. Le code n'est pas un secret
+// d'acces : la connexion et l'inscription dans la classe restent obligatoires.
+model LienActivite {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  etablissementId String    @db.Uuid
+  jeuId           String    @db.Uuid
+  classeId        String    @db.Uuid
+  auteurId        String    @db.Uuid
+  code            String    @unique
+  consigne        String?
+  envoyeLe        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int       @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  jeu           Jeu           @relation(fields: [jeuId], references: [id])
+  classe        Classe        @relation(fields: [classeId], references: [id])
+  auteur        Utilisateur   @relation(fields: [auteurId], references: [id])
+
+  @@unique([jeuId, classeId])
+  @@index([classeId])
 }
 
 // Reponses d'un eleve a une activite HTML (livre interactif, page d'exercices) : une ligne par

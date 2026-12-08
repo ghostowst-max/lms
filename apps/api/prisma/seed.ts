@@ -3,6 +3,9 @@
  * Refuse de s executer en production. Les comptes de demo partagent un mot de passe et, pour
  * le personnel (2FA obligatoire), un secret TOTP connus, documentes dans CLAUDE.md.
  */
+import { GLISSER_MATHS_6E_U3 } from './contenus/maths-6e-u3-glisser';
+import { JEUX_MATHS_6E_U3 } from './contenus/maths-6e-u3-jeux';
+import { injecterDonnees } from '../src/ia/ia-cours.service';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Prisma, PrismaClient } from '@prisma/client';
@@ -832,6 +835,240 @@ async function ensureMathsU3(): Promise<void> {
 }
 
 /**
+ * Defis creatifs de « Mathematiques — Unite 3 » de 6eme (glisser-deposer, dessins, constructions) :
+ * un moteur commun (activites/maths-u3-defis/moteur.html) et les donnees d'une notion (<notion>.js).
+ * Ajoute une unite « Defis » a la fin de chaque sous-section. Idempotent (reperage par titre).
+ */
+async function ensureDefisMathsU3(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (!eid) return;
+  const cours = await prisma.cours.findFirst({
+    where: {
+      etablissementId: eid,
+      titre: 'Mathématiques — Unité 3',
+      niveau: { nom: '6eme' },
+      deletedAt: null,
+    },
+  });
+  if (!cours) return;
+  const dossier = join(__dirname, 'activites', 'maths-u3-defis');
+  const moteur = readFileSync(join(dossier, 'moteur.html'), 'utf8');
+  const pagesCours = join(__dirname, 'activites', 'maths-u3', '6ap');
+  const notions = readdirSync(dossier)
+    .filter((f) => f.endsWith('.js'))
+    .sort();
+  let majs = 0;
+  for (const [i, f] of notions.entries()) {
+    const page = readFileSync(join(pagesCours, f.replace(/\.js$/, '.html')), 'utf8');
+    const notion = (/<title>([^<]*?)\s+—/.exec(page)?.[1] ?? f).trim();
+    const chapitre = await prisma.chapitre.findFirst({
+      where: { coursId: cours.id, titre: notion, deletedAt: null },
+    });
+    if (!chapitre) continue;
+    const html = moteur.replace('/*__MISSIONS__*/', () => readFileSync(join(dossier, f), 'utf8'));
+    const titre = `Défis — ${notion}`;
+    const existant = await prisma.jeu.findFirst({
+      where: { coursId: cours.id, titre, deletedAt: null },
+    });
+    if (existant) {
+      if (existant.html !== html) {
+        await prisma.jeu.update({
+          where: { id: existant.id },
+          data: { html, version: { increment: 1 } },
+        });
+        majs++;
+      }
+      continue;
+    }
+    await prisma.$transaction(async (tx) => {
+      const jeu = await tx.jeu.create({
+        data: {
+          etablissementId: eid,
+          coursId: cours.id,
+          auteurId: cours.auteurId,
+          titre,
+          description: 'Mathématiques 6eme, unité 3 : défis à manipuler.',
+          html,
+          // Ordre éloigné : les pages cours et exercices sont resynchronisées par leur rang.
+          ordre: 100 + i,
+          integre: true,
+        },
+      });
+      const contenu = {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              {
+                type: 'text',
+                text: 'Fais glisser, construis, verse, colorie : réussis les défis et gagne des étoiles !',
+              },
+            ],
+          },
+          { type: 'activite', attrs: { jeuId: jeu.id, titre } },
+        ],
+      };
+      const lecon = await tx.lecon.create({
+        data: {
+          etablissementId: eid,
+          coursId: cours.id,
+          chapitreId: chapitre.id,
+          titre: `Défis : ${notion}`,
+          ordre: 2,
+          brouillon: contenu,
+          dernierSnapshotLe: new Date(),
+        },
+      });
+      const version = await tx.leconVersion.create({
+        data: {
+          etablissementId: eid,
+          leconId: lecon.id,
+          numero: 1,
+          contenu,
+          libelle: 'Publication',
+          auteurId: cours.auteurId,
+        },
+      });
+      await tx.lecon.update({ where: { id: lecon.id }, data: { versionPublieeId: version.id } });
+    });
+    majs++;
+  }
+  if (majs > 0)
+    process.stdout.write(`Mathematiques unite 3 : ${majs} defi(s) ajoute(s) ou mis a jour.
+`);
+}
+
+/**
+ * Jeux des exercices de « Mathematiques — Unite 3 » de 6eme : les gabarits de `jeux-ia` remplis
+ * avec les donnees de `contenus/maths-6e-u3-jeux.ts`, places dans les unites « Exercices ».
+ * Non integres : ils figurent aussi dans « Let's play ». Idempotent (jeux reperes par titre).
+ */
+async function ensureJeuxMathsU3(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (!eid) return;
+  const cours = await prisma.cours.findFirst({
+    where: {
+      etablissementId: eid,
+      titre: 'Mathématiques — Unité 3',
+      niveau: { nom: '6eme' },
+      deletedAt: null,
+    },
+  });
+  if (!cours) return;
+  let majs = 0;
+  for (const [i, n] of JEUX_MATHS_6E_U3.entries()) {
+    const page = readFileSync(
+      join(__dirname, 'activites', 'maths-u3', '6ap', `${n.notion}.html`),
+      'utf8',
+    );
+    const notion = (/<title>([^<]*?)\s+—/.exec(page)?.[1] ?? n.notion).trim();
+    const lecon = await prisma.lecon.findFirst({
+      where: { coursId: cours.id, titre: `Exercices : ${notion}`, deletedAt: null },
+      include: { versionPubliee: true },
+    });
+    if (!lecon?.versionPubliee) continue;
+
+    const blocs: Prisma.InputJsonObject[] = [];
+    const jeux = [
+      ...n.jeux.map((x) => ({ ...x, fichier: join('jeux-ia', `${x.gabarit}.html`) })),
+      ...(GLISSER_MATHS_6E_U3[n.notion] ?? []).map((x) => ({
+        ...x,
+        fichier: join('jeux-glisser', 'moteur.html'),
+      })),
+    ];
+    for (const [j, jeu] of jeux.entries()) {
+      const gabarit = readFileSync(join(__dirname, jeu.fichier), 'utf8');
+      const html = injecterDonnees(gabarit, jeu.donnees);
+      let existant = await prisma.jeu.findFirst({
+        where: { coursId: cours.id, titre: jeu.titre, deletedAt: null },
+      });
+      if (!existant)
+        existant = await prisma.jeu.create({
+          data: {
+            etablissementId: eid,
+            coursId: cours.id,
+            auteurId: cours.auteurId,
+            titre: jeu.titre,
+            description: `${notion} : jeu d'entraînement.`,
+            html,
+            ordre: 200 + i * 10 + j,
+          },
+        });
+      else if (existant.html !== html) {
+        await prisma.jeu.update({
+          where: { id: existant.id },
+          data: { html, version: { increment: 1 } },
+        });
+        majs++;
+      }
+      blocs.push({ type: 'activite', attrs: { jeuId: existant.id, titre: jeu.titre } });
+    }
+
+    // Les jeux manquants sont ajoutes en tete de « Je joue » (cree apres l'introduction au premier
+    // passage) ; le reste de la lecon est conserve.
+    const ancien = lecon.versionPubliee.contenu as unknown as { content: Prisma.InputJsonObject[] };
+    const presents = JSON.stringify(ancien);
+    const manquants = blocs.filter((b) => !presents.includes((b.attrs as { jeuId: string }).jeuId));
+    if (manquants.length === 0) continue;
+    const titreJeJoue = ancien.content.findIndex(
+      (b) => b.type === 'heading' && JSON.stringify(b).includes('"Je joue"'),
+    );
+    const [intro, ...suite] = ancien.content;
+    const contenu: Prisma.InputJsonObject = {
+      type: 'doc',
+      content:
+        titreJeJoue >= 0
+          ? [
+              ...ancien.content.slice(0, titreJeJoue + 1),
+              ...manquants,
+              ...ancien.content.slice(titreJeJoue + 1),
+            ]
+          : [
+              ...(intro ? [intro] : []),
+              {
+                type: 'heading',
+                attrs: { level: 2 },
+                content: [{ type: 'text', text: 'Je joue' }],
+              },
+              ...manquants,
+              {
+                type: 'heading',
+                attrs: { level: 2 },
+                content: [{ type: 'text', text: 'Je m’entraîne' }],
+              },
+              ...suite,
+            ],
+    };
+    const erreurs = validerContenu(contenu);
+    if (erreurs.length)
+      throw new Error(`Leçon « ${lecon.titre} » invalide : ${erreurs.join(', ')}`);
+    const dernier = await prisma.leconVersion.findFirst({
+      where: { leconId: lecon.id },
+      orderBy: { numero: 'desc' },
+    });
+    const version = await prisma.leconVersion.create({
+      data: {
+        etablissementId: eid,
+        leconId: lecon.id,
+        numero: (dernier?.numero ?? 0) + 1,
+        contenu,
+        libelle: 'Publication',
+        auteurId: cours.auteurId,
+      },
+    });
+    await prisma.lecon.update({
+      where: { id: lecon.id },
+      data: { brouillon: contenu, versionPublieeId: version.id, dernierSnapshotLe: new Date() },
+    });
+    majs++;
+  }
+  if (majs > 0)
+    process.stdout.write(`Mathematiques unite 3 : ${majs} jeu(x) / lecon(s) a jour.
+`);
+}
+
+/**
  * Exemple de lecon video (bloc `video`, identifiant YouTube) dans « Mathematiques — Unite 3 » de
  * 6eme : film libre « Big Buck Bunny » (Blender Foundation). Idempotent (chapitre repere par titre).
  */
@@ -1161,6 +1398,8 @@ async function main(): Promise<void> {
     await ensureMagieDesMots();
     await ensureRessourcesStockage();
     await ensureMathsU3();
+    await ensureDefisMathsU3();
+    await ensureJeuxMathsU3();
     await ensureLeconVideo();
     await ensureUniteInventions();
     await ensureActiviteDemo();
@@ -1320,6 +1559,8 @@ async function main(): Promise<void> {
   await ensureMagieDesMots();
   await ensureRessourcesStockage();
   await ensureMathsU3();
+  await ensureDefisMathsU3();
+  await ensureJeuxMathsU3();
   await ensureLeconVideo();
   await ensureUniteInventions();
   await ensureActiviteDemo();

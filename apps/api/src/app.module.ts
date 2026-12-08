@@ -11,6 +11,8 @@ import { CoursController } from './cours/cours.controller';
 import { CoursService } from './cours/cours.service';
 import { JeuxController } from './cours/jeux.controller';
 import { JeuxService } from './cours/jeux.service';
+import { LiensActivitesController } from './activites/liens.controller';
+import { LiensActivitesService } from './activites/liens.service';
 import { LeconsService } from './cours/lecons.service';
 import { DevoirsService } from './exercices/devoirs.service';
 import { EcoleController } from './ecole/ecole.controller';
@@ -62,6 +64,7 @@ import { StructureService } from './structure/structure.service';
     ExercicesController,
     CoursController,
     JeuxController,
+    LiensActivitesController,
     SuperAdminController,
     EcoleController,
     StatistiquesController,
@@ -80,6 +83,7 @@ import { StructureService } from './structure/structure.service';
     CoursService,
     LeconsService,
     JeuxService,
+    LiensActivitesService,
     ExercicesService,
     DevoirsService,
     TracesService,

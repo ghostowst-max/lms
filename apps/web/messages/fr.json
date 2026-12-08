@@ -823,7 +823,9 @@
     "reports": "Rapports",
     "aiLab": "Atelier IA",
     "myPath": "Mon parcours",
-    "speak": "Parler avec l’IA"
+    "speak": "Parler avec l’IA",
+    "activities": "Activités QR",
+    "myActivities": "Mes activités"
   },
   "jeux": {
     "title": "Let's play",
@@ -2008,5 +2010,148 @@
       ]
     },
     "skipped": "Passages oubliés :"
+  },
+  "activites": {
+    "title": "Activités à partager",
+    "intro": "Créez un jeu, puis donnez-le à une classe avec un lien et un QR code.",
+    "myTitle": "Mes activités",
+    "myIntro": "Les jeux que tes professeurs t’ont envoyés.",
+    "new": "Créer une activité",
+    "empty": "Aucune activité pour le moment.",
+    "back": "Retour aux activités",
+    "play": "Jouer",
+    "try": "Essayer",
+    "qrAndLink": "QR code et lien",
+    "answers": "Réponses des élèves",
+    "disable": "Désactiver le lien",
+    "disabled": "Lien désactivé.",
+    "alreadySent": "envoyé à la classe",
+    "shareTitle": "Partager « {title} »",
+    "forClass": "Réservé aux élèves de la classe {classe}, qui doivent se connecter.",
+    "qrAlt": "QR code de l’activité « {title} »",
+    "downloadQr": "Télécharger le QR code",
+    "link": "Lien de l’activité",
+    "copy": "Copier",
+    "copied": "Lien copié.",
+    "localWarning": "Adresse « localhost » : elle ne marche que sur cet ordinateur, pas sur un téléphone.",
+    "message": "Message à la classe (facultatif)",
+    "send": "Envoyer le lien à la classe {classe}",
+    "sending": "Envoi…",
+    "sent": "E-mails envoyés : {envoyes}. Échecs : {echecs}.",
+    "generate": "Générer le lien et le QR code",
+    "errClass": "Choisissez une classe qui vous est affectée.",
+    "errTitle": "Donnez un nom à l’activité.",
+    "name": "Nom de l’activité",
+    "instructions": "Consigne pour les élèves (facultatif)",
+    "game": "Choisissez le jeu",
+    "round": "Manche {n}",
+    "question": "Question ou consigne de la manche",
+    "addRound": "Ajouter une manche",
+    "removeRound": "Retirer cette manche",
+    "create": "Créer et obtenir le QR code",
+    "ready": "Votre activité est prête",
+    "notFound": "Cette activité n’existe pas, ou elle n’est pas destinée à votre classe.",
+    "fields": {
+      "questions": "Questions (une par ligne)",
+      "paires": "Associations (une par ligne)",
+      "intrus": "Réponse piège (facultatif)",
+      "seau": "Nom du seau {n}",
+      "liste": "Poissons du seau {n} (un par ligne)",
+      "bons": "Bons fruits (un par ligne)",
+      "mauvais": "Mauvais fruits (un par ligne)",
+      "wagons": "Wagons dans le bon ordre (un par ligne)",
+      "but": "Quantité à obtenir (nombre)",
+      "fioles": "Fioles (une par ligne)",
+      "colonnes": "Tours (une par ligne)"
+    },
+    "scenes": {
+      "rainette": {
+        "name": "Les sauts de Rainette",
+        "about": "Questions à trois réponses",
+        "welcome": "Pose Rainette sur le nénuphar de la bonne réponse !",
+        "help": "Remplissez la question, la bonne réponse et deux mauvaises réponses. Les réponses sont mélangées dans le jeu (16 caractères au plus)."
+      },
+      "marmottes": {
+        "name": "Les marmottes",
+        "about": "Associer deux à deux",
+        "welcome": "Donne à chaque marmotte la bonne carotte !",
+        "help": "Chaque marmotte a une question ; l’élève lui donne la carotte de sa réponse (2 à 4 marmottes, réponses toutes différentes)."
+      },
+      "peche": {
+        "name": "La pêche de Moustache",
+        "about": "Trier dans des seaux",
+        "welcome": "Range chaque poisson dans le bon seau !",
+        "help": "Nommez 2 ou 3 seaux, puis écrivez leurs poissons, un par ligne (8 poissons au plus, 12 lettres au plus)."
+      },
+      "chenille": {
+        "name": "La chenille gourmande",
+        "about": "Ne choisir que les bons",
+        "welcome": "Donne à la chenille seulement les bons fruits !",
+        "help": "1 à 4 bons fruits et 0 à 3 mauvais, un par ligne (10 lettres au plus)."
+      },
+      "train": {
+        "name": "Le petit train",
+        "about": "Ranger dans l’ordre",
+        "welcome": "Accroche les wagons dans le bon ordre !",
+        "help": "3 à 5 wagons différents, un par ligne, écrits dans le bon ordre (12 lettres au plus)."
+      },
+      "potion": {
+        "name": "La potion du hibou",
+        "about": "Atteindre un total",
+        "welcome": "Verse des fioles pour obtenir exactement la bonne quantité !",
+        "help": "Indiquez la quantité à obtenir, puis les fioles. Une partie des fioles doit faire exactement cette quantité."
+      },
+      "tours": {
+        "name": "Les tours de Zap",
+        "about": "Construire un diagramme",
+        "welcome": "Empile les cubes, puis vérifie !",
+        "help": "Donnez un nom et une hauteur à chaque tour : l’élève empile les cubes (2 à 4 tours)."
+      }
+    },
+    "removeRow": "Retirer",
+    "row": {
+      "rainette": "Question {n}",
+      "marmottes": "Marmotte {n}",
+      "potion": "Fiole {n}",
+      "tours": "Tour {n}"
+    },
+    "addRow": {
+      "rainette": "+ Ajouter une question",
+      "marmottes": "+ Ajouter une marmotte",
+      "potion": "+ Ajouter une fiole",
+      "tours": "+ Ajouter une tour"
+    },
+    "labels": {
+      "q": "Question",
+      "bonne": "Bonne réponse",
+      "fausse1": "Mauvaise réponse 1",
+      "fausse2": "Mauvaise réponse 2",
+      "a": "Question de la marmotte",
+      "b": "Sa réponse (carotte)",
+      "t": "Texte sur la fiole (facultatif)",
+      "v": "Valeur (nombre)",
+      "nom": "Nom de la tour",
+      "n": "Hauteur (0 à 10)",
+      "questions": "Questions",
+      "paires": "Marmottes",
+      "intrus": "Réponse piège",
+      "seaux": "Noms des seaux",
+      "poissons": "Poissons",
+      "bons": "Bons fruits",
+      "mauvais": "Mauvais fruits",
+      "wagons": "Wagons",
+      "fioles": "Fioles",
+      "colonnes": "Tours",
+      "but": "Quantité à obtenir",
+      "consigne": "Consigne"
+    },
+    "errors": {
+      "line": "ligne {n}",
+      "empty": "la case « {champ} » est vide.",
+      "long": "« {champ} » est trop long ({n} caractères au plus).",
+      "few": "il en faut au moins {n} dans « {champ} ».",
+      "many": "pas plus de {n} dans « {champ} ».",
+      "number": "« {champ} » doit être un nombre entier valable."
+    }
   }
 }

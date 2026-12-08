@@ -44,6 +44,16 @@ export interface ArbreEleve {
   }[];
 }
 
+/**
+ * Une activité, une vidéo ou un son : faire défiler la page ne prouve pas qu'on l'a fait, seul le
+ * bouton « Marquer comme terminée » termine alors l'unité.
+ */
+const estInteractive = (n: NoeudDoc): boolean =>
+  n.type === 'activite' ||
+  n.type === 'video' ||
+  (n.type === 'media' && (n.attrs?.['genre'] === 'VIDEO' || n.attrs?.['genre'] === 'AUDIO')) ||
+  (n.content ?? []).some(estInteractive);
+
 const ratioDefilement = (): number => {
   const max = document.documentElement.scrollHeight - window.innerHeight;
   return max <= 0 ? 1 : Math.min(1, Math.max(0, window.scrollY / max));
@@ -62,11 +72,12 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
   const secondes = useRef(0);
   const dernierEnvoi = useRef({ position: -1, termine: false });
   const restaure = useRef(false);
+  const finAuDefilement = lecon.data !== null && !estInteractive(lecon.data.contenu);
 
   const envoyer = useCallback(
     async (fin = false) => {
       const position = ratioDefilement();
-      const finie = fin || position >= 0.95;
+      const finie = fin || (finAuDefilement && position >= 0.95);
       const dejaEnvoye = dernierEnvoi.current;
       if (
         secondes.current === 0 &&
@@ -87,7 +98,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
         secondes.current += tempsSec; // on retentera au prochain envoi
       }
     },
-    [leconId],
+    [leconId, finAuDefilement],
   );
 
   // Reprise : revient à la position enregistrée une fois le contenu affiché.

@@ -7,6 +7,19 @@ export function classesDeEleve(eleveId: string) {
   };
 }
 
+/** Condition « un lien d'activité actif vise une classe de cet élève » (relation Jeu.liens). */
+export function lienPourEleve(eleveId: string) {
+  return {
+    some: {
+      deletedAt: null,
+      classe: {
+        deletedAt: null,
+        inscriptions: { some: { eleveId, active: true, deletedAt: null } },
+      },
+    },
+  };
+}
+
 /**
  * Leçon lisible par un élève : sa version publiée existe, son cours est publié (date de
  * publication atteinte, non supprimé) et l'élève est inscrit à l'une des classes ciblées.

@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StockageService } from '../stockage/stockage.service';
 import { TenantClient } from '../prisma/tenant';
 import { CoursService } from './cours.service';
-import { classesDeEleve } from './visibilite';
+import { classesDeEleve, lienPourEleve } from './visibilite';
 import { estCorrecte, questionsDuLivre } from './zones-livre';
 
 /**
@@ -47,6 +47,18 @@ export class JeuxService {
     if (!visible) throw new NotFoundException('Cours introuvable');
   }
 
+  /** Comme `peutLire`, plus l'élève à qui l'activité a été donnée par un lien. */
+  private async peutOuvrir(user: AuthUser, jeu: { id: string; coursId: string }): Promise<void> {
+    if (user.role === 'ELEVE') {
+      const donne = await this.db(user).jeu.findFirst({
+        where: { id: jeu.id, liens: lienPourEleve(user.id) },
+        select: { id: true },
+      });
+      if (donne) return;
+    }
+    await this.peutLire(user, jeu.coursId);
+  }
+
   async lister(user: AuthUser, coursId: string) {
     await this.peutLire(user, coursId);
     return this.db(user).jeu.findMany({
@@ -60,7 +72,7 @@ export class JeuxService {
     const jeu = await this.db(user).jeu.findFirst({ where: { id } });
     if (!jeu) throw new NotFoundException('Jeu introuvable');
     try {
-      await this.peutLire(user, jeu.coursId);
+      await this.peutOuvrir(user, jeu);
     } catch {
       throw new NotFoundException('Jeu introuvable'); // ne pas révéler l'existence du jeu
     }
@@ -121,7 +133,7 @@ export class JeuxService {
     });
     if (!jeu) throw new NotFoundException('Jeu introuvable');
     try {
-      await this.peutLire(user, jeu.coursId);
+      await this.peutOuvrir(user, jeu);
     } catch {
       throw new NotFoundException('Jeu introuvable');
     }
@@ -207,7 +219,13 @@ export class JeuxService {
       db.inscription.findMany({
         where: {
           active: true,
-          classe: { coursClasses: { some: { coursId: jeu.coursId } }, deletedAt: null },
+          classe: {
+            deletedAt: null,
+            OR: [
+              { coursClasses: { some: { coursId: jeu.coursId } } },
+              { liensActivites: { some: { jeuId, deletedAt: null } } },
+            ],
+          },
           eleve: { deletedAt: null },
         },
         select: {

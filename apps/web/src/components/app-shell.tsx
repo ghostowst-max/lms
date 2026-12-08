@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Role } from '@lms/shared';
 import { useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { memoriserRetour, oublierRetour } from '@/lib/retour-connexion';
 import { BoutonConsoIa } from './bouton-conso-ia';
 import { useEspaceEnfant } from './enfant';
 import { Logo } from './logo';
@@ -20,7 +21,12 @@ export function RequireAuth({ roles, children }: { roles?: Role[]; children: Rea
   const t = useTranslations('common');
 
   useEffect(() => {
-    if (status === 'anonymous') router.replace('/login');
+    if (status === 'anonymous') {
+      memoriserRetour(window.location.pathname);
+      router.replace('/login');
+    }
+    // Arrivé à destination : l'adresse mémorisée ne doit plus servir.
+    if (status === 'authenticated' && /\/a\/[^/]+$/.test(window.location.pathname)) oublierRetour();
     if (status === 'totp-setup') router.replace('/2fa');
   }, [status, router]);
 
@@ -59,6 +65,7 @@ function useNavItems(): SideItem[] {
     items.push(
       { href: '/cours', label: t('myCourses'), icon: ICONS.book },
       { href: '/devoirs', label: t('myHomework'), icon: ICONS.clipboard },
+      { href: '/activites', label: t('myActivities'), icon: ICONS.qr },
       { href: '/mon-parcours', label: t('myPath'), icon: ICONS.target },
       { href: '/oral', label: t('speak'), icon: ICONS.micro },
     );
@@ -67,6 +74,7 @@ function useNavItems(): SideItem[] {
       { href: '/cours', label: t('courses'), icon: ICONS.book },
       { href: '/exercices', label: t('exercises'), icon: ICONS.puzzle },
       { href: '/devoirs', label: t('homework'), icon: ICONS.clipboard },
+      { href: '/activites', label: t('activities'), icon: ICONS.qr },
       { href: '/statistiques', label: t('stats'), icon: ICONS.chart },
       { href: '/rapports', label: t('reports'), icon: ICONS.report },
       { href: '/atelier-ia', label: t('aiLab'), icon: ICONS.sparkle },
