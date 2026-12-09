@@ -5,10 +5,15 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ExerciceVersion, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import {
   contenuExerciceSchema,
+  exercicesIncrustes,
+  modeleExerciceSchema,
+  type NoeudDoc,
+  validerContenu,
+  EnregistrerTraceInput,
   creerExerciceSchema,
   parametreVarianteSchema,
   publierExerciceSchema,
@@ -16,21 +21,62 @@ import {
 } from '@lms/shared';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/auth-user';
+import { CoursService } from '../cours/cours.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantClient } from '../prisma/tenant';
 import { contenuPublic, verifierContenu } from './validation';
 import { leconPublieePourEleve } from '../cours/visibilite';
 import { genererValeurs, melanger, substituer } from './variantes';
+import { corriger } from './correction';
 
 type Creer = z.infer<typeof creerExerciceSchema>;
 type Recherche = z.infer<typeof rechercheExercicesSchema>;
 type Publier = z.infer<typeof publierExerciceSchema>;
+type ContexteStudio = { leconId: string } | { devoirId: string; versionId: string };
 
 const parametresDe = (json: unknown) => z.array(parametreVarianteSchema).parse(json ?? []);
+
+function unitesAvecExercice(
+  exerciceId: string,
+  cours: Prisma.CoursWhereInput = {},
+): Prisma.LeconWhereInput {
+  return {
+    chapitre: { deletedAt: null, module: { deletedAt: null } },
+    cours: { ...cours, deletedAt: null },
+    OR: [
+      { exercices: { some: { exerciceId } } },
+      {
+        brouillon: {
+          path: ['content'],
+          array_contains: [{ type: 'exercice', attrs: { exerciceId } }],
+        },
+      },
+    ],
+  };
+}
 
 /** Graine d'une variante : reproductible pour (élève, version, tentative). */
 export const graineVariante = (eleveId: string, versionId: string, tentative: number): string =>
   `${eleveId}:${versionId}:${tentative}`;
+
+function preparerJeu(
+  user: AuthUser,
+  v: Pick<
+    ExerciceVersion,
+    'id' | 'contenu' | 'enonce' | 'parametres' | 'indices' | 'tentativesMax' | 'dureeMaxSec'
+  >,
+  tentative: number,
+) {
+  const graine = graineVariante(user.id, v.id, tentative);
+  const valeurs = genererValeurs(parametresDe(v.parametres), graine);
+  return {
+    graine,
+    contenu: substituer(contenuExerciceSchema.parse(v.contenu), valeurs),
+    enonce: substituer(v.enonce, valeurs),
+    indices: z.array(z.string()).parse(v.indices),
+    valeurs,
+  };
+}
 
 export interface AccesEleve {
   exerciceId: string;
@@ -44,6 +90,7 @@ export class ExercicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly cours: CoursService,
   ) {}
 
   private db(user: AuthUser): TenantClient {
@@ -55,7 +102,10 @@ export class ExercicesService {
   // ---------------------------------------------------------------------------
 
   /** Vérifie matière, niveau, compétences (dans l'établissement) et droits sur la matière. */
-  private async verifierReferences(user: AuthUser, dto: Creer): Promise<void> {
+  async contexteCreation(
+    user: AuthUser,
+    dto: Pick<Creer, 'matiereId' | 'niveauId' | 'competenceIds'>,
+  ) {
     const db = this.db(user);
     const [matiere, niveau, nbComp] = await Promise.all([
       db.matiere.findFirst({ where: { id: dto.matiereId } }),
@@ -78,12 +128,40 @@ export class ExercicesService {
       });
       if (affecte === 0) throw new ForbiddenException('Matière non affectée à cet enseignant');
     }
+    return { matiere: matiere.nom, niveau: niveau.nom };
+  }
+
+  private async verifierReferences(user: AuthUser, dto: Creer): Promise<void> {
+    await this.contexteCreation(user, dto);
     const problemes = verifierContenu(dto.contenu, dto.parametres);
     if (problemes.length) throw new BadRequestException(problemes);
   }
 
+  async unitePourExercice(user: AuthUser, leconId: string, matiereId: string, niveauId: string) {
+    const unite = await this.db(user).lecon.findFirst({
+      where: { id: leconId, chapitre: { deletedAt: null, module: { deletedAt: null } } },
+      select: {
+        id: true,
+        titre: true,
+        version: true,
+        brouillon: true,
+        coursId: true,
+        chapitre: { select: { titre: true, module: { select: { titre: true } } } },
+      },
+    });
+    if (!unite) throw new NotFoundException('Unité introuvable');
+    const { cours } = await this.cours.acces(user, unite.coursId, 'ajouter');
+    if (cours.statut === 'ARCHIVE') throw new BadRequestException('Le cours est archivé');
+    if (cours.matiereId !== matiereId || cours.niveauId !== niveauId)
+      throw new BadRequestException('La matière et le niveau doivent correspondre à ceux du cours');
+    return { ...unite, cours: cours.titre };
+  }
+
   async creer(user: AuthUser, dto: Creer) {
     await this.verifierReferences(user, dto);
+    const unite = dto.leconId
+      ? await this.unitePourExercice(user, dto.leconId, dto.matiereId, dto.niveauId)
+      : null;
     const db = this.db(user);
     const id = await db.$transaction(async (tx) => {
       const ex = await tx.exercice.create({
@@ -105,10 +183,48 @@ export class ExercicesService {
           competenceId,
         })),
       });
+      if (unite) await this.insererDansUnite(tx, unite, ex);
       return ex.id;
     });
     await this.log(user, 'EXERCICE_CREATE', id);
     return this.detail(user, id);
+  }
+
+  async rattacher(user: AuthUser, id: string, leconId: string) {
+    const ex = await this.modifiable(user, id);
+    if (ex.statut === 'ARCHIVE') throw new BadRequestException('L’exercice est archivé');
+    const unite = await this.unitePourExercice(user, leconId, ex.matiereId, ex.niveauId);
+    if (await this.insererDansUnite(this.db(user), unite, ex)) {
+      await this.log(user, 'EXERCICE_ATTACH', id, { leconId });
+    }
+    return this.detail(user, id);
+  }
+
+  private async insererDansUnite(
+    db: Pick<TenantClient, 'lecon'>,
+    unite: { id: string; version: number; brouillon: unknown },
+    ex: { id: string; titre: string },
+  ) {
+    const doc = unite.brouillon as unknown as NoeudDoc;
+    if (exercicesIncrustes(doc).includes(ex.id)) return false;
+    const contenu: NoeudDoc = {
+      ...doc,
+      content: [
+        ...(doc.content ?? []),
+        {
+          type: 'exercice',
+          attrs: { exerciceId: ex.id, titre: ex.titre },
+        },
+      ],
+    };
+    const erreurs = validerContenu(contenu);
+    if (erreurs.length) throw new BadRequestException(erreurs);
+    const maj = await db.lecon.updateMany({
+      where: { id: unite.id, version: unite.version },
+      data: { brouillon: contenu as unknown as Prisma.InputJsonValue, version: { increment: 1 } },
+    });
+    if (maj.count !== 1) throw new ConflictException('L’unité a été modifiée. Réessayez.');
+    return true;
   }
 
   private versionData(
@@ -198,11 +314,14 @@ export class ExercicesService {
 
   async supprimer(user: AuthUser, id: string) {
     await this.modifiable(user, id);
-    const dansDevoir = await this.db(user).devoir.count({
-      where: { items: { some: { exerciceId: id } } },
-    });
-    if (dansDevoir > 0) throw new ConflictException('Exercice utilisé dans un devoir');
-    await this.db(user).exercice.update({ where: { id }, data: { deletedAt: new Date() } });
+    const db = this.db(user);
+    const [dansDevoir, dansUnite] = await Promise.all([
+      db.devoir.findFirst({ where: { items: { some: { exerciceId: id } } }, select: { id: true } }),
+      db.lecon.findFirst({ where: unitesAvecExercice(id), select: { id: true } }),
+    ]);
+    if (dansDevoir) throw new ConflictException('Exercice utilisé dans un devoir');
+    if (dansUnite) throw new ConflictException('Exercice utilisé dans une unité de cours');
+    await db.exercice.update({ where: { id }, data: { deletedAt: new Date() } });
     await this.log(user, 'EXERCICE_DELETE', id);
   }
 
@@ -217,9 +336,18 @@ export class ExercicesService {
       type: q.type,
       difficulte: q.difficulte,
       statut: q.statut,
+      entrainement: q.entrainement,
+      updatedAt:
+        q.depuis || q.avant
+          ? {
+              gte: q.depuis ? new Date(q.depuis) : undefined,
+              lt: q.avant ? new Date(q.avant) : undefined,
+            }
+          : undefined,
       ...(q.q ? { titre: { contains: q.q, mode: 'insensitive' } } : {}),
       ...(q.tags.length ? { tags: { hasEvery: q.tags } } : {}),
       ...(q.competenceId ? { competences: { some: { competenceId: q.competenceId } } } : {}),
+      ...(q.leconId ? { lecons: { some: { leconId: q.leconId } } } : {}),
       ...(q.mine ? { auteurId: user.id } : {}),
     };
     // Un enseignant voit la banque publiée + ses propres brouillons ; jamais ceux des autres.
@@ -231,12 +359,35 @@ export class ExercicesService {
       db.exercice.count({ where }),
       db.exercice.findMany({
         where,
-        orderBy: { updatedAt: 'desc' },
+        orderBy:
+          q.tri === 'titre'
+            ? [{ titre: 'asc' }, { id: 'asc' }]
+            : [{ updatedAt: q.tri === 'ancien' ? 'asc' : 'desc' }, { id: 'asc' }],
         skip: (q.page - 1) * q.limit,
         take: q.limit,
-        include: { competences: { select: { competenceId: true } } },
+        include: {
+          competences: { select: { competenceId: true } },
+          matiere: { select: { nom: true, code: true } },
+          niveau: { select: { nom: true } },
+        },
       }),
     ]);
+    const versions = items.length
+      ? await db.exerciceVersion.findMany({
+          where: { OR: items.map((e) => ({ exerciceId: e.id, numero: e.versionCourante })) },
+          select: { exerciceId: true, contenu: true },
+        })
+      : [];
+    const modeles = new Map(
+      versions.map(({ exerciceId, contenu }) => [
+        exerciceId,
+        modeleExerciceSchema.safeParse(
+          contenu && typeof contenu === 'object' && !Array.isArray(contenu)
+            ? contenu['modele']
+            : undefined,
+        ).data,
+      ]),
+    );
     return {
       total,
       page: q.page,
@@ -244,12 +395,15 @@ export class ExercicesService {
         id: e.id,
         titre: e.titre,
         type: e.type,
+        modele: modeles.get(e.id),
         difficulte: e.difficulte,
         tags: e.tags,
         statut: e.statut,
         entrainement: e.entrainement,
         matiereId: e.matiereId,
         niveauId: e.niveauId,
+        matiere: e.matiere,
+        niveau: e.niveau,
         auteurId: e.auteurId,
         versionCourante: e.versionCourante,
         competenceIds: e.competences.map((c) => c.competenceId),
@@ -263,14 +417,38 @@ export class ExercicesService {
   async detail(user: AuthUser, id: string) {
     const ex = await this.db(user).exercice.findFirst({
       where: { id },
-      include: { competences: { select: { competenceId: true } } },
+      include: {
+        competences: {
+          select: { competenceId: true, competence: { select: { code: true, libelle: true } } },
+        },
+        matiere: { select: { nom: true, code: true } },
+        niveau: { select: { nom: true } },
+      },
     });
     if (!ex) throw new NotFoundException('Exercice introuvable');
     if (user.role === 'ENSEIGNANT' && ex.auteurId !== user.id && ex.statut !== 'PUBLIE')
       throw new NotFoundException('Exercice introuvable');
-    const v = await this.db(user).exerciceVersion.findFirst({
-      where: { exerciceId: id, numero: ex.versionCourante },
-    });
+    const db = this.db(user);
+    const [v, unites] = await Promise.all([
+      db.exerciceVersion.findFirst({ where: { exerciceId: id, numero: ex.versionCourante } }),
+      db.lecon.findMany({
+        where: unitesAvecExercice(
+          id,
+          user.role === 'ENSEIGNANT'
+            ? { OR: [{ auteurId: user.id }, { partages: { some: { enseignantId: user.id } } }] }
+            : {},
+        ),
+        orderBy: [{ cours: { titre: 'asc' } }, { ordre: 'asc' }],
+        select: {
+          id: true,
+          titre: true,
+          cours: { select: { id: true, titre: true } },
+          chapitre: {
+            select: { id: true, titre: true, module: { select: { id: true, titre: true } } },
+          },
+        },
+      }),
+    ]);
     if (!v) throw new NotFoundException('Version introuvable');
     return {
       id: ex.id,
@@ -282,8 +460,19 @@ export class ExercicesService {
       entrainement: ex.entrainement,
       matiereId: ex.matiereId,
       niveauId: ex.niveauId,
+      matiere: ex.matiere,
+      niveau: ex.niveau,
+      createdAt: ex.createdAt,
+      updatedAt: ex.updatedAt,
       auteurId: ex.auteurId,
       competenceIds: ex.competences.map((c) => c.competenceId),
+      competences: ex.competences.map((c) => ({ id: c.competenceId, ...c.competence })),
+      emplacements: unites.map((u) => ({
+        cours: u.cours,
+        section: u.chapitre.module,
+        sousSection: { id: u.chapitre.id, titre: u.chapitre.titre },
+        unite: { id: u.id, titre: u.titre },
+      })),
       version: {
         id: v.id,
         numero: v.numero,
@@ -386,9 +575,7 @@ export class ExercicesService {
     if (v.tentativesMax !== null && precedentes >= v.tentativesMax)
       throw new ForbiddenException('Nombre de tentatives atteint');
     const tentative = precedentes + 1;
-    const graine = graineVariante(user.id, v.id, tentative);
-    const valeurs = genererValeurs(parametresDe(v.parametres), graine);
-    const contenu = substituer(contenuExerciceSchema.parse(v.contenu), valeurs);
+    const { contenu, enonce, indices, graine } = preparerJeu(user, v, tentative);
     return {
       exerciceId,
       exerciceVersionId: v.id,
@@ -396,13 +583,70 @@ export class ExercicesService {
       leconId: acces.leconId,
       titre: ex.titre,
       type: ex.type,
-      enonce: substituer(v.enonce, valeurs),
+      enonce,
       contenu: contenuPublic(contenu, (l) => melanger(l, graine)),
-      nbIndices: z.array(z.string()).parse(v.indices).length,
+      modele: 'modele' in contenu ? contenu.modele : undefined,
+      palette: 'palette' in contenu ? contenu.palette : undefined,
+      nbIndices: indices.length,
       tentative,
       tentativesMax: v.tentativesMax,
       dureeMaxSec: v.dureeMaxSec,
     };
+  }
+
+  private async versionStudio(user: AuthUser, exerciceId: string, contexte?: ContexteStudio) {
+    // La version épinglée provient du devoir autorisé, jamais de la requête du navigateur.
+    if (contexte && 'versionId' in contexte) {
+      const version = await this.db(user).exerciceVersion.findFirst({
+        where: { id: contexte.versionId, exerciceId, exercice: { deletedAt: null } },
+        include: { exercice: { select: { titre: true, type: true } } },
+      });
+      if (!version) throw new NotFoundException('Version introuvable');
+      return { ...version.exercice, version };
+    }
+    const ex = await this.detail(user, exerciceId);
+    if (contexte && ex.statut === 'ARCHIVE') throw new NotFoundException('Exercice introuvable');
+    return ex;
+  }
+
+  async jouerStudio(user: AuthUser, exerciceId: string, contexte?: ContexteStudio) {
+    const ex = await this.versionStudio(user, exerciceId, contexte);
+    const v = ex.version;
+    const { contenu, enonce, indices, graine, valeurs } = preparerJeu(user, v, 1);
+    return {
+      exerciceId,
+      exerciceVersionId: v.id,
+      devoirId: contexte && 'devoirId' in contexte ? contexte.devoirId : null,
+      leconId: contexte && 'leconId' in contexte ? contexte.leconId : null,
+      titre: ex.titre,
+      type: ex.type,
+      enonce,
+      contenu: contenuPublic(contenu, (l) => melanger(l, graine)),
+      modele: 'modele' in contenu ? contenu.modele : undefined,
+      palette: 'palette' in contenu ? contenu.palette : undefined,
+      nbIndices: indices.length,
+      indicesStudio: substituer(indices, valeurs),
+      tentative: 1,
+      tentativesMax: v.tentativesMax,
+      dureeMaxSec: v.dureeMaxSec,
+    };
+  }
+
+  async corrigerStudio(
+    user: AuthUser,
+    exerciceId: string,
+    dto: Pick<EnregistrerTraceInput, 'exerciceVersionId' | 'reponse' | 'dureeMs'>,
+    contexte?: ContexteStudio,
+  ) {
+    const ex = await this.versionStudio(user, exerciceId, contexte);
+    const v = ex.version;
+    if (v.id !== dto.exerciceVersionId) throw new ConflictException('L’exercice a été modifié');
+    const { contenu } = preparerJeu(user, v, 1);
+    const resultat =
+      v.dureeMaxSec !== null && dto.dureeMs > v.dureeMaxSec * 1000 + 2000
+        ? { statut: 'INCORRECT' as const, score: 0 }
+        : corriger(contenu, dto.reponse);
+    return { resultat, tentative: 1, explication: v.explication };
   }
 
   /** Indice n (à partir de 1) pour la tentative en cours. L'élève déclare ensuite le nombre

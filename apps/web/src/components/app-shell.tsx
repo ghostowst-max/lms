@@ -63,7 +63,7 @@ function useNavItems(): SideItem[] {
   ];
   if (role === 'ELEVE') {
     items.push(
-      { href: '/cours', label: t('myCourses'), icon: ICONS.book },
+      { href: '/mes-matieres', label: t('mySubjects'), icon: ICONS.book },
       { href: '/devoirs', label: t('myHomework'), icon: ICONS.clipboard },
       { href: '/activites', label: t('myActivities'), icon: ICONS.qr },
       { href: '/mon-parcours', label: t('myPath'), icon: ICONS.target },
@@ -95,6 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <SidebarShell
       homeHref="/dashboard"
       ariaLabel={t('main')}
+      menuRepliable={user?.role === 'ELEVE'}
       items={useNavItems()}
       vedette={
         user && user.role !== 'ELEVE' && user.role !== 'PARENT' ? (

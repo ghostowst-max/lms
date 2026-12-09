@@ -46,6 +46,7 @@ test("l'enseignant cree un exercice et un devoir, l'eleve le realise, la trace e
   // --- Enseignant : exercice ---
   await loginAs(page, 'prof1@demo.lms.test', true);
   await page.goto('/fr/exercices/nouveau');
+  await page.getByRole('button', { name: 'Écrire manuellement' }).click();
   await page.getByLabel('Titre', { exact: true }).fill(titre);
   await page.getByLabel('Matière').selectOption({ label: 'Mathematiques' });
   await page.getByLabel('Niveau', { exact: true }).selectOption({ label: '6eme' });
@@ -58,8 +59,11 @@ test("l'enseignant cree un exercice et un devoir, l'eleve le realise, la trace e
   await page.getByRole('button', { name: 'Créer' }).click();
   await expect(page).toHaveURL(/\/fr\/exercices$/);
 
-  const ligne = page.getByRole('row').filter({ hasText: titre });
+  const ligne = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: titre, exact: true }) });
   await expect(ligne).toContainText('Brouillon');
+  await ligne.locator('summary').click();
   await ligne.getByRole('button', { name: 'Publier', exact: true }).click();
   await expect(ligne).toContainText('Publié');
 
@@ -111,6 +115,19 @@ test("l'enseignant cree un exercice et un devoir, l'eleve le realise, la trace e
   await page.getByRole('link', { name: devoir }).click();
   const resultats = page.getByRole('table', { name: 'Résultats de la classe' });
   await expect(resultats.getByRole('cell', { name: '1 / 1' }).first()).toBeVisible();
+
+  await page.goto(`/fr/exercices?q=${encodeURIComponent(titre)}`);
+  await page.getByRole('link', { name: `Détails de « ${titre} »` }).click();
+  await expect(page.getByRole('heading', { level: 1, name: titre })).toBeVisible();
+  const filtres = page.getByRole('search', { name: 'Filtrer les réponses' });
+  await filtres.getByLabel('Résultat', { exact: true }).selectOption('ERREURS');
+  await filtres.getByRole('button', { name: 'Rechercher', exact: true }).click();
+  const mauvaise = page.locator('#reponses summary').filter({ hasText: 'Incorrecte' });
+  await expect(mauvaise).toHaveCount(1);
+  await mauvaise.click();
+  const comparaison = page.getByRole('table', { name: 'Réponse de l’élève et corrigé' });
+  await expect(comparaison.getByRole('cell', { name: 'Lyon', exact: true })).toBeVisible();
+  await expect(comparaison.getByRole('cell', { name: 'Paris', exact: true })).toBeVisible();
 });
 
 test("un eleve ne voit pas la banque d'exercices ni les devoirs des autres classes", async ({

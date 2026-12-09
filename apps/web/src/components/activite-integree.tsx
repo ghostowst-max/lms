@@ -34,15 +34,17 @@ export function ActiviteIntegree({
   jeuId,
   titre,
   plein = false,
+  coursStudio,
 }: {
   jeuId: string;
   titre?: string;
   /** Page dédiée : pas de lien « Ouvrir en grand ». */
   plein?: boolean;
+  coursStudio?: string;
 }) {
   const t = useTranslations('activite');
   const { user } = useAuth();
-  const eleve = user?.role === 'ELEVE';
+  const eleve = !coursStudio && user?.role === 'ELEVE';
   const jeu = useLoad<Activite>(`/jeux/${jeuId}`);
   const mienne = useLoad<{ etat: Record<string, string> }>(
     eleve ? `/jeux/${jeuId}/reponses/moi` : null,
@@ -179,7 +181,7 @@ export function ActiviteIntegree({
           </Button>
           {!plein && (
             <Link
-              href={`/cours/${jeu.data.coursId}/jeux/${jeu.data.id}`}
+              href={`${coursStudio ?? `/cours/${jeu.data.coursId}`}/jeux/${jeu.data.id}`}
               className="btn btn-ghost btn-sm"
             >
               {t('open')}

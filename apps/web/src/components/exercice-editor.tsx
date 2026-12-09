@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import type { ContenuExercice } from '@lms/shared';
 import { Input, Select } from './ui';
 import { lignes, segmenterTrous } from '@/lib/exercices';
 
@@ -67,13 +68,15 @@ const ids = (n: number, prefix: string): string[] =>
 export function ExerciceEditor({
   type,
   onChange,
+  initial,
 }: {
   type: string;
   onChange: (v: EditorValue) => void;
+  initial?: ContenuExercice;
 }) {
   const t = useTranslations('exercices.editor');
   // Un seul état « texte » par champ : le contenu est recalculé à chaque frappe.
-  const [f, setF] = useState({
+  const [f, setF] = useState<F>(() => ({
     options: '',
     bonnes: [] as string[],
     vf: 'true',
@@ -90,7 +93,8 @@ export function ExerciceEditor({
     attendue: '',
     mode: 'EQUIVALENT',
     variables: 'x',
-  });
+    ...lireBrouillon(initial),
+  }));
 
   function maj(patch: Partial<typeof f>) {
     const n = { ...f, ...patch };
@@ -295,6 +299,35 @@ type F = {
   mode: string;
   variables: string;
 };
+
+function lireBrouillon(c?: ContenuExercice): Partial<F> {
+  if (!c) return {};
+  switch (c.type) {
+    case 'QCM_UNIQUE':
+    case 'QCM_MULTIPLE': {
+      const bonnes = new Set(c.type === 'QCM_UNIQUE' ? [c.bonne] : c.bonnes);
+      return {
+        options: c.options.map((o) => o.texte).join('\n'),
+        bonnes: c.options.flatMap((o, i) => (bonnes.has(o.id) ? [`o${i + 1}`] : [])),
+      };
+    }
+    case 'ASSOCIATION':
+      return { paires: c.paires.map((p) => `${p.gauche} = ${p.droite}`).join('\n') };
+    case 'GLISSER_DEPOSER': {
+      const zones = new Map(c.zones.map((z) => [z.id, z.texte]));
+      return {
+        zones: c.zones.map((z) => z.texte).join('\n'),
+        elements: c.elements.map((e) => `${e.texte} = ${zones.get(e.zoneId) ?? ''}`).join('\n'),
+      };
+    }
+    case 'CLASSEMENT':
+      return { ordre: c.elements.map((e) => e.texte).join('\n') };
+    case 'OUVERTE':
+      return { criteres: c.criteres.join('\n') };
+    default:
+      return {};
+  }
+}
 
 function construire(type: string, f: F, t: (k: string) => string): EditorValue {
   const ko = (cle: string): EditorValue => ({ type, contenu: null, erreur: t(cle) });

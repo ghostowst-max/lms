@@ -13,6 +13,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from .config import reglages
+from .activites import EntreeActivite, generer_activite
+from .exercices import EntreeExercice, generer_exercice
 from .moteur import ErreurIA, MoteurIA
 from .taches import (
     EntreeChoixJeu,
@@ -103,6 +105,19 @@ def route_generer(e: EntreeGeneration) -> dict[str, object]:
     """Generation de QCM sur un sujet, verifies (4 options, une bonne reponse)."""
     q, usage = generer(moteur, e)
     return {"resultat": q.model_dump(), "usage": usage}
+
+
+@app.post("/v1/exercices", dependencies=[Depends(verifier_secret)])
+def route_exercice(e: EntreeExercice) -> dict[str, object]:
+    resultat, usage = generer_exercice(moteur, e)
+    return {"resultat": resultat, "usage": usage}
+
+
+@app.post("/v1/activites", dependencies=[Depends(verifier_secret)])
+def route_activite(e: EntreeActivite) -> dict[str, object]:
+    """Données (JSON) d'un modèle de jeu : l'IA n'écrit jamais de code."""
+    resultat, usage = generer_activite(moteur, e)
+    return {"resultat": resultat, "usage": usage}
 
 
 @app.post("/v1/remarques", dependencies=[Depends(verifier_secret)])

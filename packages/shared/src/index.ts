@@ -5,3 +5,5 @@ export * from './cours';
 export * from './jeux';
 export * from './activites';
 export * from './ia';
+export * from './modeles-jeux';
+export * from './palettes';

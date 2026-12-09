@@ -30,6 +30,8 @@ import { PrismaModule } from './prisma/prisma.module';
 import { IaController } from './ia/ia.controller';
 import { AdaptationController } from './adaptation/adaptation.controller';
 import { AdaptationService } from './adaptation/adaptation.service';
+import { IaActivitesController } from './ia/ia-activites.controller';
+import { IaActivitesService } from './ia/ia-activites.service';
 import { IaCoursController } from './ia/ia-cours.controller';
 import { IaCoursService } from './ia/ia-cours.service';
 import { IaPedagogieService } from './ia/ia-pedagogie.service';
@@ -71,6 +73,7 @@ import { StructureService } from './structure/structure.service';
     RapportsController,
     IaController,
     AdaptationController,
+    IaActivitesController,
     IaCoursController,
     MediasController,
   ],
@@ -92,6 +95,7 @@ import { StructureService } from './structure/structure.service';
     IaService,
     IaPedagogieService,
     AdaptationService,
+    IaActivitesService,
     IaCoursService,
     MediasService,
     // Ordre : limitation de debit -> authentification -> roles.

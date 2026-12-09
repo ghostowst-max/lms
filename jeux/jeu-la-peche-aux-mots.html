@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La pêche aux mots : a ou à</title>
+<script>
+/* ===== CONTENU : modifiez uniquement ce bloc. « ___ » = le trou ===== */
+const EXERCICES = {
+  titre: ["La pêche", "aux mots"],
+  sousTitre: "a ou à ?",
+  consigne: "Pêche le bon poisson !",
+  choix: ["a", "à"],
+  astuce: "Essaie avec « avait » !",
+  questions: [
+    { phrase: "Le chat ___ un bateau.",       reponse: "a" },
+    { phrase: "Il va ___ la pêche.",          reponse: "à" },
+    { phrase: "Le crabe ___ deux pinces.",    reponse: "a" },
+    { phrase: "Nous jouons ___ la plage.",    reponse: "à" },
+    { phrase: "Léa ___ un seau bleu.",        reponse: "a" },
+    { phrase: "Je parle ___ mon ami.",        reponse: "à" },
+    { phrase: "La baleine ___ faim.",         reponse: "a" },
+    { phrase: "Tom apprend ___ nager.",       reponse: "à" }
+  ]
+};
+</script>
+<style>
+html,body{margin:0; height:100%; overflow:hidden; background:#04263f}
+#jeu{position:fixed; inset:0; font-family:'Andika','Comic Sans MS','Trebuchet MS',sans-serif; color:#10324a; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent}
+#jeu *{box-sizing:border-box}
+#scene{position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center; overflow:hidden}
+#scene svg.fond,#scene svg.fil{position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none}
+#scene svg.fil{z-index:6}
+button{font:inherit; color:inherit; cursor:pointer; border:0; padding:0; background:none}
+button:focus-visible{outline:8px solid #fff200; outline-offset:4px; border-radius:50%}
+
+.gros{font-size:54px; font-weight:800; color:#fff; padding:12px 70px 18px; border-radius:60px; background:linear-gradient(#ff6fa5,#e5286b); box-shadow:0 10px 0 #9c1146,0 18px 28px rgba(0,0,0,.35); text-shadow:0 3px 0 #9c1146}
+.gros:hover{filter:brightness(1.08)} .gros:active{transform:translateY(7px); box-shadow:0 3px 0 #9c1146}
+button.gros:focus-visible{border-radius:60px}
+.bat{animation:bat 1.3s ease-in-out infinite} @keyframes bat{50%{scale:1.09}}
+.centre{position:absolute; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:24px; z-index:8}
+
+.titre{position:absolute; left:0; right:0; top:40px; margin:0; text-align:center; line-height:1; z-index:8}
+.titre span{display:inline-block; margin:0 18px; font-size:118px; font-weight:900; color:#fff; -webkit-text-stroke:16px #0b4f7c; paint-order:stroke fill; animation:surgit .9s cubic-bezier(.2,1.7,.4,1) both}
+.titre span.l2{color:#ffe14d; animation-delay:.2s}
+.titre em{display:inline-block; font-style:normal; font-weight:800; font-size:50px; color:#fff; background:#ff7a1a; border:6px solid #fff; border-radius:50px; padding:2px 40px 8px; rotate:-3deg; animation:surgit .9s .4s cubic-bezier(.2,1.7,.4,1) both}
+.titre br+br{display:none}
+@keyframes surgit{from{transform:translateY(500px) scale(.2); opacity:0}}
+
+.panneau{position:absolute; left:405px; gap:18px; top:104px; width:858px; min-height:130px; z-index:7; background:#fff8dc; border:10px solid #b3701f; border-radius:34px; box-shadow:0 12px 0 rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 16px; font-size:52px; font-weight:800; line-height:1.3; animation:descend .6s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes descend{from{transform:translateY(-300px)}}
+.trou{display:inline-block; min-width:96px; margin:0 6px; border-bottom:11px dashed #e5286b; color:#e5286b; line-height:1.05}
+.barre{position:absolute; left:20px; right:20px; top:14px; display:flex; align-items:center; gap:14px; z-index:9}
+.rond{width:72px; height:72px; flex:none; border-radius:50%; background:#fff8dc; border:6px solid #b3701f; box-shadow:0 6px 0 rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center}
+.panneau .rond{background:#ffb52e}
+.rond svg{width:40px; height:40px; fill:none; stroke:#10324a; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+.prises{margin-left:auto; display:flex; gap:6px; background:rgba(255,255,255,.75); border-radius:40px; padding:8px 18px}
+.prises svg{width:54px; height:34px}
+.bulle-mot{position:absolute; z-index:7; font-size:36px; font-weight:800; background:#fff; border-radius:34px; padding:4px 30px 10px; box-shadow:0 7px 0 rgba(0,0,0,.2); white-space:nowrap; left:834px; translate:-50% 0; top:262px}
+
+.poisson{position:absolute; left:0; top:0; width:190px; height:116px; z-index:5; will-change:transform}
+.poisson svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 10px 6px rgba(0,20,60,.35))}
+.poisson .corps{transform-origin:center}
+.poisson.retourne .corps{transform:scaleX(-1)}
+.poisson .queue{transform-box:fill-box; transform-origin:100% 50%; animation:queue .45s ease-in-out infinite alternate}
+@keyframes queue{from{transform:scaleX(1) rotate(-9deg)}to{transform:scaleX(.75) rotate(9deg)}}
+.poisson b{position:absolute; left:50%; top:50%; translate:-50% -54%; width:78px; height:78px; border-radius:50%; background:#fff; border:5px solid #10324a; display:flex; align-items:center; justify-content:center; font-size:62px; line-height:1; padding-bottom:8px}
+.poisson.aide{filter:drop-shadow(0 0 22px #fff200) drop-shadow(0 0 22px #fff200); animation:clignote .5s infinite alternate}
+@keyframes clignote{to{filter:drop-shadow(0 0 4px #fff200)}}
+
+.bulle{position:absolute; border-radius:50%; border:3px solid rgba(255,255,255,.8); background:rgba(255,255,255,.18); pointer-events:none}
+.monte{animation:monte linear infinite}
+@keyframes monte{from{transform:translate(0,0)}50%{transform:translate(22px,-260px)}to{transform:translate(0,-540px); opacity:0}}
+.algue{transform-box:fill-box; transform-origin:50% 100%; animation:algue 3.4s ease-in-out infinite alternate}
+@keyframes algue{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.vague{animation:vague 4s linear infinite} @keyframes vague{to{transform:translateX(-160px)}}
+.nuage{animation:derive 50s linear infinite alternate} @keyframes derive{to{transform:translateX(240px)}}
+.tangue{transform-box:fill-box; transform-origin:50% 100%; animation:tangue 2.6s ease-in-out infinite alternate}
+@keyframes tangue{from{transform:rotate(-3deg) translateY(-3px)}to{transform:rotate(3deg) translateY(5px)}}
+.crabe{animation:crabe 18s linear infinite alternate} @keyframes crabe{to{transform:translateX(420px)}}
+.pattes{animation:pattes .25s steps(2) infinite} @keyframes pattes{50%{transform:translateY(4px)}}
+
+.portrait #scene{width:720px; height:1280px}
+.portrait .titre{top:90px} .portrait .titre span{font-size:116px; display:block}
+.portrait .panneau{left:20px; width:680px; top:100px; min-height:200px; font-size:56px}
+.portrait .poisson{width:240px; height:146px}
+.portrait .poisson b{width:100px; height:100px; font-size:82px}
+.portrait .bulle-mot{left:50%; top:322px; font-size:34px}
+.portrait .prises{gap:2px; padding:8px 10px} .portrait .prises svg{width:46px}
+</style>
+</head>
+<body>
+<div id="jeu"><div id="scene"></div></div>
+
+<script>
+(function(){
+"use strict";
+const jeu=document.getElementById("jeu"), scene=document.getElementById("scene");
+let portrait=false, muet=false, partie=0, vue="accueil", etat=null, poissons=[], occupe=false;
+const attendre=ms=>new Promise(r=>setTimeout(r,ms));
+const melanger=t=>{ const a=t.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+function texte(tag,cls,t){ const e=el(tag,cls); e.textContent=t; return e; }
+function bouton(cls,t,f){ const b=texte("button",cls,t); b.type="button"; b.addEventListener("click",f); return b; }
+const dim=()=>portrait?{W:720,H:1280,eau:565,bateau:170,voies:[670,820,970,1120]}:{W:1280,H:720,eau:340,bateau:50,voies:[400,480,563,645]};
+
+/* ---------- sons et voix ---------- */
+let ctx;
+function note(f,debut,duree,type,vol,fin){
+  if(muet) return;
+  try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain(), t=ctx.currentTime+debut; o.type=type||"sine"; o.frequency.setValueAtTime(f,t); if(fin) o.frequency.exponentialRampToValueAtTime(fin,t+duree);
+    g.gain.setValueAtTime(vol||.15,t); g.gain.exponentialRampToValueAtTime(.001,t+duree); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+duree);
+  }catch(e){}
+}
+const SONS={
+  plouf:()=>{ note(500,0,.25,"sine",.18,90); note(900,.08,.12,"sine",.08,300); },
+  moulinet:()=>{ for(let i=0;i<8;i++) note(700+i*60,i*.07,.04,"square",.04); },
+  oui:()=>[587,740,880,1175].forEach((f,i)=>note(f,i*.1,.28,"triangle")),
+  non:()=>note(300,0,.35,"triangle",.12,150),
+  gagne:()=>[523,659,784,659,784,1047,784,1047].forEach((f,i)=>note(f,i*.14,.3,"triangle"))
+};
+function lire(t){ if(muet||!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace("___",", hum, ")); u.lang="fr-FR"; u.rate=.8; speechSynthesis.speak(u); }
+
+/* ---------- dessins originaux ---------- */
+const COULEURS=[["#ff8a1f","#ffc24d"],["#ff4f87","#ff9bbd"],["#8c5cf0","#bfa0ff"],["#22b573","#7fe0a8"],["#ffd21f","#ffec85"],["#f0473e","#ff8f7a"]];
+const corpsPoisson=([c,c2])=>`<svg viewBox="0 0 190 116" aria-hidden="true" class="corps"><path class="queue" d="M48 58L4 18q14 40 0 80z" fill="${c}" stroke="#10324a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M82 18q28-24 56 2z" fill="${c}" stroke="#10324a" stroke-width="5" stroke-linejoin="round"/><path d="M92 100q20 20 40-2z" fill="${c}" stroke="#10324a" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="108" cy="58" rx="70" ry="45" fill="${c}" stroke="#10324a" stroke-width="5"/><path d="M52 66q52 48 112 4q-14 32-56 33q-40-2-56-37z" fill="${c2}"/>
+  <circle cx="156" cy="46" r="13" fill="#fff" stroke="#10324a" stroke-width="3"/><circle cx="159" cy="48" r="7" fill="#10324a"/><circle cx="161" cy="45" r="2.5" fill="#fff"/><path d="M160 74q9 4 15-6" fill="none" stroke="#10324a" stroke-width="4" stroke-linecap="round"/></svg>`;
+const BATEAU=`<g class="tangue">
+  <path d="M142 112q-46-6-40-50" fill="none" stroke="#e8801c" stroke-width="14" stroke-linecap="round"/>
+  <ellipse cx="172" cy="122" rx="36" ry="38" fill="#ff9d2e"/><path d="M147 112h50v44h-50z" fill="#2f7fd6"/><path d="M147 122h50M147 136h50" stroke="#fff" stroke-width="6"/>
+  <path d="M142 44l2-34l26 20zM208 44l-2-34l-26 20z" fill="#ff9d2e"/><circle cx="175" cy="62" r="40" fill="#ff9d2e"/>
+  <ellipse cx="175" cy="78" rx="25" ry="18" fill="#fff4df"/><circle cx="160" cy="60" r="8" fill="#10324a"/><circle cx="190" cy="60" r="8" fill="#10324a"/><circle cx="163" cy="57" r="2.5" fill="#fff"/><circle cx="193" cy="57" r="2.5" fill="#fff"/>
+  <path d="M169 71h12l-6 7zM175 78q-3 11-13 6m13-6q3 11 13 6" fill="#d6336c" stroke="#7a3b0a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M142 36q33-34 66 0z" fill="#fff" stroke="#10324a" stroke-width="4"/><path d="M140 36h70" stroke="#10324a" stroke-width="9" stroke-linecap="round"/><circle cx="175" cy="24" r="7" fill="#ffd21f"/>
+  <path d="M196 130L336 16" stroke="#7a4a16" stroke-width="9" stroke-linecap="round"/><circle cx="202" cy="125" r="13" fill="#ff9d2e"/>
+  <path d="M40 138h284q-22 62-70 62H112q-52-2-72-62z" fill="#d9532c" stroke="#6b220c" stroke-width="6" stroke-linejoin="round"/><path d="M52 160h260" stroke="#ffd21f" stroke-width="12"/>
+</g>`;
+
+function decor(avecBateau){
+  const {W,H,eau,bateau}=dim();
+  const vague=(y,c,o)=>{ let d=`M-20 ${y}`; for(let x=-20;x<W+200;x+=160) d+=`q40 -22 80 0t80 0`; return `<path class="vague" d="${d}V${y+60}H-20z" fill="${c}" opacity="${o}"/>`; };
+  const algue=(x,h,c,d)=>`<path class="algue" style="animation-delay:-${d}s" d="M${x} ${H}q-34 ${-h*.3} 0 ${-h*.55}t0 ${-h*.45}q34 ${h*.25} 8 ${h*.55}t14 ${h*.45}z" fill="${c}"/>`;
+  const nuage=(x,y,e)=>`<g class="nuage"><g transform="translate(${x} ${y}) scale(${e})" fill="#fff"><circle r="30"/><circle cx="36" cy="-14" r="40"/><circle cx="78" r="30"/><rect width="78" height="30"/></g></g>`;
+  let s=`<svg class="fond" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+   <defs><linearGradient id="mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fc6e8"/><stop offset="1" stop-color="#0a4a86"/></linearGradient>
+   <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb86b"/><stop offset="1" stop-color="#ffe9b0"/></linearGradient></defs>
+   <rect width="${W}" height="${eau}" fill="url(#ciel)"/><circle cx="${W-120}" cy="${eau-150}" r="62" fill="#ff7a4d"/>
+   ${nuage(70,eau-180,.9)}${nuage(W*.6,eau-220,.6)}
+   <rect y="${eau}" width="${W}" height="${H-eau}" fill="url(#mer)"/>
+   <path d="M${W*.1} ${eau}L${W*.3} ${H}H${W*.18}zM${W*.55} ${eau}L${W*.82} ${H}H${W*.68}z" fill="#fff" opacity=".08"/>
+   ${avecBateau?`<g transform="translate(${bateau} ${eau-182})">${BATEAU}</g>`:""}
+   ${vague(eau,"#2fc6e8",1)}${vague(eau+16,"#7fe3f5",.5)}
+   <path d="M0 ${H-46}q${W*.25} -34 ${W*.5} 0t${W*.5} -6V${H}H0z" fill="#f3d38b"/>
+   ${algue(50,200,"#1f9e5a",0)}${algue(95,130,"#37c26f",1)}${algue(W-70,230,"#1f9e5a",2)}${algue(W-120,140,"#37c26f",.5)}
+   <path d="M${W-250} ${H-20}q-6-60 20-70q4 30 14 34q2-40 22-52q10 44-4 54q22-8 26-30q16 44-24 64z" fill="#ff6f91"/>
+   <g transform="translate(190 ${H-30})"><g class="crabe"><g class="pattes"><path d="M-26 6l-18 14M-18 12l-10 16M26 6l18 14M18 12l10 16" stroke="#c93c22" stroke-width="6" stroke-linecap="round"/></g>
+   <ellipse rx="32" ry="20" fill="#f0553a"/><circle cx="-36" cy="-16" r="12" fill="#f0553a"/><circle cx="36" cy="-16" r="12" fill="#f0553a"/><circle cx="-10" cy="-18" r="8" fill="#fff"/><circle cx="10" cy="-18" r="8" fill="#fff"/><circle cx="-9" cy="-18" r="4"/><circle cx="11" cy="-18" r="4"/><path d="M-8 4q8 7 16 0" stroke="#7a1d0c" stroke-width="3" fill="none"/></g></g>
+  </svg>`;
+  return s;
+}
+function ecran(avecBateau){
+  if("speechSynthesis" in window) speechSynthesis.cancel();
+  poissons=[]; const {W,H,eau}=dim();
+  scene.innerHTML=decor(avecBateau);
+  for(let i=0;i<14;i++){ const b=el("div","bulle monte"), t=10+Math.random()*24; b.style.cssText=`width:${t}px;height:${t}px;left:${Math.random()*W}px;top:${H-40}px;animation-duration:${5+Math.random()*7}s;animation-delay:-${Math.random()*9}s;max-height:${H-eau}px`; scene.append(b); }
+}
+function boutonRond(chemin,nom,f){ const b=bouton("rond","",f); b.innerHTML=`<svg viewBox="0 0 24 24">${chemin}</svg>`; b.setAttribute("aria-label",nom); return b; }
+const HP='<path d="M4 9v6h4l5 4V5L8 9H4z"/>', ONDES='<path d="M16.5 8a6 6 0 0 1 0 8M19 5.5a10 10 0 0 1 0 13"/>', CROIX='<path d="M17 9l5 6M22 9l-5 6"/>';
+
+/* ---------- les poissons qui nagent ---------- */
+function creerPoisson(lettre,voie,couleur){
+  const {W,voies}=dim(), p=lettre===null?el("div","poisson"):bouton("poisson","",()=>pecher(o));
+  p.innerHTML=corpsPoisson(couleur);
+  if(lettre!==null){ p.append(texte("b","",lettre)); p.setAttribute("aria-label","Poisson « "+(lettre==="à"?"a accent grave":lettre)+" »"); }
+  scene.append(p);
+  const l=p.offsetWidth;
+  const o={ el:p, lettre, x:30+Math.random()*(W-l-60), y:voies[voie]-p.offsetHeight/2, v:(65+Math.random()*55)*(Math.random()<.5?-1:1), phase:Math.random()*6, libre:true, couleur };
+  poissons.push(o); placer(o,0); return o;
+}
+function placer(o,t){ o.el.classList.toggle("retourne",o.v<0); o.el.style.transform=`translate(${o.x}px,${o.y+Math.sin(t/450+o.phase)*9}px)`; }
+let avant=0;
+function nager(t){
+  const dt=Math.min(.05,(t-avant)/1000); avant=t;
+  const W=dim().W;
+  poissons.forEach(o=>{
+    if(!o.libre) return;
+    o.x+=o.v*dt; const max=W-o.el.offsetWidth-8;
+    if(o.x<8){ o.x=8; o.v=Math.abs(o.v); } if(o.x>max){ o.x=max; o.v=-Math.abs(o.v); }
+    placer(o,t);
+  });
+  requestAnimationFrame(nager);
+}
+
+/* ---------- écrans ---------- */
+function accueil(){
+  partie++; vue="accueil"; occupe=false; etat=null; ecran(true);
+  const t=el("h1","titre");
+  t.append(texte("span","",EXERCICES.titre[0]), document.createTextNode(" "), texte("span","l2",EXERCICES.titre[1]), el("br"), texte("em","",EXERCICES.sousTitre));
+  scene.append(t);
+  [0,1,2,3].forEach(i=>creerPoisson(null,i,COULEURS[i]));
+  const c=el("div","centre"); c.style.top=(portrait?880:520)+"px";
+  c.append(bouton("gros bat","JOUER",()=>{ partie++; etat={i:0,etoiles:0,pile:melanger(EXERCICES.questions),prises:[]}; manche(); }));
+  scene.append(c);
+}
+function manche(){
+  vue="manche"; occupe=false; ecran(true);
+  const q=etat.pile[etat.i]; etat.erreurs=0;
+  const barre=el("div","barre");
+  const son=boutonRond(muet?HP+CROIX:HP+ONDES,"Couper ou remettre le son",()=>{ muet=!muet; son.firstChild.innerHTML=muet?HP+CROIX:HP+ONDES; if(muet&&"speechSynthesis" in window) speechSynthesis.cancel(); });
+  const prises=el("div","prises");
+  etat.pile.forEach((_,k)=>{ const c=etat.prises[k]; prises.insertAdjacentHTML("beforeend",`<svg viewBox="0 0 54 34" aria-hidden="true"><path d="M16 17L2 5v24z M12 17q18-26 40 0q-22 26-40 0z" fill="${c||"#b9c9d6"}" stroke="#10324a" stroke-width="2.5"/>${c?'<circle cx="42" cy="14" r="3" fill="#10324a"/>':""}</svg>`); });
+  prises.setAttribute("role","img"); prises.setAttribute("aria-label",etat.i+" poissons pêchés sur "+etat.pile.length);
+  barre.append(boutonRond('<path d="M3 11l9-8l9 8M6 10v10h12V10"/>',"Retour à l'accueil",accueil), son, prises);
+  scene.append(barre);
+
+  const [g,d]=q.phrase.split("___"), panneau=el("div","panneau"), ligne=el("div"), trou=el("span","trou","&nbsp;");
+  ligne.append(g,trou,d); panneau.append(ligne, boutonRond(HP+ONDES,"Écouter la phrase",()=>lire(q.phrase))); scene.append(panneau);
+  const mot=texte("div","bulle-mot",EXERCICES.consigne); mot.setAttribute("role","status"); scene.append(mot);
+  etat.q=q; etat.trou=trou; etat.mot=mot;
+
+  const lettres=melanger([...EXERCICES.choix,...EXERCICES.choix]), couleurs=melanger(COULEURS);
+  lettres.forEach((l,i)=>creerPoisson(l,i,couleurs[i]));
+  scene.insertAdjacentHTML("beforeend",`<svg class="fil" viewBox="0 0 ${dim().W} ${dim().H}" aria-hidden="true"><path id="corde" fill="none" stroke="#fff" stroke-width="4"/><path id="hamecon" d="M0 0v18q0 12-12 12t-12-12" fill="none" stroke="#e9eef2" stroke-width="6" stroke-linecap="round" style="display:none"/></svg>`);
+  tendre(null);
+  const moi=partie, i=etat.i;
+  setTimeout(()=>{ if(moi===partie && etat && etat.i===i) lire(q.phrase); },600);
+}
+const bout=()=>{ const {bateau,eau}=dim(); return [bateau+336, eau-166]; };
+function tendre(p){
+  const [x,y]=bout(), c=scene.querySelector("#corde"), h=scene.querySelector("#hamecon"); if(!c) return;
+  const [px,py]=p||[x+6,y+130];
+  c.setAttribute("d",`M${x} ${y}L${px} ${py}`);
+  h.style.display=""; h.setAttribute("transform",`translate(${px} ${py})`);
+}
+function glisser(de,vers,duree,suivre){
+  return new Promise(fin=>{ const t0=performance.now();
+    (function pas(t){ const k=Math.min(1,Math.max(0,(t-t0)/duree)), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2, p=[de[0]+(vers[0]-de[0])*e, de[1]+(vers[1]-de[1])*e];
+      suivre(p); if(k<1) requestAnimationFrame(pas); else fin(); })(t0);
+  });
+}
+async function pecher(o){
+  if(occupe||vue!=="manche"||!o.libre) return;
+  occupe=true; o.libre=false; const moi=partie, etatP=etat;
+  if(o.lettre===etatP.q.reponse){ o.v=Math.abs(o.v); o.el.classList.remove("retourne"); o.el.style.zIndex=8; }
+  const [bx,by]=bout(), depart=[bx+6,by+130], l=o.el.offsetWidth, h=o.el.offsetHeight;
+  const bouche=[o.x+(o.v<0?14:l-14), o.y+h*.55];
+  SONS.plouf();
+  await glisser(depart,bouche,450,tendre); if(moi!==partie) return;
+  if(o.lettre===etatP.q.reponse){
+    poissons.forEach(x=>x.el.classList.remove("aide"));
+    SONS.moulinet(); eclabousser(bouche);
+    const cible=[bx-4,by+104], dx=o.x-bouche[0], dy=o.y-bouche[1];
+    await glisser(bouche,cible,800,p=>{ tendre(p); o.el.style.transform=`translate(${p[0]+dx}px,${p[1]+dy}px) rotate(${Math.sin(p[1]/18)*12}deg)`; });
+    if(moi!==partie) return;
+    SONS.oui(); eclabousser(cible); confettis(50);
+    etatP.trou.textContent=o.lettre; etatP.mot.textContent=etatP.erreurs?"Oui, bravo !":"Super prise !";
+    if(!etatP.erreurs) etatP.etoiles++;
+    etatP.prises[etatP.i]=o.couleur[0];
+    lire(etatP.q.phrase.replace("___",o.lettre));
+    const c=el("div","centre"); c.style.top=(portrait?680:430)+"px";
+    const s=bouton("gros bat",etatP.i+1<etatP.pile.length?"Encore !":"Mon aquarium",()=>{ etatP.i++; if(etatP.i<etatP.pile.length) manche(); else aquarium(); });
+    c.append(s); scene.append(c); s.focus();
+  } else {
+    etatP.erreurs++; SONS.non(); etatP.mot.textContent=EXERCICES.astuce;
+    o.v=(o.x<dim().W/2?1:-1)*Math.abs(o.v)*2.6; o.libre=true;
+    await glisser(bouche,depart,400,tendre); if(moi!==partie) return;
+    o.v/=2.6;
+    if(etatP.erreurs>=2) poissons.forEach(x=>x.el.classList.toggle("aide",x.lettre===etatP.q.reponse));
+    occupe=false;
+  }
+}
+function eclabousser([x,y]){
+  for(let i=0;i<14;i++){ const b=el("div","bulle"), t=10+Math.random()*20, a=i/14*Math.PI*2; b.style.cssText=`width:${t}px;height:${t}px;left:${x}px;top:${y}px;z-index:7`; scene.append(b);
+    b.animate([{transform:"translate(0,0) scale(.3)",opacity:1},{transform:`translate(${Math.cos(a)*110}px,${Math.sin(a)*110}px) scale(1.2)`,opacity:0}],{duration:700,easing:"ease-out",fill:"forwards"});
+    setTimeout(()=>b.remove(),750); }
+}
+function confettis(n){
+  const {W,H}=dim();
+  for(let i=0;i<n;i++){ const c=el("div"); c.style.cssText=`position:absolute;z-index:10;width:16px;height:24px;border-radius:5px;pointer-events:none;left:${Math.random()*W}px;top:-30px;background:${COULEURS[i%6][0]}`; scene.append(c);
+    c.animate([{transform:"translate(0,0)"},{transform:`translate(${(Math.random()-.5)*240}px,${H+60}px) rotate(${Math.random()*900}deg)`}],{duration:1500+Math.random()*1300,delay:Math.random()*300,fill:"backwards"});
+    setTimeout(()=>c.remove(),3200); }
+}
+function aquarium(){
+  vue="fin"; occupe=false; ecran(false); SONS.gagne(); confettis(120);
+  const n=etat.pile.length, note=etat.etoiles>=n*.8?3:etat.etoiles>=n*.5?2:1;
+  const t=el("h1","titre"); t.style.top="24px"; t.append(texte("span","l2","Bravo !")); scene.append(t);
+  const c=el("div","centre"); c.style.top=(portrait?250:170)+"px";
+  c.setAttribute("role","img"); c.setAttribute("aria-label",note+" étoiles sur 3");
+  for(let i=0;i<3;i++){ const s=texte("span","","★"); s.style.cssText=`font-size:130px;line-height:1;color:${i<note?"#ffd21f":"#b9c9d6"};-webkit-text-stroke:7px #8a5200;animation:surgit .7s ${.3+i*.25}s cubic-bezier(.2,1.8,.4,1) both`; c.append(s); }
+  scene.append(c);
+  etat.prises.forEach((coul,i)=>{ const o=creerPoisson(null,i%4,COULEURS.find(x=>x[0]===coul)); o.y+=(i>3?34:-18); });
+  const info=el("div","centre"); info.style.top=(portrait?430:318)+"px";
+  const m=texte("div","",etat.etoiles+" / "+n+" du premier coup"); m.style.cssText="font-size:40px;font-weight:800;background:#fff;border-radius:40px;padding:2px 34px 10px"; info.append(m); scene.append(info);
+  const b=el("div","centre"); b.style.top=(portrait?1160:600)+"px"; const r=bouton("gros bat","Rejouer",accueil); b.append(r); scene.append(b); r.focus();
+}
+
+/* ---------- mise à l'échelle ---------- */
+function ajuster(){
+  const p=innerHeight>innerWidth*1.05, change=p!==portrait;
+  portrait=p; jeu.classList.toggle("portrait",p);
+  const {W,H}=dim();
+  scene.style.transform=`translate(-50%,-50%) scale(${Math.min(innerWidth/W,innerHeight/H)})`;
+  if(change){ partie++; if(vue==="manche"){ if(etat.prises[etat.i]){ etat.i++; } if(etat.i<etat.pile.length) manche(); else aquarium(); } else if(vue==="fin") aquarium(); else accueil(); }
+}
+addEventListener("resize",ajuster);
+ajuster();
+if(!scene.firstChild) accueil();
+requestAnimationFrame(nager);
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Logo } from '@/components/logo';
 import { Personnage } from '@/components/personnage';
@@ -47,6 +47,13 @@ export const ICONS = {
 const MENU = 'M4 7h16M4 12h16M4 17h16';
 const CLOSE = 'M6 6l12 12M18 6L6 18';
 const LOGOUT = 'M9 4H5v16h4M16 8l4 4-4 4M20 12H9';
+const PANNEAU = 'M4 5h16v14H4zM9 5v14';
+const PREF_MENU_ELEVE = 'ikenas-menu-eleve-replie';
+const MenuReplie = createContext(false);
+
+export function useMenuReplie() {
+  return useContext(MenuReplie);
+}
 
 function isCurrent(pathname: string, i: { href: string; exact?: boolean }) {
   return i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(`${i.href}/`);
@@ -199,6 +206,7 @@ export function SidebarShell({
   moreLabel,
   ariaLabel,
   vedette,
+  menuRepliable = false,
   children,
 }: {
   homeHref: string;
@@ -208,18 +216,44 @@ export function SidebarShell({
   ariaLabel: string;
   /** Bouton mis en avant sous les entrées principales (ex. consommation IA). */
   vedette?: ReactNode;
+  menuRepliable?: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations('common');
+  const nav = useTranslations('nav');
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [replie, setReplie] = useState(false);
+  const menuReplie = menuRepliable && replie;
 
   // Referme le menu mobile apres navigation.
   useEffect(() => setOpen(false), [pathname]);
 
+  useEffect(() => {
+    if (!menuRepliable) return;
+    try {
+      setReplie(sessionStorage.getItem(PREF_MENU_ELEVE) === '1');
+    } catch {
+      // Le menu reste utilisable lorsque le stockage est désactivé.
+    }
+  }, [menuRepliable]);
+
+  function basculerMenu() {
+    const suivant = !menuReplie;
+    setReplie(suivant);
+    try {
+      sessionStorage.setItem(PREF_MENU_ELEVE, suivant ? '1' : '0');
+    } catch {
+      // Le choix reste actif sur la page courante.
+    }
+  }
+
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-[268px] shrink-0 flex-col gap-8 overflow-y-auto border-e border-border bg-surface px-4 py-6 lg:flex">
+      <aside
+        id="desktop-nav"
+        className={`sticky top-0 hidden h-dvh w-[268px] shrink-0 flex-col gap-8 overflow-y-auto border-e border-border bg-surface px-4 py-6 ${menuReplie ? '' : 'lg:flex'}`}
+      >
         <Link href={homeHref} aria-label={t('appName')} className="w-fit rounded-xl px-2">
           <Logo size={36} textClass="text-text" />
         </Link>
@@ -269,12 +303,26 @@ export function SidebarShell({
             </div>
           </div>
         </header>
+        {menuRepliable && (
+          <div className="sticky top-0 z-20 hidden border-b border-border bg-surface px-4 py-1.5 lg:block">
+            <button
+              type="button"
+              aria-expanded={!menuReplie}
+              aria-controls="desktop-nav"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-semibold text-body hover:bg-surface-2 hover:text-text"
+              onClick={basculerMenu}
+            >
+              <Icon d={PANNEAU} size={20} className="rtl:-scale-x-100" />
+              {nav(menuReplie ? 'showMenu' : 'hideMenu')}
+            </button>
+          </div>
+        )}
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl flex-1 animate-fade-up px-4 py-6 outline-none sm:px-8 lg:px-10 lg:py-10"
+          className={`mx-auto w-full max-w-6xl flex-1 animate-fade-up px-4 py-6 outline-none sm:px-8 lg:px-10 ${menuRepliable ? 'lg:py-6' : 'lg:py-10'} ${menuReplie ? 'lg:max-w-none' : ''}`}
         >
-          {children}
+          <MenuReplie.Provider value={menuReplie}>{children}</MenuReplie.Provider>
         </main>
       </div>
     </div>

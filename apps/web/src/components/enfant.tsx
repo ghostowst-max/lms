@@ -1,9 +1,11 @@
 'use client';
 
 import { CSSProperties, useEffect } from 'react';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Icon, ICON_PATHS } from './ui';
 import { Link } from '@/i18n/navigation';
+import { couvertureCoursEleve } from '@/lib/couverture-matiere';
 
 /**
  * Espace élève (primaire) : couleurs par matière, en-têtes illustrés (formes SVG décoratives) et
@@ -37,6 +39,20 @@ const STYLES: Record<string, StyleMatiere> = {
     jauge: '#0b7471',
     glyphe: '1+2',
     doux: '#e2f7f5',
+  },
+  AR: {
+    fond: 'linear-gradient(135deg, #f7bf5e 0%, #d97332 100%)',
+    formes: ['#fff1ce', '#f6a878', '#ffe29d'],
+    jauge: '#a84d22',
+    glyphe: 'أ ب',
+    doux: '#fff2df',
+  },
+  INFO: {
+    fond: 'linear-gradient(135deg, #6e9cf5 0%, #315baf 100%)',
+    formes: ['#9de6eb', '#c2d6ff', '#a9c4ff'],
+    jauge: '#315baf',
+    glyphe: '</>',
+    doux: '#edf3ff',
   },
 };
 const AUTRES: StyleMatiere[] = [
@@ -161,19 +177,84 @@ export interface CoursCarte {
   nbLeconsTerminees?: number;
 }
 
+export function PhotoCours({
+  titre,
+  matiere,
+  matiereCode,
+  className = 'aspect-[2/1]',
+}: Pick<CoursCarte, 'titre' | 'matiere' | 'matiereCode'> & { className?: string }) {
+  return (
+    <div className={`relative overflow-hidden bg-surface-2 ${className}`}>
+      <Image
+        src={couvertureCoursEleve(titre, matiere, matiereCode)}
+        alt=""
+        fill
+        unoptimized
+        className="object-cover"
+      />
+    </div>
+  );
+}
+
 /** Carte d'un cours pour l'élève : en-tête illustré, matière, progression, bouton. */
-export function CarteCours({ c }: { c: CoursCarte }) {
+export function CarteCours({
+  c,
+  matiere,
+  dansCatalogue = false,
+}: {
+  c: CoursCarte;
+  matiere?: string;
+  dansCatalogue?: boolean;
+}) {
   const t = useTranslations('enfant');
   const s = styleMatiere(c.matiereCode, c.matiere);
   const faites = c.nbLeconsTerminees ?? 0;
   const pct = c.nbLecons === 0 ? 0 : Math.round((faites / c.nbLecons) * 100);
   const action = faites === 0 ? t('go') : faites >= c.nbLecons ? t('review') : t('continue');
+  const href = `/cours/${c.id}${matiere ? `?matiere=${encodeURIComponent(matiere)}` : ''}`;
+  const photo = <PhotoCours titre={c.titre} matiere={c.matiere} matiereCode={c.matiereCode} />;
+  if (dansCatalogue) {
+    const TitreCours = matiere ? 'h2' : 'h3';
+    return (
+      <Link
+        href={href}
+        className="card card-hover group flex h-full min-w-0 flex-col overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+      >
+        <div className="relative">
+          {photo}
+          {c.niveau && (
+            <span className="absolute start-3 top-3 rounded-full bg-[#1d1530]/90 px-3 py-1 text-xs font-bold text-white">
+              {t('level', { level: c.niveau })}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-1 flex-col gap-3 px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
+          <TitreCours className="break-words text-[1.25rem] leading-snug text-text">
+            {c.titre}
+          </TitreCours>
+          <div className="mt-auto">
+            {c.nbLecons > 0 && (
+              <div className="flex flex-col gap-1.5 py-3">
+                <span className="text-xs font-bold text-muted sm:text-sm">
+                  {t('lessons', { done: faites, total: c.nbLecons })}
+                </span>
+                <Jauge pct={pct} couleur={s.jauge} />
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+              <span className="font-display text-lg font-semibold text-primary">{action}</span>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-soft-fg group-hover:bg-primary group-hover:text-primary-fg">
+                <Icon d={ICON_PATHS.arrow} size={19} className="rtl:-scale-x-100" />
+              </span>
+            </div>
+          </div>
+        </div>
+      </Link>
+    );
+  }
   return (
-    <Link
-      href={`/cours/${c.id}`}
-      className="card card-hover group flex h-full flex-col overflow-hidden"
-    >
-      <EnTeteMatiere style={s} />
+    <Link href={href} className="card card-hover group flex h-full flex-col overflow-hidden">
+      {photo}
       <span className="flex flex-1 flex-col gap-3 p-5">
         <span className="flex flex-wrap gap-2">
           {c.matiere && (

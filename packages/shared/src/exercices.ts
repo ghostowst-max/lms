@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paletteSchema } from './palettes';
 
 export const TYPES_EXERCICE = [
   'QCM_UNIQUE',
@@ -15,6 +16,30 @@ export const TYPES_EXERCICE = [
 export const typeExerciceSchema = z.enum(TYPES_EXERCICE);
 export type TypeExercice = z.infer<typeof typeExerciceSchema>;
 
+export const MODELES_EXERCICE = [
+  'choix-unique',
+  'choix-multiple',
+  'relier-fleches',
+  'glisser-deposer',
+  'de-cartes',
+  'reformuler-phrases',
+  'expression-ecrite',
+] as const;
+export const modeleExerciceSchema = z.enum(MODELES_EXERCICE);
+export type ModeleExercice = z.infer<typeof modeleExerciceSchema>;
+export const TYPE_PAR_MODELE = {
+  'choix-unique': 'QCM_UNIQUE',
+  'choix-multiple': 'QCM_MULTIPLE',
+  'relier-fleches': 'ASSOCIATION',
+  'glisser-deposer': 'GLISSER_DEPOSER',
+  'de-cartes': 'ASSOCIATION',
+  'reformuler-phrases': 'CLASSEMENT',
+  'expression-ecrite': 'OUVERTE',
+} as const satisfies Record<ModeleExercice, TypeExercice>;
+
+const modele = modeleExerciceSchema.optional();
+const palette = paletteSchema.optional();
+
 export const DIFFICULTES = ['FACILE', 'MOYEN', 'DIFFICILE'] as const;
 export const difficulteSchema = z.enum(DIFFICULTES);
 
@@ -28,11 +53,15 @@ const texte = z.string().min(1).max(2000);
 export const contenuExerciceSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('QCM_UNIQUE'),
+    modele,
+    palette,
     options: z.array(z.object({ id, texte })).min(2).max(12),
     bonne: id,
   }),
   z.object({
     type: z.literal('QCM_MULTIPLE'),
+    modele,
+    palette,
     options: z.array(z.object({ id, texte })).min(2).max(12),
     bonnes: z.array(id).min(1),
   }),
@@ -54,6 +83,8 @@ export const contenuExerciceSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('ASSOCIATION'),
+    modele,
+    palette,
     paires: z
       .array(z.object({ id, gauche: texte, droite: texte }))
       .min(2)
@@ -61,6 +92,8 @@ export const contenuExerciceSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('GLISSER_DEPOSER'),
+    modele,
+    palette,
     zones: z.array(z.object({ id, texte })).min(2).max(12),
     elements: z
       .array(z.object({ id, texte, zoneId: id }))
@@ -69,6 +102,8 @@ export const contenuExerciceSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('CLASSEMENT'),
+    modele,
+    palette,
     /** Liste dans le bon ordre. */
     elements: z.array(z.object({ id, texte })).min(2).max(20),
   }),
@@ -81,6 +116,8 @@ export const contenuExerciceSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('OUVERTE'),
+    modele,
+    palette,
     criteres: z.array(z.string().min(1).max(500)).max(20).default([]),
   }),
   z.object({
@@ -153,6 +190,12 @@ export const enregistrerTraceSchema = z.object({
 });
 export type EnregistrerTraceInput = z.infer<typeof enregistrerTraceSchema>;
 
+export const correctionStudioSchema = enregistrerTraceSchema.pick({
+  exerciceVersionId: true,
+  reponse: true,
+  dureeMs: true,
+});
+
 // ---------------------------------------------------------------------------
 // Exercices : création, recherche
 // ---------------------------------------------------------------------------
@@ -192,8 +235,30 @@ export const exerciceBaseSchema = z.object({
     .default(null),
   parametres: z.array(parametreVarianteSchema).max(8).default([]),
 });
-export const creerExerciceSchema = exerciceBaseSchema;
+export const creerExerciceSchema = exerciceBaseSchema.extend({
+  leconId: z.string().uuid().optional(),
+});
 export type CreerExerciceInput = z.infer<typeof creerExerciceSchema>;
+
+export const generationExerciceIaSchema = z.object({
+  modele: modeleExerciceSchema,
+  sujet: z.string().trim().min(3).max(300),
+  matiereId: z.string().uuid(),
+  niveauId: z.string().uuid(),
+  leconId: z.string().uuid().optional(),
+  difficulte: difficulteSchema,
+  langue: z.enum(['fr', 'en', 'ar']),
+  consignes: z.string().trim().max(1000).optional(),
+});
+
+export const brouillonExerciceIaSchema = creerExerciceSchema.pick({
+  titre: true,
+  enonce: true,
+  contenu: true,
+  indices: true,
+  explication: true,
+});
+export type BrouillonExerciceIa = z.infer<typeof brouillonExerciceIaSchema>;
 /** Modifier = publier une nouvelle version (le type d'exercice ne change pas). */
 export const modifierExerciceSchema = exerciceBaseSchema;
 
@@ -216,9 +281,17 @@ export const rechercheExercicesSchema = z.object({
   matiereId: z.string().uuid().optional(),
   niveauId: z.string().uuid().optional(),
   competenceId: z.string().uuid().optional(),
+  leconId: z.string().uuid().optional(),
   type: typeExerciceSchema.optional(),
   difficulte: difficulteSchema.optional(),
   statut: z.enum(['BROUILLON', 'PUBLIE', 'ARCHIVE']).optional(),
+  entrainement: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
+  depuis: z.string().datetime().optional(),
+  avant: z.string().datetime().optional(),
+  tri: z.enum(['recent', 'ancien', 'titre']).default('recent'),
   mine: z
     .enum(['true', 'false'])
     .optional()
@@ -226,6 +299,48 @@ export const rechercheExercicesSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
+
+export const RESULTATS_HISTORIQUE = [...RESULTATS_TRACE, 'EVALUE'] as const;
+export type ResultatHistorique = (typeof RESULTATS_HISTORIQUE)[number];
+
+export const historiqueExerciceSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  resultat: z.enum([...RESULTATS_HISTORIQUE, 'ERREURS']).optional(),
+  contexte: z.enum(['DEVOIR', 'LECON', 'ENTRAINEMENT']).optional(),
+  depuis: z.string().datetime().optional(),
+  avant: z.string().datetime().optional(),
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(12),
+});
+
+export const historiqueDevoirSchema = historiqueExerciceSchema.omit({ contexte: true }).extend({
+  exerciceId: z.string().uuid().optional(),
+});
+
+export interface TentativeExercice {
+  id: string;
+  exercice?: { id: string; titre: string };
+  eleve: { prenom: string; nom: string } | null;
+  resultat: ResultatHistorique;
+  score: number | null;
+  reponse: ReponseExercice | null;
+  correction: Record<string, boolean> | null;
+  sujet: { numero: number; enonce: string; contenu: ContenuExercice | null };
+  tentative: number;
+  dureeMs: number;
+  indicesUtilises: number;
+  repondueLe: string;
+  horsDelai: boolean;
+  evaluation: { points: number; sur: number | null; commentaire: string | null } | null;
+  devoir: { id: string; titre: string; classe: string } | null;
+  lecon: { id: string; titre: string; coursId: string } | null;
+}
+
+export interface HistoriqueExercice {
+  items: TentativeExercice[];
+  total: number;
+  bilan: Record<ResultatHistorique, number>;
+}
 
 // ---------------------------------------------------------------------------
 // Devoirs

@@ -35,10 +35,12 @@ export function RichContent({
   doc,
   exercices = [],
   leconId,
+  coursStudio,
 }: {
   doc: NoeudDoc;
   exercices?: ExerciceRef[];
   leconId?: string;
+  coursStudio?: string;
 }) {
   const t = useTranslations('cours.reader');
   // Rang de chaque bloc vidéo (même parcours que l'API) pour le suivi du temps de visionnage.
@@ -157,7 +159,13 @@ export function RichContent({
         if (!ex || !leconId) return <p className="exercice-carte">{t('exerciseUnavailable')}</p>;
         return (
           <p className="exercice-carte">
-            <Link href={`/exercices/${id}/jouer?leconId=${leconId}`}>
+            <Link
+              href={
+                coursStudio
+                  ? `${coursStudio}/lecons/${leconId}/exercices/${id}`
+                  : `/exercices/${id}/jouer?leconId=${leconId}`
+              }
+            >
               {t('doExercise', { title: ex.titre })}
             </Link>
           </p>
@@ -166,7 +174,7 @@ export function RichContent({
       case 'activite': {
         const jeuId = String(n.attrs?.['jeuId'] ?? '');
         const titre = typeof n.attrs?.['titre'] === 'string' ? n.attrs['titre'] : undefined;
-        return <ActiviteIntegree jeuId={jeuId} titre={titre} />;
+        return <ActiviteIntegree jeuId={jeuId} titre={titre} coursStudio={coursStudio} />;
       }
       case 'video': {
         const titre = typeof n.attrs?.['titre'] === 'string' ? n.attrs['titre'] : undefined;
@@ -180,7 +188,7 @@ export function RichContent({
             voile={voile}
             sel={leconId}
             titre={titre}
-            suivi={voile && leconId && index >= 0 ? { leconId, index } : undefined}
+            suivi={!coursStudio && voile && leconId && index >= 0 ? { leconId, index } : undefined}
           />
         );
       }

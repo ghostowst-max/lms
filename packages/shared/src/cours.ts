@@ -347,7 +347,8 @@ export const publierCoursSchema = z.object({
   publieLe: z.string().datetime().optional(),
 });
 
-export const DROITS_PARTAGE = ['LECTURE', 'EDITION'] as const;
+/** LECTURE : consulter ; AJOUT : + ajouter activités et exercices ; EDITION : + modifier le cours. */
+export const DROITS_PARTAGE = ['LECTURE', 'AJOUT', 'EDITION'] as const;
 export const partagesSchema = z.object({
   partages: z
     .array(z.object({ enseignantId: uuid, droit: z.enum(DROITS_PARTAGE) }))

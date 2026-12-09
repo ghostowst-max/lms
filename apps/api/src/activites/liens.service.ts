@@ -8,13 +8,21 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ComposerActivite, EnvoyerLien, LienActiviteResume, LierActivite } from '@lms/shared';
+import {
+  ActiviteIa,
+  ComposerActivite,
+  EnvoyerLien,
+  LienActiviteResume,
+  LierActivite,
+  LierModele,
+  MODELES_JEUX,
+} from '@lms/shared';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/auth-user';
 import { env } from '../config/env';
 import { CoursService } from '../cours/cours.service';
 import { JeuxService } from '../cours/jeux.service';
-import { injecterDonnees } from '../ia/ia-cours.service';
+import { IaCoursService, injecterDonnees } from '../ia/ia-cours.service';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantClient } from '../prisma/tenant';
@@ -24,8 +32,16 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const nouveauCode = (): string => [...randomBytes(8)].map((o) => ALPHABET[o % 32]).join('');
 
 const AVEC = {
-  jeu: { select: { id: true, titre: true, coursId: true, deletedAt: true } },
-  classe: { select: { id: true, nom: true } },
+  jeu: {
+    select: {
+      id: true,
+      titre: true,
+      coursId: true,
+      deletedAt: true,
+      cours: { select: { matiere: { select: { id: true, nom: true, code: true } } } },
+    },
+  },
+  classe: { select: { id: true, nom: true, niveau: { select: { id: true, nom: true } } } },
 } satisfies Prisma.LienActiviteInclude;
 type Ligne = Prisma.LienActiviteGetPayload<{ include: typeof AVEC }>;
 
@@ -36,9 +52,12 @@ const resume = (l: Ligne): LienActiviteResume => ({
   coursId: l.jeu.coursId,
   titre: l.jeu.titre,
   consigne: l.consigne,
-  classe: l.classe,
+  classe: { id: l.classe.id, nom: l.classe.nom },
+  niveau: l.classe.niveau,
+  matiere: l.jeu.cours.matiere,
   envoyeLe: l.envoyeLe?.toISOString() ?? null,
   createdAt: l.createdAt.toISOString(),
+  updatedAt: l.updatedAt.toISOString(),
 });
 
 /**
@@ -52,6 +71,7 @@ export class LiensActivitesService {
     private readonly prisma: PrismaService,
     private readonly cours: CoursService,
     private readonly jeux: JeuxService,
+    private readonly iaCours: IaCoursService,
     private readonly mail: MailService,
     private readonly audit: AuditService,
   ) {}
@@ -106,20 +126,25 @@ export class LiensActivitesService {
     return classe;
   }
 
-  async composer(user: AuthUser, dto: ComposerActivite): Promise<LienActiviteResume> {
-    const classe = await this.verifierClasse(user, dto.classeId, dto.matiereId);
+  /** Cours brouillon « Mes activités — <matière> » où sont rangées les activités de l'enseignant. */
+  private async coursActivites(user: AuthUser, classeId: string, matiereId: string) {
+    const classe = await this.verifierClasse(user, classeId, matiereId);
     const db = this.db(user);
-    const matiere = await db.matiere.findFirst({ where: { id: dto.matiereId } });
+    const matiere = await db.matiere.findFirst({ where: { id: matiereId } });
     if (!matiere) throw new BadRequestException('Matière inconnue');
-    // Les activités composées sont rangées dans un cours brouillon de l'enseignant.
     const titre = `Mes activités — ${matiere.nom}`;
     const existant = await db.cours.findFirst({
       where: { auteurId: user.id, matiereId: matiere.id, niveauId: classe.niveauId, titre },
       select: { id: true },
     });
-    const cours =
+    return (
       existant ??
-      (await this.cours.creer(user, { titre, matiereId: matiere.id, niveauId: classe.niveauId }));
+      (await this.cours.creer(user, { titre, matiereId: matiere.id, niveauId: classe.niveauId }))
+    );
+  }
+
+  async composer(user: AuthUser, dto: ComposerActivite): Promise<LienActiviteResume> {
+    const cours = await this.coursActivites(user, dto.classeId, dto.matiereId);
     const moteur = readFileSync(
       join(process.cwd(), 'prisma', 'jeux-glisser', 'moteur.html'),
       'utf8',
@@ -129,6 +154,54 @@ export class LiensActivitesService {
       html: injecterDonnees(moteur, dto.donnees),
     });
     return this.creerLien(user, jeu.id, dto.classeId, dto.consigne);
+  }
+
+  /** Copie un modèle du dossier « jeux » dans le cours d'activités puis le donne à la classe. */
+  async depuisModele(user: AuthUser, dto: LierModele): Promise<LienActiviteResume> {
+    const modele = MODELES_JEUX.find((m) => m.fichier === dto.modele);
+    if (!modele) throw new BadRequestException('Modèle inconnu');
+    const cours = await this.coursActivites(user, dto.classeId, dto.matiereId);
+    const db = this.db(user);
+    // Un même modèle n'est copié qu'une fois par cours : le redemander réutilise le jeu existant.
+    const deja = await db.jeu.findFirst({
+      where: { coursId: cours.id, titre: modele.titre },
+      select: { id: true },
+    });
+    const jeuId =
+      deja?.id ??
+      (
+        await this.jeux.creer(user, cours.id, {
+          titre: modele.titre,
+          html: readFileSync(
+            join(process.cwd(), 'prisma', 'jeux', `${modele.fichier}.html`),
+            'utf8',
+          ),
+        })
+      ).id;
+    return this.creerLien(user, jeuId, dto.classeId, dto.consigne);
+  }
+
+  /** Activité créée par l'IA : données JSON injectées dans un gabarit vérifié, jamais de code. */
+  async parIa(user: AuthUser, dto: ActiviteIa) {
+    const cours = await this.coursActivites(user, dto.classeId, dto.matiereId);
+    const db = this.db(user);
+    const classe = await db.classe.findFirstOrThrow({
+      where: { id: dto.classeId },
+      select: { niveau: { select: { nom: true } } },
+    });
+    const f = await this.iaCours.fabriquerJeu(user, {
+      gabarit: dto.gabarit,
+      sujet: dto.sujet,
+      niveau: classe.niveau.nom,
+      notions: dto.notions,
+    });
+    const jeu = await this.jeux.creer(user, cours.id, {
+      titre: f.titre,
+      description: f.description,
+      html: f.html,
+    });
+    const lien = await this.creerLien(user, jeu.id, dto.classeId, dto.consigne || f.consigne);
+    return { ...lien, modele: f.nom, raison: f.raison };
   }
 
   async lier(user: AuthUser, dto: LierActivite): Promise<LienActiviteResume> {

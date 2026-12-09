@@ -15,10 +15,13 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
+  correctionStudioSchema,
   creerDevoirSchema,
   creerExerciceSchema,
   enregistrerTraceSchema,
   evaluationManuelleSchema,
+  historiqueDevoirSchema,
+  historiqueExerciceSchema,
   modifierDevoirSchema,
   modifierExerciceSchema,
   publierExerciceSchema,
@@ -32,6 +35,7 @@ import { ExercicesService } from './exercices.service';
 import { TracesService } from './traces.service';
 
 const id = new ParseUUIDPipe();
+const STAFF = ['ENSEIGNANT', 'ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE'] as const;
 const devoirQuery = z.object({
   devoirId: z.string().uuid().optional(),
   leconId: z.string().uuid().optional(),
@@ -70,6 +74,43 @@ export class ExercicesController {
   @Roles('ENSEIGNANT', 'ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
   detail(@CurrentUser() u: AuthUser, @Param('id', id) exId: string) {
     return this.exercices.detail(u, exId);
+  }
+
+  @Put('exercices/:id/unites/:leconId')
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR')
+  rattacher(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) exId: string,
+    @Param('leconId', id) leconId: string,
+  ) {
+    return this.exercices.rattacher(u, exId, leconId);
+  }
+
+  @Get('exercices/:id/studio')
+  @Roles(...STAFF)
+  jouerStudio(@CurrentUser() u: AuthUser, @Param('id', id) exId: string) {
+    return this.exercices.jouerStudio(u, exId);
+  }
+
+  @Post('exercices/:id/studio')
+  @HttpCode(200)
+  @Roles(...STAFF)
+  corrigerStudio(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) exId: string,
+    @Body(new ZodPipe(correctionStudioSchema)) dto: z.infer<typeof correctionStudioSchema>,
+  ) {
+    return this.exercices.corrigerStudio(u, exId, dto);
+  }
+
+  @Get('exercices/:id/reponses')
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
+  historique(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) exId: string,
+    @Query(new ZodPipe(historiqueExerciceSchema)) q: z.infer<typeof historiqueExerciceSchema>,
+  ) {
+    return this.traces.historique(u, exId, q);
   }
 
   @Put('exercices/:id')
@@ -177,10 +218,45 @@ export class ExercicesController {
     return this.devoirs.supprimer(u, dId);
   }
 
+  @Get('devoirs/:id/studio/exercices/:exerciceId')
+  @Roles(...STAFF)
+  async jouerStudioDevoir(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) dId: string,
+    @Param('exerciceId', id) exId: string,
+  ) {
+    const contexte = await this.devoirs.exerciceStudio(u, dId, exId);
+    return this.exercices.jouerStudio(u, exId, contexte);
+  }
+
+  @Post('devoirs/:id/studio/exercices/:exerciceId')
+  @HttpCode(200)
+  @Roles(...STAFF)
+  async corrigerStudioDevoir(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) dId: string,
+    @Param('exerciceId', id) exId: string,
+    @Body(new ZodPipe(correctionStudioSchema)) dto: z.infer<typeof correctionStudioSchema>,
+  ) {
+    const contexte = await this.devoirs.exerciceStudio(u, dId, exId);
+    return this.exercices.corrigerStudio(u, exId, dto, contexte);
+  }
+
   @Get('devoirs/:id/resultats')
   @Roles('ENSEIGNANT', 'ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
   resultats(@CurrentUser() u: AuthUser, @Param('id', id) dId: string) {
     return this.devoirs.resultats(u, dId);
+  }
+
+  @Get('devoirs/:id/reponses')
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE')
+  async reponsesDevoir(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) dId: string,
+    @Query(new ZodPipe(historiqueDevoirSchema)) q: z.infer<typeof historiqueDevoirSchema>,
+  ) {
+    await this.devoirs.visible(u, dId);
+    return this.traces.historiqueDevoir(u, dId, q);
   }
 
   @Get('devoirs/:id/a-corriger')

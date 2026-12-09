@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  NotFoundException,
   Param,
   ParseIntPipe,
   ParseUUIDPipe,
@@ -13,11 +14,13 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
+  correctionStudioSchema,
   creerCoursSchema,
   creerElementSchema,
   creerLeconSchema,
   creerVersionSchema,
   enregistrerContenuSchema,
+  exercicesIncrustes,
   modifierCoursSchema,
   modifierElementSchema,
   modifierLeconSchema,
@@ -29,6 +32,7 @@ import {
 import { AuthUser } from '../common/auth-user';
 import { CurrentUser, Roles } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
+import { ExercicesService } from '../exercices/exercices.service';
 import { CoursService } from './cours.service';
 import { LeconsService } from './lecons.service';
 
@@ -43,6 +47,7 @@ export class CoursController {
   constructor(
     private readonly cours: CoursService,
     private readonly lecons: LeconsService,
+    private readonly exercices: ExercicesService,
   ) {}
 
   // ---- Cours ----
@@ -78,6 +83,59 @@ export class CoursController {
   @Roles('ELEVE')
   lecture(@CurrentUser() u: AuthUser, @Param('id', id) coursId: string) {
     return this.cours.arbreEleve(u, coursId);
+  }
+
+  @Get('cours/:id/studio')
+  @Roles(...STAFF)
+  studio(@CurrentUser() u: AuthUser, @Param('id', id) coursId: string) {
+    return this.cours.arbreStudio(u, coursId);
+  }
+
+  @Get('cours/:id/studio/lecons/:leconId')
+  @Roles(...STAFF)
+  leconStudio(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) coursId: string,
+    @Param('leconId', id) leconId: string,
+  ) {
+    return this.lecons.lireStudio(u, coursId, leconId);
+  }
+
+  @Get('cours/:id/studio/lecons/:leconId/exercices/:exerciceId')
+  @Roles(...STAFF)
+  async exerciceStudio(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) coursId: string,
+    @Param('leconId', id) leconId: string,
+    @Param('exerciceId', id) exerciceId: string,
+  ) {
+    await this.verifierExerciceStudio(u, coursId, leconId, exerciceId);
+    return this.exercices.jouerStudio(u, exerciceId, { leconId });
+  }
+
+  @Post('cours/:id/studio/lecons/:leconId/exercices/:exerciceId')
+  @HttpCode(200)
+  @Roles(...STAFF)
+  async corrigerStudio(
+    @CurrentUser() u: AuthUser,
+    @Param('id', id) coursId: string,
+    @Param('leconId', id) leconId: string,
+    @Param('exerciceId', id) exerciceId: string,
+    @Body(new ZodPipe(correctionStudioSchema)) dto: z.infer<typeof correctionStudioSchema>,
+  ) {
+    await this.verifierExerciceStudio(u, coursId, leconId, exerciceId);
+    return this.exercices.corrigerStudio(u, exerciceId, dto, { leconId });
+  }
+
+  private async verifierExerciceStudio(
+    u: AuthUser,
+    coursId: string,
+    leconId: string,
+    exerciceId: string,
+  ) {
+    const lecon = await this.lecons.brouillonStudio(u, coursId, leconId);
+    if (!exercicesIncrustes(lecon.contenu).includes(exerciceId))
+      throw new NotFoundException('Exercice introuvable');
   }
 
   @Put('cours/:id')

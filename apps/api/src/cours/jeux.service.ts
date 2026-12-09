@@ -87,7 +87,7 @@ export class JeuxService {
   }
 
   async creer(user: AuthUser, coursId: string, dto: CreerJeu) {
-    await this.cours.acces(user, coursId, 'ecrire');
+    await this.cours.acces(user, coursId, 'ajouter');
     const db = this.db(user);
     const dernier = await db.jeu.findFirst({
       where: { coursId },

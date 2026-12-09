@@ -565,6 +565,7 @@ enum StatutCours {
 
 enum DroitPartage {
   LECTURE
+  AJOUT
   EDITION
 }
 

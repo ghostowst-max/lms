@@ -125,6 +125,23 @@ export interface MessageTentative {
 export function lireMessage(data: unknown): MessageEtat | MessageTentative | null {
   if (!data || typeof data !== 'object') return null;
   const d = data as Record<string, unknown>;
+  // Modèles de jeux (dossier `jeux/`) : un résultat final, sans donnée personnelle.
+  if (
+    d['type'] === 'edu-resultat' &&
+    typeof d['score'] === 'number' &&
+    typeof d['total'] === 'number' &&
+    d['total'] > 0 &&
+    Number.isFinite(d['score'])
+  ) {
+    const titre = typeof d['titre'] === 'string' ? d['titre'].trim().slice(0, 200) : 'Activité';
+    const pct = Math.max(0, Math.min(100, Math.round((d['score'] / d['total']) * 100)));
+    return {
+      type: 'tentative',
+      q: `Résultat : ${titre}`.slice(0, 500),
+      r: `${Math.round(d['score'] * 100) / 100} / ${d['total']} (${pct} %)`,
+      ok: pct >= 60,
+    };
+  }
   if (d['lms'] !== 1) return null;
   if (d['type'] === 'etat' && d['etat'] && typeof d['etat'] === 'object') {
     const etat: Record<string, string> = {};

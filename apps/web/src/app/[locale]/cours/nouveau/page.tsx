@@ -31,7 +31,7 @@ function Content() {
           niveauId: d.get('niveauId'),
         },
       });
-      router.push(`/cours/${res.id}`);
+      router.push(`/cours/${res.id}/edition`);
     } catch (err) {
       setErreur(
         err instanceof ApiError && err.status === 403 ? t('errForbidden') : c('genericError'),

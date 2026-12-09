@@ -6,15 +6,20 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  brouillonExerciceIaSchema,
+  generationExerciceIaSchema,
+  TYPE_PAR_MODELE,
   CorrectionIa,
   devoirQcmIaSchema,
   leconIaSchema,
+  type NoeudDoc,
   validerContenu,
   RemarquesIa,
 } from '@lms/shared';
 import { AuthUser } from '../common/auth-user';
 import { DevoirsService } from '../exercices/devoirs.service';
 import { ExercicesService } from '../exercices/exercices.service';
+import { verifierContenu } from '../exercices/validation';
 import { PrismaService } from '../prisma/prisma.service';
 import { IaService, UsageIA } from './ia.service';
 import { LeconIa, leconEnDocument } from './lecon-doc';
@@ -22,6 +27,16 @@ import { bonneReponse, reponseEleve } from './reponses-texte';
 
 type DevoirQcm = z.output<typeof devoirQcmIaSchema>;
 type LeconEntree = z.output<typeof leconIaSchema>;
+
+export function texteUnite(doc: NoeudDoc): string {
+  const blocs: string[] = [];
+  for (const bloc of doc.content ?? []) {
+    const texte = (n: NoeudDoc): string => n.text ?? n.content?.map(texte).join(' ') ?? '';
+    const ligne = texte(bloc).trim();
+    if (ligne) blocs.push(ligne);
+  }
+  return blocs.join('\n').slice(0, 6000);
+}
 
 /**
  * Usages pédagogiques de l'IA branchés sur les vrais devoirs :
@@ -37,6 +52,53 @@ export class IaPedagogieService {
     private readonly exercices: ExercicesService,
     private readonly devoirs: DevoirsService,
   ) {}
+
+  async genererExercice(user: AuthUser, dto: z.output<typeof generationExerciceIaSchema>) {
+    const { matiere, niveau } = await this.exercices.contexteCreation(user, {
+      matiereId: dto.matiereId,
+      niveauId: dto.niveauId,
+      competenceIds: [],
+    });
+    const { modele, sujet, difficulte, langue, consignes } = dto;
+    const unite = dto.leconId
+      ? await this.exercices.unitePourExercice(user, dto.leconId, dto.matiereId, dto.niveauId)
+      : null;
+    const r = await this.ia.appeler<{ resultat: unknown; usage: UsageIA }>(
+      user,
+      'GENERATION',
+      '/v1/exercices',
+      {
+        modele,
+        sujet,
+        difficulte,
+        langue,
+        consignes,
+        matiere,
+        niveau,
+        contexte: unite
+          ? {
+              cours: unite.cours,
+              section: unite.chapitre.module.titre,
+              sous_section: unite.chapitre.titre,
+              unite: unite.titre,
+              contenu: texteUnite(unite.brouillon as unknown as NoeudDoc),
+            }
+          : undefined,
+      },
+    );
+    const brouillon = brouillonExerciceIaSchema.safeParse(r.resultat);
+    if (
+      !brouillon.success ||
+      brouillon.data.contenu.type !== TYPE_PAR_MODELE[modele] ||
+      verifierContenu(brouillon.data.contenu, []).length
+    ) {
+      throw new BadRequestException({
+        code: 'REPONSE_INVALIDE',
+        message: 'Exercice généré invalide',
+      });
+    }
+    return { ...brouillon.data, contenu: { ...brouillon.data.contenu, modele } };
+  }
 
   async qcmEnDevoir(user: AuthUser, dto: DevoirQcm) {
     const db = this.prisma.tenant(user.etablissementId);

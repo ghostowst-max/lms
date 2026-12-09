@@ -26,8 +26,8 @@ import { TenantClient } from '../prisma/tenant';
 import { classesDeEleve } from './visibilite';
 
 type In<T extends z.ZodTypeAny> = z.infer<T>;
-export type Besoin = 'lire' | 'ecrire' | 'gerer';
-export type Droit = 'AUTEUR' | 'EDITION' | 'LECTURE' | 'ADMIN' | 'RESP';
+export type Besoin = 'lire' | 'ajouter' | 'ecrire' | 'gerer';
+export type Droit = 'AUTEUR' | 'EDITION' | 'AJOUT' | 'LECTURE' | 'ADMIN' | 'RESP';
 
 const json = (v: unknown) => v as Prisma.InputJsonValue;
 
@@ -72,7 +72,12 @@ export class CoursService {
 
     const peutGerer = droit === 'AUTEUR' || droit === 'ADMIN';
     const peutEcrire = peutGerer || droit === 'EDITION';
-    if ((besoin === 'gerer' && !peutGerer) || (besoin === 'ecrire' && !peutEcrire))
+    const peutAjouter = peutEcrire || droit === 'AJOUT';
+    if (
+      (besoin === 'gerer' && !peutGerer) ||
+      (besoin === 'ecrire' && !peutEcrire) ||
+      (besoin === 'ajouter' && !peutAjouter)
+    )
       throw new ForbiddenException('Droit insuffisant sur ce cours');
     return { cours, droit };
   }
@@ -111,6 +116,12 @@ export class CoursService {
       orderBy: { updatedAt: 'desc' },
       include: {
         partages: { where: { enseignantId: user.id }, select: { droit: true } },
+        matiere: { select: { nom: true, code: true } },
+        niveau: { select: { nom: true } },
+        lecons: {
+          where: { deletedAt: null, chapitre: { deletedAt: null, module: { deletedAt: null } } },
+          select: { titre: true },
+        },
         _count: { select: { lecons: { where: { deletedAt: null } } } },
       },
     });
@@ -122,9 +133,13 @@ export class CoursService {
       publieLe: c.publieLe,
       matiereId: c.matiereId,
       niveauId: c.niveauId,
+      matiere: c.matiere.nom,
+      matiereCode: c.matiere.code,
+      niveau: c.niveau.nom,
       auteurId: c.auteurId,
       droit: c.auteurId === user.id ? 'AUTEUR' : (c.partages[0]?.droit ?? user.role),
       nbLecons: c._count.lecons,
+      unites: c.lecons.map((l) => l.titre),
       updatedAt: c.updatedAt,
     }));
   }
@@ -198,6 +213,7 @@ export class CoursService {
       droit,
       peutGerer,
       peutEcrire: peutGerer || droit === 'EDITION',
+      peutAjouter: peutGerer || droit === 'EDITION' || droit === 'AJOUT',
       classeIds: classes?.classes.map((c) => c.classeId) ?? [],
       partages: peutGerer
         ? (partages?.partages ?? []).map((p) => ({
@@ -482,7 +498,10 @@ export class CoursService {
     return rows;
   }
 
+  /** Seul l'administrateur de l'école donne ou retire des accès à un cours. */
   async partager(user: AuthUser, id: string, dto: In<typeof partagesSchema>) {
+    if (user.role !== 'ADMINISTRATEUR')
+      throw new ForbiddenException('Seul l’administrateur gère les accès aux cours');
     const { cours } = await this.acces(user, id, 'gerer');
     const ids = dto.partages.map((p) => p.enseignantId);
     if (ids.includes(cours.auteurId))
@@ -631,13 +650,26 @@ export class CoursService {
 
   /** Arbre publié (leçons ayant une version publiée) avec la progression de l'élève. */
   async arbreEleve(user: AuthUser, coursId: string) {
+    return this.arbreLecture(user, coursId, false);
+  }
+
+  async arbreStudio(user: AuthUser, coursId: string) {
+    await this.acces(user, coursId, 'lire');
+    return this.arbreLecture(user, coursId, true);
+  }
+
+  private async arbreLecture(user: AuthUser, coursId: string, studio: boolean) {
     const db = this.db(user);
     const cours = await db.cours.findFirst({
       where: {
         id: coursId,
-        statut: 'PUBLIE',
-        publieLe: { lte: new Date() },
-        classes: classesDeEleve(user.id),
+        ...(studio
+          ? {}
+          : {
+              statut: 'PUBLIE',
+              publieLe: { lte: new Date() },
+              classes: classesDeEleve(user.id),
+            }),
       },
       include: {
         matiere: { select: { nom: true, code: true } },
@@ -649,16 +681,17 @@ export class CoursService {
       db.module.findMany({ where: { coursId }, orderBy: { ordre: 'asc' } }),
       db.chapitre.findMany({ where: { coursId }, orderBy: { ordre: 'asc' } }),
       db.lecon.findMany({
-        where: { coursId, versionPublieeId: { not: null } },
+        where: studio ? { coursId } : { coursId, versionPublieeId: { not: null } },
         orderBy: { ordre: 'asc' },
         select: {
           id: true,
           chapitreId: true,
           titre: true,
-          versionPubliee: { select: { contenu: true } },
+          brouillon: studio,
+          versionPubliee: studio ? false : { select: { contenu: true } },
         },
       }),
-      db.progressionLecture.findMany({ where: { eleveId: user.id, coursId } }),
+      studio ? [] : db.progressionLecture.findMany({ where: { eleveId: user.id, coursId } }),
     ]);
     const prog = new Map(progs.map((p) => [p.leconId, p]));
     // Type d'unité (icône de la navigation) : vidéo, jeu, activité, exercice ou texte.
@@ -672,7 +705,9 @@ export class CoursService {
             jeux.push(n.attrs['jeuId']);
           n.content?.forEach(rec);
         };
-        rec((l.versionPubliee?.contenu ?? { type: 'doc' }) as unknown as NoeudDoc);
+        rec(
+          ((studio ? l.brouillon : l.versionPubliee?.contenu) ?? DOC_VIDE) as unknown as NoeudDoc,
+        );
         return [l.id, { types, jeux }] as const;
       }),
     );

@@ -1,6 +1,7 @@
 'use client';
 
 import { ChangeEvent, FormEvent, useState } from 'react';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { JEU_HTML_MAX } from '@lms/shared';
 import { Alert, Button, Icon, ICON_PATHS, Input, useToast } from './ui';
@@ -25,12 +26,20 @@ const TEINTES = [
 ];
 
 /** Section « Let's play » d'un cours : vignettes des jeux, ajout et suppression pour l'equipe. */
-export function JeuxCours({ coursId, editable }: { coursId: string; editable: boolean }) {
+export function JeuxCours({
+  coursId,
+  editable,
+  studio = false,
+}: {
+  coursId: string;
+  editable: boolean;
+  studio?: boolean;
+}) {
   const t = useTranslations('jeux');
   const c = useTranslations('common');
   const toast = useToast();
   const { user } = useAuth();
-  const partageur = user?.role === 'ENSEIGNANT' || user?.role === 'ADMINISTRATEUR';
+  const partageur = !studio && (user?.role === 'ENSEIGNANT' || user?.role === 'ADMINISTRATEUR');
   const a = useTranslations('activites');
   const [partage, setPartage] = useState<JeuResume | null>(null);
   const { data, reload } = useLoad<JeuResume[]>(`/cours/${coursId}/jeux`);
@@ -64,52 +73,62 @@ export function JeuxCours({ coursId, editable }: { coursId: string; editable: bo
       </div>
       {jeux.length === 0 && <p className="card p-5 text-sm text-muted">{t('empty')}</p>}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {jeux.map((j, i) => (
-          <li key={j.id} className="card card-hover flex flex-col overflow-hidden">
-            <div
-              aria-hidden="true"
-              className="flex h-24 items-center justify-center text-white"
-              style={{ background: TEINTES[i % TEINTES.length] }}
-            >
-              <Icon d={ICON_PATHS.play} size={36} />
-            </div>
-            <div className="flex flex-1 flex-col gap-1.5 p-4">
-              <h3 className="font-display text-lg font-bold text-text">{j.titre}</h3>
-              {j.description && <p className="flex-1 text-sm text-muted">{j.description}</p>}
-              <div className="mt-2 flex items-center gap-2">
-                <Link
-                  href={`/cours/${coursId}/jeux/${j.id}`}
-                  className="btn btn-primary btn-sm"
-                  aria-label={t('playTitle', { title: j.titre })}
-                >
-                  <Icon d={ICON_PATHS.play} size={16} />
-                  {t('play')}
-                </Link>
-                {partageur && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    aria-label={a('shareTitle', { title: j.titre })}
-                    onClick={() => setPartage(j)}
-                  >
-                    {a('qrAndLink')}
-                  </button>
-                )}
-                {editable && (
-                  <button
-                    type="button"
-                    className="btn btn-icon is-danger ms-auto h-9 min-h-9 w-9"
-                    aria-label={`${c('delete')} — ${j.titre}`}
-                    title={c('delete')}
-                    onClick={() => void supprimer(j)}
-                  >
-                    <Icon d={ICON_PATHS.trash} size={18} />
-                  </button>
+        {jeux.map((j, i) => {
+          const titre = j.titre.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+          const couverture = titre.startsWith('evasion du manoir')
+            ? '/jeux/couverture-evasion-du-manoir.webp'
+            : null;
+          return (
+            <li key={j.id} className="card card-hover flex flex-col overflow-hidden">
+              <div
+                aria-hidden="true"
+                className={`relative flex items-center justify-center overflow-hidden text-white ${couverture ? 'aspect-video' : 'h-24'}`}
+                style={{ background: TEINTES[i % TEINTES.length] }}
+              >
+                {couverture ? (
+                  <Image src={couverture} alt="" fill unoptimized className="object-cover" />
+                ) : (
+                  <Icon d={ICON_PATHS.play} size={36} />
                 )}
               </div>
-            </div>
-          </li>
-        ))}
+              <div className="flex flex-1 flex-col gap-1.5 p-4">
+                <h3 className="font-display text-lg font-bold text-text">{j.titre}</h3>
+                {j.description && <p className="flex-1 text-sm text-muted">{j.description}</p>}
+                <div className="mt-2 flex items-center gap-2">
+                  <Link
+                    href={`/cours/${coursId}${studio ? '/studio' : ''}/jeux/${j.id}`}
+                    className="btn btn-primary btn-sm"
+                    aria-label={t('playTitle', { title: j.titre })}
+                  >
+                    <Icon d={ICON_PATHS.play} size={16} />
+                    {t('play')}
+                  </Link>
+                  {partageur && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      aria-label={a('shareTitle', { title: j.titre })}
+                      onClick={() => setPartage(j)}
+                    >
+                      {a('qrAndLink')}
+                    </button>
+                  )}
+                  {editable && (
+                    <button
+                      type="button"
+                      className="btn btn-icon is-danger ms-auto h-9 min-h-9 w-9"
+                      aria-label={`${c('delete')} — ${j.titre}`}
+                      title={c('delete')}
+                      onClick={() => void supprimer(j)}
+                    >
+                      <Icon d={ICON_PATHS.trash} size={18} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
       </ul>
       {editable && <AjoutJeu coursId={coursId} onAdded={reload} />}
       {partage && (

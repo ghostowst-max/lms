@@ -4,6 +4,7 @@ import {
   CorrectionIa,
   correctionIaSchema,
   devoirQcmIaSchema,
+  generationExerciceIaSchema,
   generationIaSchema,
   leconIaSchema,
   QuestionQcmIa,
@@ -105,6 +106,16 @@ export class IaController {
       '/v1/generer',
       dto,
     );
+  }
+
+  @Post('exercices')
+  @HttpCode(200)
+  @Roles('ENSEIGNANT', 'ADMINISTRATEUR')
+  genererExercice(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(generationExerciceIaSchema)) dto: z.output<typeof generationExerciceIaSchema>,
+  ) {
+    return this.pedagogie.genererExercice(u, dto);
   }
 
   /** Le QCM généré devient des exercices publiés (un essai) et un devoir pour la classe. */

@@ -7,6 +7,7 @@ import { Alert, Button, Icon, ICON_PATHS } from './ui';
 import { BarreSequence, IconeUnite, PlanLateral, SectionArbre, sansNumero } from './courseware';
 import { styleMatiere, varsMatiere } from './enfant';
 import { ExerciceRef, RichContent } from './rich-content';
+import { useMenuReplie } from './sidebar-shell';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
@@ -59,16 +60,28 @@ const ratioDefilement = (): number => {
   return max <= 0 ? 1 : Math.min(1, Math.max(0, window.scrollY / max));
 };
 
-export function LeconReader({ coursId, leconId }: { coursId: string; leconId: string }) {
+export function LeconReader({
+  coursId,
+  leconId,
+  studio = false,
+}: {
+  coursId: string;
+  leconId: string;
+  studio?: boolean;
+}) {
+  const coursPath = `/cours/${coursId}${studio ? '/studio' : ''}`;
+  const leconStudio = studio ? `${coursPath}/lecons/${leconId}` : undefined;
   const t = useTranslations('cours.reader');
   const e = useTranslations('enfant');
   const c = useTranslations('common');
-  const lecon = useLoad<LeconLue>(`/lecons/${leconId}/lire`);
-  const arbre = useLoad<ArbreEleve>(`/cours/${coursId}/lecture`);
+  const lecon = useLoad<LeconLue>(leconStudio ?? `/lecons/${leconId}/lire`);
+  const arbre = useLoad<ArbreEleve>(studio ? coursPath : `${coursPath}/lecture`);
   const [termine, setTermine] = useState(false);
   const types = useTranslations('cours.reader.types');
+  const menuReplie = useMenuReplie();
   // Plan latéral : null = choix par défaut (replié pour un livre ou une vidéo).
   const [plan, setPlan] = useState<boolean | null>(null);
+  const [planLectureEtendue, setPlanLectureEtendue] = useState(false);
   const secondes = useRef(0);
   const dernierEnvoi = useRef({ position: -1, termine: false });
   const restaure = useRef(false);
@@ -76,6 +89,10 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
 
   const envoyer = useCallback(
     async (fin = false) => {
+      if (studio) {
+        if (fin) setTermine(true);
+        return;
+      }
       const position = ratioDefilement();
       const finie = fin || (finAuDefilement && position >= 0.95);
       const dejaEnvoye = dernierEnvoi.current;
@@ -98,7 +115,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
         secondes.current += tempsSec; // on retentera au prochain envoi
       }
     },
-    [leconId, finAuDefilement],
+    [leconId, finAuDefilement, studio],
   );
 
   // Reprise : revient à la position enregistrée une fois le contenu affiché.
@@ -117,7 +134,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
 
   // Temps de lecture (onglet visible) et envois périodiques de la position.
   useEffect(() => {
-    if (!lecon.data) return;
+    if (studio || !lecon.data) return;
     const tick = setInterval(() => {
       if (document.visibilityState === 'visible') secondes.current += 1;
     }, 1000);
@@ -131,7 +148,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
       clearInterval(envoi);
       document.removeEventListener('visibilitychange', masque);
     };
-  }, [lecon.data, envoyer]);
+  }, [lecon.data, envoyer, studio]);
 
   if (lecon.error) return <Alert kind="error">{t('notFound')}</Alert>;
   if (!lecon.data) return <p role="status">{c('loading')}</p>;
@@ -157,7 +174,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
   // Une activité intégrée (livre interactif…) ou une vidéo a besoin de largeur : le plan latéral
   // est alors replié par défaut.
   const large = (d.contenu.content ?? []).some((n) => n.type === 'activite' || n.type === 'video');
-  const planVisible = plan ?? !large;
+  const planVisible = menuReplie ? planLectureEtendue : (plan ?? !large);
   const s = styleMatiere(arbre.data?.matiereCode, arbre.data?.matiere);
   const fleche = (sens: 'back' | 'arrow') => (
     <span
@@ -180,22 +197,26 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
         className={`grid items-start gap-6 ${planVisible && sections.length ? 'lg:grid-cols-[290px_minmax(0,1fr)]' : ''}`}
       >
         {planVisible && sections.length > 0 && (
-          <aside className="card sticky top-4 hidden max-h-[calc(100dvh-2rem)] overflow-y-auto p-3 lg:block">
+          <aside
+            className={`card sticky hidden overflow-y-auto p-3 lg:block ${studio ? 'top-4 max-h-[calc(100dvh-2rem)]' : 'top-16 max-h-[calc(100dvh-5rem)]'}`}
+          >
             <p className="px-2 pb-2 pt-1 font-display text-base font-bold leading-snug text-text">
               {arbre.data?.titre}
             </p>
-            <PlanLateral coursId={coursId} sections={sections} courante={leconId} />
+            <PlanLateral coursPath={coursPath} sections={sections} courante={leconId} />
           </aside>
         )}
 
-        <div className={`flex min-w-0 flex-col gap-4 ${large ? '' : 'mx-auto w-full max-w-4xl'}`}>
+        <div
+          className={`flex min-w-0 flex-col gap-4 ${large ? '' : 'mx-auto w-full max-w-4xl'} ${menuReplie ? 'lg:max-w-none' : ''}`}
+        >
           {/* Fil d'Ariane : cours > section > sous-section */}
           <nav
             aria-label={t('breadcrumb')}
             className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
           >
             <Link
-              href={`/cours/${coursId}`}
+              href={coursPath}
               aria-label={t('backToCourse', { title: arbre.data?.titre ?? '' })}
               className="back-link !mb-0"
             >
@@ -225,7 +246,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
             {sections.length > 0 && (
               <button
                 type="button"
-                onClick={() => setPlan(!planVisible)}
+                onClick={() => (menuReplie ? setPlanLectureEtendue : setPlan)(!planVisible)}
                 aria-pressed={planVisible}
                 className="card hidden shrink-0 items-center gap-2 px-3 text-sm font-bold text-body hover:text-text lg:inline-flex"
               >
@@ -236,7 +257,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
             {sousSection && (
               <div className="min-w-0 flex-1">
                 <BarreSequence
-                  coursId={coursId}
+                  coursPath={coursPath}
                   sousSection={sousSection}
                   courante={leconId}
                   precedente={precedente}
@@ -255,7 +276,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
                 {t('outline')}
               </summary>
               <div className="px-2 pb-3">
-                <PlanLateral coursId={coursId} sections={sections} courante={leconId} />
+                <PlanLateral coursPath={coursPath} sections={sections} courante={leconId} />
               </div>
             </details>
           )}
@@ -292,7 +313,12 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
                   : 'px-5 py-7 text-[1.08rem] sm:px-10 sm:py-10'
               }
             >
-              <RichContent doc={d.contenu} exercices={d.exercices} leconId={d.id} />
+              <RichContent
+                doc={d.contenu}
+                exercices={d.exercices}
+                leconId={d.id}
+                coursStudio={studio ? coursPath : undefined}
+              />
             </div>
           </div>
           {termine ? (
@@ -339,7 +365,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
             <nav aria-label={t('lessonNav')} className="grid gap-4 sm:grid-cols-2">
               {precedente && (
                 <Link
-                  href={`/cours/${coursId}/lecons/${precedente.id}`}
+                  href={`${coursPath}/lecons/${precedente.id}`}
                   className="card card-hover flex items-center gap-3 p-4"
                 >
                   {fleche('back')}
@@ -353,7 +379,7 @@ export function LeconReader({ coursId, leconId }: { coursId: string; leconId: st
               )}
               {suivante && (
                 <Link
-                  href={`/cours/${coursId}/lecons/${suivante.id}`}
+                  href={`${coursPath}/lecons/${suivante.id}`}
                   className="card card-hover flex items-center justify-end gap-3 p-4 text-end sm:col-start-2"
                 >
                   <span className="flex min-w-0 flex-col">

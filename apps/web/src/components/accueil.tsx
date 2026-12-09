@@ -9,9 +9,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { BarreAnnonce, DefiDuJour, OffreRentree } from './accroches';
-import { EnTeteMatiere, styleMatiere } from './enfant';
+import { styleMatiere } from './enfant';
 import { Logo } from './logo';
 import { LanguagePills } from './language-pills';
 import { Link } from '@/i18n/navigation';
@@ -131,6 +132,12 @@ const NIVEAUX = [
   { n: '6e', bg: '#c79bff', ombre: '#7c3aed', fonce: '#5a17b8' },
 ];
 
+const MATIERES = [
+  { style: styleMatiere('FR'), image: '/cours/couverture-mots.webp' },
+  { style: styleMatiere('MATH'), image: '/cours/couverture-maths.webp' },
+  { style: styleMatiere(null, 'jeux'), image: '/jeux/couverture-evasion-du-manoir.webp' },
+] as const;
+
 const FONCTIONS: { icone: NomIcone; doux: string; fort: string }[] = [
   { icone: 'livre', doux: '#f3ebff', fort: '#6a1bd8' },
   { icone: 'lecture', doux: '#e2f7f5', fort: '#0b7471' },
@@ -224,7 +231,6 @@ export function Accueil() {
   const etapes = t.raw('steps.items') as { t: string; d: string }[];
   const faq = t.raw('faq.items') as { q: string; a: string }[];
   const bandeau = t.raw('marquee') as string[];
-  const styles = [styleMatiere('FR'), styleMatiere('MATH'), styleMatiere(null, 'jeux')];
   const mots = [t('hero.title1'), t('hero.titleAccent'), t('hero.title2')];
 
   return (
@@ -504,7 +510,7 @@ export function Accueil() {
             </EnTete>
             <ul className="mt-12 grid gap-7 md:grid-cols-3">
               {matieres.map((m, i) => {
-                const s = styles[i] ?? styles[0]!;
+                const { style, image } = MATIERES[i] ?? MATIERES[0];
                 return (
                   <li
                     key={m.name}
@@ -513,15 +519,22 @@ export function Accueil() {
                     className="accueil-carte group flex flex-col overflow-hidden rounded-[30px] border-2 border-[#efe6d6] bg-white shadow-[0_7px_0_#efe2c4]"
                     style={v({ '--d': `${i * 120}ms` })}
                   >
-                    <span className="block overflow-hidden">
-                      <span className="block transition-transform duration-500 group-hover:scale-110">
-                        <EnTeteMatiere style={s} className="h-40" />
-                      </span>
+                    <span
+                      className="relative block aspect-[2/1] overflow-hidden"
+                      style={{ background: style.fond }}
+                    >
+                      <Image
+                        src={image}
+                        alt=""
+                        fill
+                        unoptimized
+                        className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                      />
                     </span>
                     <div className="flex flex-1 flex-col gap-3 p-6">
                       <span
                         className="w-fit rounded-full px-3 py-0.5 text-sm font-extrabold text-white"
-                        style={{ background: s.jauge }}
+                        style={{ background: style.jauge }}
                       >
                         {m.tag}
                       </span>

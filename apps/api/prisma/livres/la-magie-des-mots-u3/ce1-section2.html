@@ -194,10 +194,20 @@ h1-2, h2-2, h3-2, h4-2, p-2, button3 { display: block; }
 #lv-sec { font: 600 13px system-ui, sans-serif; color: #6d28d9; text-align: center; min-height: 16px; }
 #lv-toc { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #f8f7fb; z-index: 60; display: none; overflow: auto; padding: 18px 22px 30px; }
 #lv-toc.on { display: block; }
-#lv-toc h3-2 { margin: 0 0 12px; font: 700 18px system-ui, sans-serif; color: #1f2937; }
-#lv-toc .tsec { margin: 12px 0 4px; font: 700 14px system-ui, sans-serif; color: #6d28d9; cursor: pointer; }
-#lv-toc .tsub { display: inline-block; margin: 3px 6px 3px 0; padding: 5px 12px; border-radius: 999px; background: #fff; border: 1px solid #e5e7eb; font: 600 12.5px system-ui, sans-serif; color: #374151; cursor: pointer; }
-#lv-toc .tsec:hover, #lv-toc .tsub:hover { color: #7c3aed; border-color: #d8b4fe; background: #faf5ff; }
+#lv-toc { background: linear-gradient(160deg, #f5f3ff 0%, #fdf4ff 55%, #ecfeff 100%); padding: 22px 18px 34px; }
+#lv-toc h3-2 { display: block; max-width: 680px; margin: 0 auto 6px; font: 800 24px/1.2 "Fredoka", "Segoe UI", system-ui, sans-serif; color: #4c1d95; }
+#lv-toc h3-2::after { content: ""; display: block; width: 56px; height: 5px; margin-top: 8px; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #14b8a6); }
+#lv-toclist { max-width: 680px; margin: 0 auto; }
+#lv-toc .tsec { display: flex; align-items: center; gap: 10px; margin: 22px 0 10px; padding: 11px 16px; border-radius: 14px; background: linear-gradient(90deg, #7c3aed, #a855f7); color: #fff; font: 700 15px/1.25 system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 16px rgba(124,58,237,.25); }
+#lv-toc .tsec:hover { filter: brightness(1.07); }
+#lv-toc .tlist { display: flex; flex-direction: column; gap: 7px; }
+#lv-toc .trow { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 14px; background: #fff; border: 1px solid #e9e5f5; box-shadow: 0 2px 6px rgba(76,29,149,.06); cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; }
+#lv-toc .trow:hover, #lv-toc .trow:focus-visible { transform: translateX(3px); border-color: #c4b5fd; box-shadow: 0 6px 16px rgba(124,58,237,.16); outline: none; }
+#lv-toc .tnum { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ede9fe; color: #6d28d9; font: 800 13px system-ui, sans-serif; }
+#lv-toc .trow:hover .tnum { background: #7c3aed; color: #fff; }
+#lv-toc .ttxt { flex: 1; min-width: 0; display: flex; flex-direction: column; font: 600 14px/1.3 system-ui, sans-serif; color: #1f2937; }
+#lv-toc .ttxt small { font: 700 11px/1.2 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #0d9488; margin-bottom: 2px; }
+#lv-toc .tpg { flex: none; padding: 4px 10px; border-radius: 999px; background: #f3f4f6; color: #4b5563; font: 700 12px system-ui, sans-serif; white-space: nowrap; }
 #lv-tocclose { position: sticky; float: right; top: 0; }
 #lv-gogrp { display: contents; }
 #livre-app .lv-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; background: #fff; border: 1px solid #eceef2; border-radius: 999px; padding: 7px 9px; box-shadow: 0 8px 28px rgba(17,24,39,.12); }
@@ -302,7 +312,7 @@ h1-2, h2-2, h3-2, h4-2, p-2, button3 { display: block; }
   /* ====== SOMMAIRE / SECTIONS ====== */
   var SEC = [{"t": "Ouverture de l'unité", "f": 1, "to": 2}, {"t": "Oral – Des conseils pour une alimentation équilibrée", "f": 3, "to": 3}, {"t": "Lecture 1 – Une alimentation bien répartie dans la journée", "f": 4, "to": 5}, {"t": "Lecture 2 – Le grand navet", "f": 6, "to": 7}, {"t": "Grammaire – Le genre des noms", "f": 8, "to": 9}, {"t": "Conjugaison – Être et avoir au présent", "f": 10, "to": 11}, {"t": "Orthographe – Le féminin des noms", "f": 12, "to": 13}, {"t": "Vocabulaire – Les synonymes", "f": 14, "to": 15}, {"t": "Poésie – Simone, allons au verger", "f": 16, "to": 17}, {"t": "Production écrite – Composer son menu équilibré", "f": 18, "to": 18}, {"t": "Vivre ensemble – Découvrir les émotions des autres", "f": 19, "to": 19}, {"t": "Compétences de vie – Le code de la route", "f": 20, "to": 20}, {"t": "Oral – Préparons des brochettes de fruits", "f": 21, "to": 21}, {"t": "Lecture 3 – Les céréales et les féculents", "f": 22, "to": 23}, {"t": "Lecture 4 – Les fruits et les légumes", "f": 24, "to": 25}, {"t": "Grammaire – Le nombre des noms", "f": 26, "to": 27}, {"t": "Conjugaison – Les verbes fréquents au présent", "f": 28, "to": 29}, {"t": "Orthographe – Le pluriel des noms", "f": 30, "to": 31}, {"t": "Vocabulaire – Les antonymes", "f": 32, "to": 33}, {"t": "Production écrite – Écrire une recette", "f": 34, "to": 34}, {"t": "J'évalue mes compétences", "f": 35, "to": 35}, {"t": "Carte mentale de l'unité", "f": 36, "to": 36}];
   var GRP = [{"t": "Section 1 – Des conseils pour bien manger", "a": 1, "b": 12, "ls": [{"t": "Ouverture de l'unité", "p": 1}, {"t": "Oral – Des conseils pour une alimentation équilibrée", "p": 3}, {"t": "Lecture 1 – Une alimentation bien répartie dans la journée", "p": 4}, {"t": "Lecture 2 – Le grand navet", "p": 6}, {"t": "Grammaire – Le genre des noms", "p": 8}, {"t": "Conjugaison – Être et avoir au présent", "p": 10}, {"t": "Orthographe – Le féminin des noms", "p": 12}, {"t": "Vocabulaire – Les synonymes", "p": 14}, {"t": "Poésie – Simone, allons au verger", "p": 16}, {"t": "Production écrite – Composer son menu équilibré", "p": 18}, {"t": "Vivre ensemble – Découvrir les émotions des autres", "p": 19}, {"t": "Compétences de vie – Le code de la route", "p": 20}]}, {"t": "Section 2 – Recettes, fruits et légumes", "a": 13, "b": 22, "ls": [{"t": "Oral – Préparons des brochettes de fruits", "p": 21}, {"t": "Lecture 3 – Les céréales et les féculents", "p": 22}, {"t": "Lecture 4 – Les fruits et les légumes", "p": 24}, {"t": "Grammaire – Le nombre des noms", "p": 26}, {"t": "Conjugaison – Les verbes fréquents au présent", "p": 28}, {"t": "Orthographe – Le pluriel des noms", "p": 30}, {"t": "Vocabulaire – Les antonymes", "p": 32}, {"t": "Production écrite – Écrire une recette", "p": 34}, {"t": "J'évalue mes compétences", "p": 35}, {"t": "Carte mentale de l'unité", "p": 36}]}];
-  var SHOW_TOC = false;
+  var SHOW_TOC = true;
   function secOf(p) { for (var a = 0; a < SEC.length; a++) if (p >= SEC[a].f && p <= SEC[a].to) return SEC[a]; return null; }
   function secLabel() {
     var ps = visPages(), a = secOf(ps[0]), b = ps.length > 1 ? secOf(ps[1]) : a;
@@ -310,10 +320,25 @@ h1-2, h2-2, h3-2, h4-2, p-2, button3 { display: block; }
     return (b && b !== a) ? a.t + "  |  " + b.t : a.t;
   }
   var tocList = $("lv-toclist");
-  GRP.forEach(function (g) {
+  GRP.forEach(function (g0) {
+    var g = { t: g0.t, ls: g0.ls.filter(function (u) { return u.p >= FROM && u.p <= TO; }) };
+    if (!g.ls.length) return;
     var h = document.createElement("div"); h.className = "tsec"; h.textContent = g.t; h.onclick = function () { gotoP(g.ls[0].p); }; tocList.appendChild(h);
     var w = document.createElement("div");
-    g.ls.forEach(function (u) { var c = document.createElement("span"); c.className = "tsub"; c.textContent = u.t + "  (p. " + (u.p + 80) + ")"; c.onclick = function () { gotoP(u.p); }; w.appendChild(c); });
+    w.className = "tlist";
+    g.ls.forEach(function (u, i) {
+      var c = document.createElement("div"); c.className = "trow"; c.tabIndex = 0; c.setAttribute("role", "button");
+      var n = document.createElement("span"); n.className = "tnum"; n.textContent = String(i + 1);
+      var tx = document.createElement("span"); tx.className = "ttxt";
+      var parts = u.t.split(/\s[\u2013\u2014\u2012-]\s/);
+      if (parts.length > 1) { var k = document.createElement("small"); k.textContent = parts.shift(); tx.appendChild(k); }
+      tx.appendChild(document.createTextNode(parts.join(" \u2013 ")));
+      var pg = document.createElement("span"); pg.className = "tpg"; pg.textContent = "p. " + (u.p + 80);
+      c.appendChild(n); c.appendChild(tx); c.appendChild(pg);
+      c.onclick = function () { gotoP(u.p); };
+      c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); gotoP(u.p); } };
+      w.appendChild(c);
+    });
     tocList.appendChild(w);
   });
   function gotoP(p) { $("lv-toc").classList.remove("on"); var k = p - 1 - OFF; if (k >= 0 && k < TOTAL && flip) flip.flip(k); }

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le combat des dinos : les multiplications</title>
+</head>
+<body data-jeu-seul>
+<style>
+#jeu-dino{position:relative; display:block; width:100%; height:480px; overflow:hidden; background:var(--bord); color:#3a2208; font-family:'Baloo 2','Comic Sans MS','Trebuchet MS',sans-serif; font-size:30px; line-height:1.25; text-align:center; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
+#jeu-dino.plein{position:fixed; inset:0; height:100%; z-index:2147483000}
+#jeu-dino:fullscreen{width:100%; height:100%}
+#jeu-dino *{box-sizing:border-box; margin:0; padding:0}
+#jeu-dino .scene{position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center; overflow:hidden}
+#jeu-dino.portrait .scene{width:720px; height:1280px}
+#jeu-dino .fond{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+#jeu-dino .ecran{position:absolute; inset:0}
+#jeu-dino button{all:unset; box-sizing:border-box; display:inline-block; cursor:pointer; text-align:center}
+#jeu-dino button:disabled{cursor:default}
+#jeu-dino button:focus-visible{outline:7px solid #fff; outline-offset:5px}
+#jeu-dino .abs{position:absolute}
+#jeu-dino .centre{position:absolute; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:28px; flex-wrap:wrap}
+#jeu-dino .gros{font-size:42px; font-weight:800; color:#fff; padding:12px 50px 18px; border-radius:60px; background:linear-gradient(#ffb11f,#ff6a13); box-shadow:0 10px 0 #b53d00,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #b53d00; line-height:1.1}
+#jeu-dino .gros:not(:disabled):hover{filter:brightness(1.08)}
+#jeu-dino .gros:not(:disabled):active{transform:translateY(7px); box-shadow:0 3px 0 #b53d00}
+#jeu-dino .gros:disabled{filter:grayscale(1); opacity:.55}
+#jeu-dino .gros.bleu{background:linear-gradient(#5fd0ff,#1c7fe0); box-shadow:0 10px 0 #0c4c93,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #0c4c93}
+#jeu-dino .gros.rose{background:linear-gradient(#ff7ab8,#e8336d); box-shadow:0 10px 0 #96123f,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #96123f}
+#jeu-dino .bat{animation:di-bat 1.3s ease-in-out infinite} @keyframes di-bat{50%{scale:1.08}}
+#jeu-dino .titre{position:absolute; left:0; right:0; top:46px; font-weight:900; line-height:1; z-index:2}
+#jeu-dino .titre span{display:block; font-size:112px; font-weight:900; color:#ffe14d; -webkit-text-stroke:15px var(--trait); paint-order:stroke fill; filter:drop-shadow(0 12px 0 rgba(0,0,0,.22)); animation:di-tombe .8s cubic-bezier(.2,1.7,.4,1) both}
+#jeu-dino .titre span+span{color:#fff; animation-delay:.18s}
+#jeu-dino .titre em{display:inline-block; margin-top:12px; font-style:normal; font-size:48px; background:#e8336d; color:#fff; padding:2px 40px 10px; border-radius:50px; border:6px solid #fff; rotate:-3deg; animation:di-tombe .8s .4s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes di-tombe{from{transform:translateY(-460px) scale(.6)}}
+@keyframes di-entre{from{transform:scale(0) rotate(-25deg)}}
+#jeu-dino .bandeau{position:absolute; top:112px; left:50%; translate:-50% 0; white-space:nowrap; font-size:50px; font-weight:800; background:#fff3c4; padding:4px 50px 12px; border-radius:30px; border:8px solid #9a5a14; box-shadow:0 10px 0 rgba(0,0,0,.2); z-index:2}
+#jeu-dino .perso{width:250px; height:340px; border-radius:36px; background:linear-gradient(#fff,#ffe9a8); border:9px solid var(--c); box-shadow:0 14px 0 rgba(0,0,0,.22); display:flex; flex-direction:column; align-items:center; justify-content:center; animation:di-entre .6s cubic-bezier(.2,1.6,.4,1) both}
+#jeu-dino .perso:hover,#jeu-dino .perso:focus-visible{translate:0 -18px; rotate:-3deg}
+#jeu-dino .perso svg{width:210px; height:236px}
+#jeu-dino .perso b{font-size:42px; color:var(--c)}
+#jeu-dino .barre{position:absolute; left:22px; right:22px; top:18px; display:flex; align-items:center; gap:16px; z-index:4}
+#jeu-dino .barre .fin{margin-left:auto}
+#jeu-dino .rond{width:76px; height:76px; flex:none; border-radius:50%; background:#fff3c4; border:6px solid #9a5a14; box-shadow:0 7px 0 rgba(0,0,0,.22); display:flex; align-items:center; justify-content:center}
+#jeu-dino .rond svg{width:40px; height:40px; fill:none; stroke:#3a2208; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+#jeu-dino .puce{font-size:34px; font-weight:800; background:#fff3c4; border:6px solid #9a5a14; border-radius:40px; padding:2px 24px 8px; box-shadow:0 7px 0 rgba(0,0,0,.2); white-space:nowrap}
+#jeu-dino .voile{position:absolute; inset:0; background:rgba(25,8,55,.68); z-index:10; display:flex; align-items:center; justify-content:center; animation:di-fondu .25s both}
+@keyframes di-fondu{from{opacity:0}}
+#jeu-dino .fenetre{position:relative; width:1100px; max-height:660px; margin-top:24px; padding:48px 36px 30px; border-radius:46px; background:radial-gradient(circle at 50% 20%,#fffbe6,#ffe3a1); border:13px solid #9a5a14; box-shadow:0 20px 0 rgba(0,0,0,.3); display:flex; flex-direction:column; align-items:center; gap:18px; animation:di-entre .5s cubic-bezier(.2,1.4,.4,1) both}
+#jeu-dino.portrait .fenetre{width:690px; max-height:1200px; padding:54px 18px 26px}
+#jeu-dino .ruban{position:absolute; top:-42px; left:50%; translate:-50% 0; white-space:nowrap; font-size:38px; font-weight:800; color:#fff; background:#e8336d; border:6px solid #fff; border-radius:40px; padding:0 40px 8px}
+#jeu-dino .defile{width:100%; overflow:auto; min-height:0; touch-action:pan-y; text-align:left; display:flex; flex-direction:column; gap:14px; padding:4px 10px}
+#jeu-dino .ligne{background:#fff; border-radius:20px; padding:12px 20px; border-left:14px solid #f59f00; font-size:27px}
+#jeu-dino .rangee{display:flex; justify-content:center; align-items:center; gap:30px; flex-wrap:wrap; flex:none; padding-bottom:10px}
+#jeu-dino .confetti{position:absolute; width:18px; height:28px; border-radius:5px; z-index:20; pointer-events:none}
+#jeu-dino .oeil{transform-box:fill-box; transform-origin:center; animation:di-cligne 4s infinite}
+@keyframes di-cligne{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+#jeu-dino .vivant{transform-box:fill-box; transform-origin:50% 100%; animation:di-respire 1.8s ease-in-out infinite}
+@keyframes di-respire{50%{transform:scale(1.04,.95)}}
+#jeu-dino .content .vivant{animation:di-saute .5s ease-in-out infinite}
+@keyframes di-saute{50%{transform:translateY(-14px) scale(.96,1.06)}}
+#jeu-dino .flotte{animation:di-flotte 3s ease-in-out infinite alternate}
+@keyframes di-flotte{to{transform:translateY(-22px) rotate(4deg)}}
+#jeu-dino .etoiles{font-size:140px; line-height:1}
+#jeu-dino .etoiles span{display:inline-block; color:#ffd000; -webkit-text-stroke:8px #8a5200; animation:di-entre .7s cubic-bezier(.2,1.8,.4,1) both}
+#jeu-dino .etoiles span.vide{color:#b9b4c9}
+#jeu-dino.portrait .titre{top:110px}
+#jeu-dino.portrait .titre span{font-size:96px}
+#jeu-dino.portrait .perso{width:300px; height:370px}
+#jeu-dino.portrait .bandeau{font-size:42px; top:120px}
+#jeu-dino.portrait .centre.choix-perso{gap:30px; padding:0 20px}
+#jeu-dino{--bord:#2f5d1e; --trait:#6b2f00}
+#jeu-dino .nuage{animation:di-derive 40s linear infinite alternate} @keyframes di-derive{to{transform:translateX(200px)}}
+#jeu-dino .barre{top:auto; bottom:12px; right:auto}
+#jeu-dino .vie{position:absolute; top:16px; width:500px; display:flex; align-items:center; gap:12px; z-index:3}
+#jeu-dino .vie.g{left:18px} #jeu-dino .vie.d{right:18px; flex-direction:row-reverse}
+#jeu-dino .tete{width:96px; height:96px; flex:none; border-radius:50%; border:7px solid #fff; background:#fff3c4; overflow:hidden; box-shadow:0 7px 0 rgba(0,0,0,.25)}
+#jeu-dino .tete svg{width:100%; height:100%}
+#jeu-dino .vie.d .tete svg{transform:scaleX(-1)}
+#jeu-dino .infos{flex:1; min-width:0}
+#jeu-dino .infos b{display:block; font-size:32px; color:#fff; -webkit-text-stroke:7px #3a2208; paint-order:stroke fill; text-align:left}
+#jeu-dino .vie.d .infos b{text-align:right}
+#jeu-dino .pv{height:38px; border-radius:22px; border:6px solid #fff; background:#4a2a2a; overflow:hidden; box-shadow:0 6px 0 rgba(0,0,0,.25); display:flex}
+#jeu-dino .vie.d .pv{justify-content:flex-end}
+#jeu-dino .pv i{display:block; height:100%; background:linear-gradient(#8ce99a,#2f9e44); transition:width .5s cubic-bezier(.3,1.5,.5,1)}
+#jeu-dino .pv.bas i{background:linear-gradient(#ff8787,#e03131); animation:di-clignote .5s infinite alternate}
+@keyframes di-clignote{to{filter:brightness(1.5)}}
+#jeu-dino .calcul{position:absolute; left:390px; top:132px; width:500px; height:150px; display:flex; align-items:center; justify-content:center; font-size:82px; white-space:nowrap; font-weight:900; background:#fff; border:11px solid #9a5a14; border-radius:36px; box-shadow:0 13px 0 rgba(0,0,0,.25)}
+#jeu-dino .calcul.neuf{animation:di-entre .45s cubic-bezier(.2,1.6,.4,1)}
+#jeu-dino .reps{position:absolute; left:240px; top:316px; width:800px; display:grid; grid-template-columns:repeat(4,1fr); gap:30px}
+#jeu-dino .rep{height:126px; display:flex; align-items:center; justify-content:center; font-size:70px; font-weight:900; color:#fff; border-radius:36px; border:8px solid #fff; background:var(--f); box-shadow:0 12px 0 rgba(0,0,0,.28); text-shadow:0 5px 0 rgba(0,0,0,.3)}
+#jeu-dino .rep:not(:disabled):hover{translate:0 -6px}
+#jeu-dino .rep:not(:disabled):active{translate:0 8px; box-shadow:0 4px 0 rgba(0,0,0,.28)}
+#jeu-dino .rep.faux{background:#868e96; animation:di-secoue .5s}
+#jeu-dino .rep.juste{background:#2f9e44; animation:di-bat .6s ease-in-out infinite}
+@keyframes di-secoue{20%,60%{transform:translateX(-18px) rotate(-7deg)}40%,80%{transform:translateX(18px) rotate(7deg)}}
+#jeu-dino .dino{position:absolute; bottom:62px; width:290px; height:232px; pointer-events:none}
+#jeu-dino .dino svg{width:100%; height:100%; overflow:visible; filter:drop-shadow(0 12px 6px rgba(0,0,0,.3))}
+#jeu-dino .dino.g{left:90px} #jeu-dino .dino.d{right:90px}
+#jeu-dino .dino.d .sens{transform:scaleX(-1); width:100%; height:100%}
+#jeu-dino .dino.g .sens{width:100%; height:100%}
+#jeu-dino .queue{transform-box:fill-box; transform-origin:100% 60%; animation:di-queue 1.1s ease-in-out infinite alternate}
+@keyframes di-queue{from{transform:rotate(-8deg)}to{transform:rotate(9deg)}}
+#jeu-dino .dino.ko .sens{transition:rotate .5s,translate .5s; translate:0 70px}
+#jeu-dino .dino.ko svg{rotate:-72deg; transition:rotate .5s; filter:grayscale(.7)}
+#jeu-dino .dino.ko .vivant{animation:none}
+#jeu-dino .message{position:absolute; left:430px; bottom:104px; width:420px; min-height:100px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; font-size:32px; font-weight:800; background:#fff; border-radius:34px; padding:8px 18px 14px; box-shadow:0 9px 0 rgba(0,0,0,.22); z-index:2}
+#jeu-dino .message .gros{font-size:32px; padding:6px 34px 12px}
+#jeu-dino .feu{position:absolute; width:90px; height:90px; border-radius:50%; background:radial-gradient(circle,#fff3bf 0 25%,#ffa94d 50%,#e8590c 70%,transparent 72%); z-index:6; pointer-events:none}
+#jeu-dino .boum{position:absolute; z-index:7; font-size:70px; font-weight:900; color:#ffe14d; -webkit-text-stroke:12px #c92a2a; paint-order:stroke fill; pointer-events:none}
+#jeu-dino .secousse{animation:di-tremble .45s} @keyframes di-tremble{20%,60%{translate:-14px 6px}40%,80%{translate:14px -6px}}
+#jeu-dino .melange{bottom:60px}
+#jeu-dino.portrait .melange{bottom:140px}
+#jeu-dino .tables{display:grid; grid-template-columns:repeat(4,190px); gap:26px}
+#jeu-dino .table{height:140px; display:flex; align-items:center; justify-content:center; font-size:64px; font-weight:900; color:#fff; border-radius:40px; border:8px solid #fff; background:var(--f); box-shadow:0 12px 0 rgba(0,0,0,.28); text-shadow:0 5px 0 rgba(0,0,0,.3); animation:di-entre .5s cubic-bezier(.2,1.6,.4,1) both}
+#jeu-dino .table:hover{translate:0 -8px}
+#jeu-dino.portrait .vie{width:340px; gap:8px} #jeu-dino.portrait .vie.g{left:10px} #jeu-dino.portrait .vie.d{right:10px}
+#jeu-dino.portrait .tete{width:78px; height:78px}
+#jeu-dino.portrait .infos b{font-size:26px}
+#jeu-dino.portrait .calcul{left:90px; width:540px; top:180px}
+#jeu-dino.portrait .reps{left:90px; width:540px; top:380px; grid-template-columns:1fr 1fr}
+#jeu-dino.portrait .dino{width:290px; height:232px; bottom:150px} #jeu-dino.portrait .dino.g{left:30px} #jeu-dino.portrait .dino.d{right:30px}
+#jeu-dino.portrait .message{left:90px; width:540px; top:700px; bottom:auto}
+#jeu-dino.portrait .tables{grid-template-columns:repeat(2,260px)}
+</style>
+<div id="jeu-dino"><div class="scene"></div></div>
+<script>
+(function(){
+"use strict";
+/* ===== CONTENU : modifiez uniquement ce bloc ===== */
+const EXERCICES = {
+  titre: ["Le combat", "des dinos"],
+  sousTitre: "Les multiplications",
+  tables: [2, 3, 4, 5, 6, 7, 8, 9],
+  viesJoueur: 5,        // nombre d'erreurs avant de perdre
+  viesAdversaire: 8     // nombre de bonnes réponses pour gagner
+};
+const ID="jeu-dino";
+/* ---------- outils communs ---------- */
+const racine=document.getElementById(ID), scene=racine.querySelector(".scene");
+racine.EXERCICES=EXERCICES;
+/* Seul dans la page (ou dans une iframe) : plein cadre. Collé dans une page du LMS : bloc 16/9. */
+const seul=document.body.hasAttribute("data-jeu-seul");
+let muet=false, partie=0;
+const melanger=t=>{ const a=t.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+function texte(tag,cls,t){ const e=el(tag,cls); e.textContent=t; return e; }
+function bouton(cls,t,f){ const b=texte("button",cls,t); b.type="button"; b.addEventListener("click",f); return b; }
+const plus=(p,...c)=>{ p.append(...c); return p; };
+
+if(seul){ racine.classList.add("plein"); document.body.style.margin="0"; document.documentElement.style.overflow="hidden"; }
+function ajuster(){
+  const entier=seul||document.fullscreenElement===racine;
+  let l=racine.clientWidth, h;
+  if(entier){ racine.style.height=""; h=racine.clientHeight; }
+  else { h=Math.min(l<600?l*16/9:l*9/16, innerHeight||720); racine.style.height=h+"px"; }
+  if(!l||!h) return;
+  const p=h>l*1.05; racine.classList.toggle("portrait",p);
+  scene.style.transform=`translate(-50%,-50%) scale(${Math.min(l/(p?720:1280), h/(p?1280:720))})`;
+}
+addEventListener("resize",ajuster); document.addEventListener("fullscreenchange",ajuster);
+if(window.ResizeObserver) new ResizeObserver(ajuster).observe(racine);
+ajuster();
+
+let ctx;
+function note(f,debut,duree,type,vol){
+  if(muet) return;
+  try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain(), t=ctx.currentTime+debut; o.type=type||"triangle"; o.frequency.value=f;
+    g.gain.setValueAtTime(vol||.12,t); g.gain.exponentialRampToValueAtTime(.001,t+duree); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+duree);
+  }catch(e){}
+}
+const SONS={ clic:()=>note(600,0,.08), oui:()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.09,.25)),
+  non:()=>{ note(240,0,.2,"sawtooth",.07); note(180,.18,.3,"sawtooth",.07); },
+  gagne:()=>[523,523,523,659,784,659,784,1047].forEach((f,i)=>note(f,i*.13,.3)),
+  robot:()=>[900,500,1100,700].forEach((f,i)=>note(f,i*.08,.07,"square",.05)),
+  porte:()=>{ for(let i=0;i<10;i++) note(120+i*18,i*.09,.13,"sawtooth",.05); }, tic:()=>note(1200,0,.05,"square",.04) };
+
+function boutonRond(chemin,nom,f){ const b=bouton("rond","",f); b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${chemin}</svg>`; b.setAttribute("aria-label",nom); return b; }
+function barreOutils(accueil){
+  const barre=el("div","barre");
+  const HP='<path d="M4 9v6h4l5 4V5L8 9H4z"/>', dessin=()=>HP+(muet?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8a6 6 0 0 1 0 8M19 5.5a10 10 0 0 1 0 13"/>');
+  const son=boutonRond(dessin(),"Couper ou remettre le son",()=>{ muet=!muet; son.firstChild.innerHTML=dessin(); });
+  plus(barre, boutonRond('<path d="M3 11l9-8l9 8M6 10v10h12V10"/>',"Retour à l'accueil",accueil), son);
+  if(document.fullscreenEnabled) barre.append(boutonRond('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',"Plein écran",()=>{
+    if(document.fullscreenElement) document.exitFullscreen(); else racine.requestFullscreen().catch(()=>{});
+  }));
+  return barre;
+}
+function ecran(fond){ partie++; scene.innerHTML=fond; const e=el("div","ecran"); scene.append(e); return e; }
+function titre(){ const t=el("h1","titre"); EXERCICES.titre.forEach(l=>t.append(texte("span","",l))); t.append(texte("em","",EXERCICES.sousTitre)); return t; }
+function fenetre(ruban){
+  const voile=el("div","voile"), f=el("div","fenetre"); f.setAttribute("role","dialog"); f.setAttribute("aria-label",ruban);
+  f.append(texte("div","ruban",ruban)); voile.append(f); scene.append(voile);
+  return { voile, f, fermer:()=>voile.remove() };
+}
+function etoiles(n){
+  const d=el("div","etoiles"); d.setAttribute("role","img"); d.setAttribute("aria-label",n+" étoiles sur 3");
+  for(let i=0;i<3;i++){ const s=texte("span",i<n?"":"vide","★"); s.style.animationDelay=(.3+i*.25)+"s"; d.append(s); }
+  return d;
+}
+function confettis(n){
+  const p=racine.classList.contains("portrait"), l=p?720:1280, h=p?1280:720, c=["#ff4d6d","#ffd43b","#4dabf7","#51cf66","#da77f2","#ff922b"];
+  for(let i=0;i<n;i++){ const d=el("div","confetti"); d.style.cssText=`left:${Math.random()*l}px;top:-40px;background:${c[i%6]}`; scene.append(d);
+    d.animate([{transform:"translate(0,0)"},{transform:`translate(${(Math.random()-.5)*260}px,${h+80}px) rotate(${Math.random()*900}deg)`}],{duration:1400+Math.random()*1500,delay:Math.random()*350,easing:"cubic-bezier(.25,.4,.6,1)",fill:"backwards"});
+    setTimeout(()=>d.remove(),3400); }
+}
+const yeux=(x1,x2,y,r)=>[x1,x2].map(x=>`<g class="oeil"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+1}" cy="${y+2}" r="${r*.6}" fill="#1d1208"/><circle cx="${x+4}" cy="${y-2}" r="${r*.22}" fill="#fff"/></g>`).join("");
+const dessin=p=>`<svg viewBox="0 0 200 225" aria-hidden="true">${p.svg}</svg>`;
+function choisirPerso(fond,consigne,persos,suite,accueil){
+  const e=ecran(fond);
+  const c=el("div","centre choix-perso"); c.style.cssText="top:0;bottom:0;padding-top:100px";
+  persos.forEach((p,i)=>{ const b=bouton("perso","",()=>{ SONS.oui(); suite(p); }); b.innerHTML=dessin(p); b.append(texte("b","",p.nom)); b.style.setProperty("--c",p.couleur); b.style.animationDelay=(i*.1)+"s"; b.setAttribute("aria-label","Jouer avec "+p.nom); c.append(b); });
+  plus(e,barreOutils(accueil),texte("div","bandeau",consigne),c);
+}
+/* ---------- dinosaures (dessins originaux), tournés vers la droite ---------- */
+const CRETES={
+  piques:c=>`<path d="M96 108l-4-30l26 20l6-34l20 28l12-34l12 30z" fill="${c}"/>`,
+  cornes:c=>`<path d="M186 40l-4-36l26 30zM222 34l18-30l4 38z" fill="${c}"/>`,
+  eventail:c=>`<path d="M172 58q-26-62 30-58q44-4 40 38z" fill="${c}"/><path d="M184 48l-4-34M204 40l2-34M222 44l12-28" stroke="#fff" stroke-width="4" opacity=".7"/>`,
+  plaques:c=>`<path d="M60 150l-8-28l28 8zM90 116l2-32l24 22zM130 100l14-30l14 28z" fill="${c}"/>`
+};
+function dino(corps,ventre,accent,crete){
+  return `<g class="vivant">
+   <path class="queue" d="M104 140Q40 130 6 92Q20 170 112 192z" fill="${corps}"/>
+   ${CRETES[crete](accent)}
+   <path d="M122 176q-10 30-6 52h34v-12h-14l8-34z" fill="${corps}"/><path d="M168 176q-4 28 8 52h36v-12h-16l-2-36z" fill="${corps}"/>
+   <ellipse cx="140" cy="148" rx="58" ry="52" fill="${corps}"/><ellipse cx="160" cy="162" rx="32" ry="36" fill="${ventre}"/>
+   <path d="M150 124Q158 40 214 32Q282 32 290 74Q292 92 272 94L214 98Q206 118 200 140z" fill="${corps}"/>
+   <path d="M210 98l66-4q4 30-34 34q-28 0-32-30z" fill="${corps}"/><path d="M212 100l62-4q-4 18-28 18q-28 0-34-14z" fill="#7a1730"/>
+   <path d="M222 99l7 12l8-13zM244 98l7 12l8-13zM264 96l5 10l6-11z" fill="#fff"/>
+   <circle cx="116" cy="140" r="6" fill="${accent}"/><circle cx="100" cy="160" r="4" fill="${accent}"/><circle cx="132" cy="122" r="4" fill="${accent}"/>
+   ${yeux(206,206,62,15)}<path d="M188 38l38 14" stroke="#3a2208" stroke-width="8" stroke-linecap="round"/><circle cx="270" cy="62" r="4.5" fill="#3a2208"/>
+   <path d="M176 140q24 2 28 22m0 0l10-4m-10 4l2 11" fill="none" stroke="${corps}" stroke-width="13" stroke-linecap="round"/>
+  </g>`;
+}
+const PERSOS=[
+  { nom:"Rex",   couleur:"#2b8a3e", svg:dino("#51cf66","#e9fac8","#2b8a3e","piques") },
+  { nom:"Bleuet",couleur:"#1971c2", svg:dino("#4dabf7","#e7f5ff","#1864ab","cornes") },
+  { nom:"Pika",  couleur:"#e8590c", svg:dino("#ffa94d","#fff4e6","#e03131","eventail") },
+  { nom:"Rosy",  couleur:"#c2255c", svg:dino("#f783ac","#fff0f6","#a61e4d","plaques") }
+];
+const ENNEMI={ nom:"Grognard", svg:dino("#845ef7","#e5dbff","#ffd43b","cornes") };
+const portraitDino=p=>`<svg viewBox="0 0 300 240" aria-hidden="true">${p.svg}</svg>`;
+const teteDino=p=>`<svg viewBox="160 10 140 140" aria-hidden="true">${p.svg}</svg>`;
+
+function decor(){
+  const nuage=(x,y,e)=>`<g class="nuage"><g transform="translate(${x} ${y}) scale(${e})" fill="#fff"><circle r="30"/><circle cx="38" cy="-16" r="42"/><circle cx="82" r="30"/><rect width="82" height="30"/></g></g>`;
+  const sapins=Array.from({length:30},(_,i)=>{ const x=i*45, h=90+(i*37)%60; return `<path d="M${x} ${560}l30 ${-h}l30 ${h}z" fill="${i%2?"#2f7d3a":"#3a9447"}"/>`; }).join("");
+  const pierres=Array.from({length:34},(_,i)=>`<ellipse cx="${(i*163)%1280}" cy="${662+(i*29)%56}" rx="${8+(i*7)%18}" ry="${6+(i*5)%10}" fill="#4a2a10"/>`).join("");
+  return `<svg class="fond" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+   <defs><linearGradient id="di-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ec6ff"/><stop offset=".7" stop-color="#d6f1ff"/></linearGradient></defs>
+   <rect width="1280" height="720" fill="url(#di-ciel)"/>${nuage(80,190,1)}${nuage(930,230,.8)}${nuage(540,120,.6)}
+   <path d="M0 500L220 270L420 480L660 250L900 470L1100 290L1280 440V600H0z" fill="#9fd39a"/>
+   <path d="M165 328l55-58l52 55q-30-8-44 10q-22-20-63-7zM600 312l60-62l62 60q-36-10-52 12q-26-22-70-10z" fill="#fff" opacity=".8"/>
+   ${sapins}<rect y="552" width="1280" height="90" fill="#74c043"/><rect y="628" width="1280" height="18" fill="#58a12e"/>
+   <rect y="644" width="1280" height="76" fill="#7a4a1c"/>${pierres}</svg>`;
+}
+
+let etat=null, heros=PERSOS[0];
+function accueil(){
+  etat=null; const e=ecran(decor());
+  const g=el("div","dino g",`<div class="sens">${portraitDino(heros)}</div>`), d=el("div","dino d",`<div class="sens">${portraitDino(ENNEMI)}</div>`);
+  const c=el("div","centre"); c.style.top=racine.classList.contains("portrait")?"620px":"390px";
+  c.append(bouton("gros bat","COMBATTRE !",()=>{ SONS.porte(); choisirPerso(decor(),"Choisis ton dino !",PERSOS.map(p=>({ ...p, svg:`<g transform="translate(-6 36) scale(.7)">${p.svg}</g>` })),p=>{ heros=PERSOS.find(x=>x.nom===p.nom); choisirTable(); },accueil); }));
+  plus(e,titre(),g,d,c,barreOutils(accueil));
+}
+function choisirTable(){
+  const e=ecran(decor());
+  const zone=el("div","centre"); zone.style.cssText="top:130px;bottom:60px";
+  const grille=el("div","tables"), fonds=["#f03e3e","#1c7ed6","#2f9e44","#f08c00","#7048e8","#e64980","#0c8599","#d9480f"];
+  EXERCICES.tables.forEach((t,i)=>{ const b=bouton("table","× "+t,()=>{ SONS.oui(); demarrer([t]); }); b.style.setProperty("--f",fonds[i%8]); b.style.animationDelay=(i*.06)+"s"; b.setAttribute("aria-label","Table de "+t); grille.append(b); });
+  zone.append(grille);
+  const m=el("div","centre melange"); m.append(bouton("gros rose","Toutes mélangées",()=>{ SONS.oui(); demarrer(EXERCICES.tables); }));
+  plus(e,texte("div","bandeau","Quelle table ?"),zone,m,barreOutils(accueil));
+}
+function questionsDe(tables){ const l=[]; tables.forEach(a=>{ for(let b=2;b<=10;b++) l.push([a,b]); }); return melanger(l); }
+function demarrer(tables,prioritaires){
+  etat={ tables, pile:[...(prioritaires||[]),...questionsDe(tables).filter(q=>!(prioritaires||[]).some(p=>p[0]===q[0]&&p[1]===q[1]))],
+    moi:EXERCICES.viesJoueur, lui:EXERCICES.viesAdversaire, rates:[], questions:0, premier:0, occupe:false };
+  const e=ecran(decor());
+  const vie=(cote,p)=>{ const v=el("div","vie "+cote,`<div class="tete">${teteDino(p)}</div><div class="infos"><b></b><div class="pv" role="img"><i></i></div></div>`); v.querySelector("b").textContent=p.nom; return v; };
+  etat.vMoi=vie("g",heros); etat.vLui=vie("d",ENNEMI);
+  etat.dMoi=el("div","dino g",`<div class="sens">${portraitDino(heros)}</div>`);
+  etat.dLui=el("div","dino d",`<div class="sens">${portraitDino(ENNEMI)}</div>`);
+  etat.calcul=el("div","calcul"); etat.reps=el("div","reps"); etat.message=el("div","message"); etat.message.setAttribute("role","status");
+  plus(e,etat.vMoi,etat.vLui,etat.calcul,etat.reps,etat.dMoi,etat.dLui,etat.message,barreOutils(accueil));
+  vies(); manche();
+}
+function vies(){
+  [[etat.vMoi,etat.moi,EXERCICES.viesJoueur],[etat.vLui,etat.lui,EXERCICES.viesAdversaire]].forEach(([v,n,max])=>{
+    const pv=v.querySelector(".pv"); pv.firstChild.style.width=(n/max*100)+"%"; pv.classList.toggle("bas",n>0&&n<=2); pv.setAttribute("aria-label",n+" points de vie sur "+max);
+  });
+}
+function propositions(a,b){
+  const bon=a*b, pieges=melanger([a*(b+1),a*(b-1),(a+1)*b,(a-1)*b,a+b,bon+2,bon-2,bon+10]).filter(n=>n>0&&n!==bon);
+  return melanger([bon,...[...new Set(pieges)].slice(0,3)]);
+}
+const indice=(a,b)=>b<=5 ? a+" × "+b+" = "+Array(b).fill(a).join(" + ") : a+" × "+b+" = "+a+" × "+(b-1)+" + "+a;
+function manche(){
+  if(!etat.pile.length) etat.pile=questionsDe(etat.tables);
+  const [a,b]=etat.pile.shift(); etat.q=[a,b]; etat.essais=0; etat.questions++; etat.occupe=false;
+  etat.calcul.textContent=a+" × "+b+" = ?"; etat.calcul.classList.remove("neuf"); void etat.calcul.offsetWidth; etat.calcul.classList.add("neuf");
+  etat.message.textContent="Trouve le résultat pour attaquer !";
+  etat.reps.innerHTML="";
+  const fonds=["#f03e3e","#1c7ed6","#f08c00","#7048e8"];
+  propositions(a,b).forEach((n,i)=>{ const btn=bouton("rep",String(n),()=>repondre(btn,n)); btn.style.setProperty("--f",fonds[i]); etat.reps.append(btn); });
+}
+async function attaque(de,vers,jeton){
+  const p=racine.classList.contains("portrait"), L=p?720:1280, H=p?1280:720;
+  const sens=de===etat.dMoi?1:-1;
+  de.animate([{transform:"translateX(0)"},{transform:`translateX(${sens*90}px) rotate(${sens*-6}deg)`},{transform:"translateX(0)"}],{duration:500,easing:"ease-in-out"});
+  const x0=sens>0?(p?290:380):L-(p?290:380)-90, x1=sens>0?L-(p?200:300):(p?110:210), y=H-(p?350:290);
+  const feu=el("div","feu"); feu.style.cssText=`left:${x0}px;top:${y}px`; scene.append(feu);
+  note(300,0,.4,"sawtooth",.1);
+  feu.animate([{transform:"translateX(0) scale(.5)"},{transform:`translateX(${x1-x0}px) scale(1.4) rotate(360deg)`}],{duration:520,easing:"ease-in",fill:"forwards"});
+  await new Promise(r=>setTimeout(r,530));
+  feu.remove(); if(jeton!==partie) return false;
+  const boum=texte("div","boum","BOUM !"); boum.style.cssText=`left:${x1-70}px;top:${y-40}px`; scene.append(boum);
+  boum.animate([{transform:"scale(.2) rotate(-20deg)"},{transform:"scale(1.3) rotate(8deg)",offset:.6},{transform:"scale(1)",opacity:0}],{duration:700,fill:"forwards"});
+  setTimeout(()=>boum.remove(),720);
+  note(90,0,.35,"square",.14);
+  vers.animate([{filter:"brightness(1)",translate:"0"},{filter:"brightness(3)",translate:`${sens*40}px`},{filter:"brightness(1)",translate:"0"}],{duration:420});
+  scene.classList.remove("secousse"); const f=scene.querySelector(".ecran"); f.classList.remove("secousse"); void f.offsetWidth; f.classList.add("secousse");
+  return true;
+}
+async function repondre(btn,n){
+  if(etat.occupe) return; etat.occupe=true;
+  const [a,b]=etat.q, jeton=partie, courant=etat; courant.essais++;
+  if(n===a*b){
+    btn.classList.add("juste"); SONS.oui(); [...courant.reps.children].forEach(x=>x.disabled=true);
+    if(courant.essais===1) courant.premier++;
+    courant.message.textContent=heros.nom+" attaque ! "+a+" × "+b+" = "+(a*b);
+    if(!await attaque(courant.dMoi,courant.dLui,jeton)) return;
+    courant.lui--; vies();
+    setTimeout(()=>{ if(jeton!==partie) return; if(courant.lui<=0) fin(true); else manche(); },900);
+  } else {
+    btn.classList.add("faux"); btn.disabled=true; SONS.non();
+    if(courant.essais===1) courant.rates.push([a,b]);
+    courant.message.textContent=ENNEMI.nom+" contre-attaque !";
+    if(!await attaque(courant.dLui,courant.dMoi,jeton)) return;
+    if(courant.essais===1){ courant.moi--; vies(); }
+    if(courant.moi<=0){ setTimeout(()=>{ if(jeton===partie) fin(false); },600); return; }
+    if(courant.essais<2){ courant.message.textContent="Indice : "+indice(a,b); courant.occupe=false; }
+    else {
+      [...courant.reps.children].forEach(x=>{ x.disabled=true; if(x.textContent===String(a*b)) x.classList.add("juste"); });
+      courant.message.textContent=indice(a,b)+" = "+(a*b);
+      const s=bouton("gros","Continuer",manche); courant.message.append(s); s.focus();
+    }
+  }
+}
+function fin(gagne){
+  etat.occupe=true; [...etat.reps.children].forEach(x=>x.disabled=true);
+  (gagne?etat.dLui:etat.dMoi).classList.add("ko"); (gagne?etat.dMoi:etat.dLui).classList.add("content");
+  etat.message.textContent=gagne?"K.-O. ! "+heros.nom+" a gagné !":heros.nom+" est K.-O.";
+  if(gagne){ SONS.gagne(); confettis(130); }
+  const jeton=partie; setTimeout(()=>{ if(jeton===partie) bilan(gagne); },2200);
+}
+function bilan(gagne){
+  const { tables, rates, questions:n, premier }=etat, taux=n?premier/n:0;
+  const e=ecran(decor()); if(gagne) confettis(90);
+  const t=el("h1","titre"); t.style.top="22px"; t.append(texte("span","",gagne?"Victoire !":"Revanche ?"));
+  const c=el("div","centre"); c.style.cssText="top:160px;bottom:30px;flex-direction:column;flex-wrap:nowrap;gap:24px";
+  const r=el("div","rangee");
+  if(rates.length) r.append(bouton("gros bleu","Mes erreurs",()=>{
+    const w=fenetre("À revoir"), liste=el("div","defile");
+    rates.forEach(([a,b])=>liste.append(texte("div","ligne",indice(a,b)+" = "+(a*b))));
+    plus(w.f,liste,plus(el("div","rangee"),bouton("gros rose","Refaire",()=>demarrer(tables,rates)),bouton("gros","Fermer",w.fermer)));
+  }));
+  plus(r,bouton("gros rose","Autre table",choisirTable),bouton("gros bat","Rejouer",()=>demarrer(tables)));
+  const p=el("div",gagne?"content":"",portraitDino(heros)); p.style.cssText="width:220px;height:176px;flex:none"; p.firstChild.style.cssText="width:100%;height:100%";
+  plus(c,etoiles(gagne&&taux>=.8?3:taux>=.5?2:1),
+    texte("div","puce",premier+" / "+n+" du premier coup"),
+    texte("div","puce","Badge : "+(taux>=.8?"Champion des tables":taux>=.5?"Dino calculateur":"Apprenti dino")),r,p);
+  plus(e,t,c,barreOutils(accueil));
+}
+accueil();
+})();
+</script>
+</body>
+</html>

@@ -567,7 +567,7 @@ function Content() {
           {fini && (
             <div className="mt-5 flex flex-wrap gap-3">
               {coursId && (
-                <Link href={`/cours/${coursId}`} className="btn btn-primary">
+                <Link href={`/cours/${coursId}/edition`} className="btn btn-primary">
                   {t('open')}
                 </Link>
               )}

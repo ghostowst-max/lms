@@ -79,13 +79,17 @@ export default function ClasseDetailPage({ params }: { params: Promise<{ id: str
     const form = e.currentTarget;
     const f = new FormData(form);
     const enseignantId = String(f.get('enseignantId') ?? '');
-    const matiereId = String(f.get('matiereId') ?? '');
-    if (!enseignantId || !matiereId) return;
-    void run(
-      () =>
-        api('/affectations', { method: 'POST', body: { enseignantId, matiereId, classeId: id } }),
-      t('assigned'),
-    ).then(() => form.reset());
+    const matiereIds = f.getAll('matiereId').map(String).filter(Boolean);
+    if (!enseignantId || matiereIds.length === 0) return;
+    void run(async () => {
+      // Un enseignant peut avoir plusieurs matières dans la même classe : une affectation par matière.
+      for (const matiereId of matiereIds) {
+        await api('/affectations', {
+          method: 'POST',
+          body: { enseignantId, matiereId, classeId: id },
+        });
+      }
+    }, t('assigned')).then(() => form.reset());
   }
 
   const dejaInscrits = new Set((d?.eleves ?? []).map((x) => x.id));
@@ -179,16 +183,20 @@ export default function ClasseDetailPage({ params }: { params: Promise<{ id: str
               ))}
             </Select>
           </div>
-          <div className="min-w-52 flex-1">
-            <Select name="matiereId" label={t('subject')} defaultValue="">
-              <option value="">{t('subjectPick')}</option>
+          <fieldset className="mb-4 min-w-52 flex-1">
+            <legend className="mb-1 text-sm font-semibold">{t('subject')}</legend>
+            <div className="flex flex-wrap gap-2">
               {(matieres.data ?? []).map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.nom}
-                </option>
+                <label
+                  key={x.id}
+                  className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2"
+                >
+                  <input type="checkbox" name="matiereId" value={x.id} className="h-5 w-5" />
+                  <span>{x.nom}</span>
+                </label>
               ))}
-            </Select>
-          </div>
+            </div>
+          </fieldset>
           <div className="mb-4">
             <Button type="submit" variant="secondary">
               {t('assignSubmit')}

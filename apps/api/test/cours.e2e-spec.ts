@@ -253,13 +253,19 @@ describe('cours, lecons, versions, publication, lecture', () => {
       const { coursId, leconId } = await creerCours('Partage');
       await ecrire(leconId, doc(para('Contenu du prof 1')));
 
-      const partage = (droit: 'LECTURE' | 'EDITION') =>
-        put(`/cours/${coursId}/partages`, tok.teacher, {
+      // Seul l'administrateur de l'ecole donne des acces : meme l'auteur est refuse.
+      const partage = (droit: 'LECTURE' | 'AJOUT' | 'EDITION') =>
+        put(`/cours/${coursId}/partages`, tok.admin, {
           partages: [{ enseignantId: a.otherTeacher.id, droit }],
         });
-      expect((await put(`/cours/${coursId}/partages`, tok.teacher2, { partages: [] })).status).toBe(
-        404,
-      ); // pas encore partage
+      expect(
+        (
+          await put(`/cours/${coursId}/partages`, tok.teacher, {
+            partages: [{ enseignantId: a.otherTeacher.id, droit: 'LECTURE' }],
+          })
+        ).status,
+      ).toBe(403);
+      expect((await get(`/cours/${coursId}`, tok.teacher2)).status).toBe(404); // pas encore partage
       expect((await partage('LECTURE')).status).toBe(200);
 
       expect((await get(`/cours/${coursId}`, tok.teacher2)).status).toBe(200);
@@ -270,6 +276,25 @@ describe('cours, lecons, versions, publication, lecture', () => {
       expect((await post(`/cours/${coursId}/modules`, tok.teacher2, { titre: 'M' })).status).toBe(
         403,
       );
+
+      // AJOUT : activites et exercices seulement, ni texte des lecons ni structure.
+      expect((await partage('AJOUT')).status).toBe(200);
+      expect(
+        (
+          await post(`/cours/${coursId}/jeux`, tok.teacher2, {
+            titre: 'Activite ajoutee',
+            html: '<!doctype html><html><body>ok</body></html>',
+          })
+        ).status,
+      ).toBe(201);
+      expect((await ecrire(leconId, doc(para('intrusion')), tok.teacher2)).status).toBe(403);
+      expect((await post(`/cours/${coursId}/modules`, tok.teacher2, { titre: 'M' })).status).toBe(
+        403,
+      );
+      expect((await get(`/cours/${coursId}`, tok.teacher2)).body).toMatchObject({
+        peutAjouter: true,
+        peutEcrire: false,
+      });
 
       expect((await partage('EDITION')).status).toBe(200);
       expect((await ecrire(leconId, doc(para('Corrige par prof 2')), tok.teacher2)).status).toBe(
@@ -286,14 +311,14 @@ describe('cours, lecons, versions, publication, lecture', () => {
       // On ne partage pas avec l'auteur, un eleve ou un inconnu.
       expect(
         (
-          await put(`/cours/${coursId}/partages`, tok.teacher, {
+          await put(`/cours/${coursId}/partages`, tok.admin, {
             partages: [{ enseignantId: a.teacher.id, droit: 'LECTURE' }],
           })
         ).status,
       ).toBe(400);
       expect(
         (
-          await put(`/cours/${coursId}/partages`, tok.teacher, {
+          await put(`/cours/${coursId}/partages`, tok.admin, {
             partages: [{ enseignantId: a.student.id, droit: 'LECTURE' }],
           })
         ).status,
@@ -500,6 +525,35 @@ describe('cours, lecons, versions, publication, lecture', () => {
         leconId,
         doc(para('Voici un exercice'), { type: 'exercice', attrs: { exerciceId: incruste } }),
       );
+
+      // Le Studio lit le brouillon et corrige sans consommer de tentative d'élève.
+      const studio = `/cours/${coursId}/studio`;
+      const exerciceStudio = `${studio}/lecons/${leconId}/exercices/${incruste}`;
+      const plan = await get(studio, tok.teacher);
+      expect(plan.status).toBe(200);
+      expect(plan.body.reprise).toBe(leconId);
+      expect((await get(`${studio}/lecons/${leconId}`, tok.teacher)).body.exercices).toEqual([
+        expect.objectContaining({ id: incruste, titre: 'Incruste' }),
+      ]);
+      expect((await get(studio, tok.student)).status).toBe(403);
+      expect((await get(studio, tok.teacherB)).status).toBe(404);
+      expect(
+        (await get(`${studio}/lecons/${leconId}/exercices/${absent}`, tok.teacher)).status,
+      ).toBe(404);
+      const simulation = await get(exerciceStudio, tok.teacher);
+      expect(simulation.status).toBe(200);
+      expect(simulation.body.contenu).not.toHaveProperty('reponse');
+      const correction = {
+        exerciceVersionId: simulation.body.exerciceVersionId,
+        reponse: { type: 'VRAI_FAUX', valeur: true },
+        dureeMs: 800,
+      };
+      const simulee = await post(exerciceStudio, tok.teacher, correction);
+      expect(simulee.status).toBe(200);
+      expect(simulee.body.resultat.statut).toBe('CORRECT');
+      expect((await post(exerciceStudio, tok.student, correction)).status).toBe(403);
+      expect(await prisma.traceApprentissage.count({ where: { exerciceId: incruste } })).toBe(0);
+      expect(await prisma.progressionLecture.count({ where: { leconId } })).toBe(0);
 
       // Avant publication : refuse.
       expect(

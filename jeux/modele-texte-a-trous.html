@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modèle Texte à trous</title>
+</head>
+<body data-jeu-seul>
+<style id="jeu-edu-trous-style">
+#jeu-edu-trous{position:relative; display:block; width:100%; height:480px; overflow:hidden; background:var(--bord); color:#3a2208; font-family:'Baloo 2','Comic Sans MS','Trebuchet MS',sans-serif; font-size:30px; line-height:1.25; text-align:center; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
+#jeu-edu-trous.plein{position:fixed; inset:0; height:100%; z-index:2147483000}
+#jeu-edu-trous:fullscreen{width:100%; height:100%}
+#jeu-edu-trous *{box-sizing:border-box; margin:0; padding:0}
+#jeu-edu-trous .scene{position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center; overflow:hidden}
+#jeu-edu-trous.portrait .scene{width:720px; height:1280px}
+#jeu-edu-trous .fond{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+#jeu-edu-trous .ecran{position:absolute; inset:0}
+#jeu-edu-trous button{all:unset; box-sizing:border-box; display:inline-block; cursor:pointer; text-align:center}
+#jeu-edu-trous button:disabled{cursor:default}
+#jeu-edu-trous button:focus-visible{outline:7px solid #fff; outline-offset:5px}
+#jeu-edu-trous .abs{position:absolute}
+#jeu-edu-trous .centre{position:absolute; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:28px; flex-wrap:wrap}
+#jeu-edu-trous .gros{font-size:42px; font-weight:800; color:#fff; padding:12px 50px 18px; border-radius:60px; background:linear-gradient(#ffb11f,#ff6a13); box-shadow:0 10px 0 #b53d00,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #b53d00; line-height:1.1}
+#jeu-edu-trous .gros:not(:disabled):hover{filter:brightness(1.08)}
+#jeu-edu-trous .gros:not(:disabled):active{transform:translateY(7px); box-shadow:0 3px 0 #b53d00}
+#jeu-edu-trous .gros:disabled{filter:grayscale(1); opacity:.55}
+#jeu-edu-trous .gros.bleu{background:linear-gradient(#5fd0ff,#1c7fe0); box-shadow:0 10px 0 #0c4c93,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #0c4c93}
+#jeu-edu-trous .gros.rose{background:linear-gradient(#ff7ab8,#e8336d); box-shadow:0 10px 0 #96123f,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #96123f}
+#jeu-edu-trous .bat{animation:et-bat 1.3s ease-in-out infinite} @keyframes et-bat{50%{scale:1.08}}
+#jeu-edu-trous .titre{position:absolute; left:0; right:0; top:46px; font-weight:900; line-height:1; z-index:2}
+#jeu-edu-trous .titre span{display:block; font-size:112px; font-weight:900; color:#ffe14d; -webkit-text-stroke:15px var(--trait); paint-order:stroke fill; filter:drop-shadow(0 12px 0 rgba(0,0,0,.22)); animation:et-tombe .8s cubic-bezier(.2,1.7,.4,1) both}
+#jeu-edu-trous .titre span+span{color:#fff; animation-delay:.18s}
+#jeu-edu-trous .titre em{display:inline-block; margin-top:12px; font-style:normal; font-size:48px; background:#e8336d; color:#fff; padding:2px 40px 10px; border-radius:50px; border:6px solid #fff; rotate:-3deg; animation:et-tombe .8s .4s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes et-tombe{from{transform:translateY(-460px) scale(.6)}}
+@keyframes et-entre{from{transform:scale(0) rotate(-25deg)}}
+#jeu-edu-trous .bandeau{position:absolute; top:112px; left:50%; translate:-50% 0; white-space:nowrap; font-size:50px; font-weight:800; background:#fff3c4; padding:4px 50px 12px; border-radius:30px; border:8px solid #9a5a14; box-shadow:0 10px 0 rgba(0,0,0,.2); z-index:2}
+#jeu-edu-trous .perso{width:250px; height:340px; border-radius:36px; background:linear-gradient(#fff,#ffe9a8); border:9px solid var(--c); box-shadow:0 14px 0 rgba(0,0,0,.22); display:flex; flex-direction:column; align-items:center; justify-content:center; animation:et-entre .6s cubic-bezier(.2,1.6,.4,1) both}
+#jeu-edu-trous .perso:hover,#jeu-edu-trous .perso:focus-visible{translate:0 -18px; rotate:-3deg}
+#jeu-edu-trous .perso svg{width:210px; height:236px}
+#jeu-edu-trous .perso b{font-size:42px; color:var(--c)}
+#jeu-edu-trous .barre{position:absolute; left:22px; right:22px; top:18px; display:flex; align-items:center; gap:16px; z-index:4}
+#jeu-edu-trous .barre .fin{margin-left:auto}
+#jeu-edu-trous .rond{width:76px; height:76px; flex:none; border-radius:50%; background:#fff3c4; border:6px solid #9a5a14; box-shadow:0 7px 0 rgba(0,0,0,.22); display:flex; align-items:center; justify-content:center}
+#jeu-edu-trous .rond svg{width:40px; height:40px; fill:none; stroke:#3a2208; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+#jeu-edu-trous .puce{font-size:34px; font-weight:800; background:#fff3c4; border:6px solid #9a5a14; border-radius:40px; padding:2px 24px 8px; box-shadow:0 7px 0 rgba(0,0,0,.2); white-space:nowrap}
+#jeu-edu-trous .voile{position:absolute; inset:0; background:rgba(25,8,55,.68); z-index:10; display:flex; align-items:center; justify-content:center; animation:et-fondu .25s both}
+@keyframes et-fondu{from{opacity:0}}
+#jeu-edu-trous .fenetre{position:relative; width:1100px; max-height:660px; margin-top:24px; padding:48px 36px 30px; border-radius:46px; background:radial-gradient(circle at 50% 20%,#fffbe6,#ffe3a1); border:13px solid #9a5a14; box-shadow:0 20px 0 rgba(0,0,0,.3); display:flex; flex-direction:column; align-items:center; gap:18px; animation:et-entre .5s cubic-bezier(.2,1.4,.4,1) both}
+#jeu-edu-trous.portrait .fenetre{width:690px; max-height:1200px; padding:54px 18px 26px}
+#jeu-edu-trous .ruban{position:absolute; top:-42px; left:50%; translate:-50% 0; white-space:nowrap; font-size:38px; font-weight:800; color:#fff; background:#e8336d; border:6px solid #fff; border-radius:40px; padding:0 40px 8px}
+#jeu-edu-trous .defile{width:100%; overflow:auto; min-height:0; touch-action:pan-y; text-align:left; display:flex; flex-direction:column; gap:14px; padding:4px 10px}
+#jeu-edu-trous .ligne{background:#fff; border-radius:20px; padding:12px 20px; border-left:14px solid #f59f00; font-size:27px}
+#jeu-edu-trous .rangee{display:flex; justify-content:center; align-items:center; gap:30px; flex-wrap:wrap; flex:none; padding-bottom:10px}
+#jeu-edu-trous .confetti{position:absolute; width:18px; height:28px; border-radius:5px; z-index:20; pointer-events:none}
+#jeu-edu-trous .oeil{transform-box:fill-box; transform-origin:center; animation:et-cligne 4s infinite}
+@keyframes et-cligne{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+#jeu-edu-trous .vivant{transform-box:fill-box; transform-origin:50% 100%; animation:et-respire 1.8s ease-in-out infinite}
+@keyframes et-respire{50%{transform:scale(1.04,.95)}}
+#jeu-edu-trous .content .vivant{animation:et-saute .5s ease-in-out infinite}
+@keyframes et-saute{50%{transform:translateY(-14px) scale(.96,1.06)}}
+#jeu-edu-trous .flotte{animation:et-flotte 3s ease-in-out infinite alternate}
+@keyframes et-flotte{to{transform:translateY(-22px) rotate(4deg)}}
+#jeu-edu-trous .etoiles{font-size:140px; line-height:1}
+#jeu-edu-trous .etoiles span{display:inline-block; color:#ffd000; -webkit-text-stroke:8px #8a5200; animation:et-entre .7s cubic-bezier(.2,1.8,.4,1) both}
+#jeu-edu-trous .etoiles span.vide{color:#b9b4c9}
+#jeu-edu-trous.portrait .titre{top:110px}
+#jeu-edu-trous.portrait .titre span{font-size:96px}
+#jeu-edu-trous.portrait .perso{width:300px; height:370px}
+#jeu-edu-trous.portrait .bandeau{font-size:42px; top:120px}
+#jeu-edu-trous.portrait .centre.choix-perso{gap:30px; padding:0 20px}
+#jeu-edu-trous{font-family:'Baloo 2','Trebuchet MS','Segoe UI',sans-serif; color:#1f2d3d; --t:#1864ab; --ta:#74c0fc; --tb:#e7f5ff}
+#jeu-edu-trous .gly{animation:et-gly 7s ease-in-out infinite}
+@keyframes et-gly{50%{transform:translateY(-20px)}}
+#jeu-edu-trous .gros.petit{font-size:32px; padding:8px 34px 14px}
+#jeu-edu-trous .gros.vert{background:linear-gradient(#69db7c,#2f9e44); box-shadow:0 10px 0 #1b6b2f,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #1b6b2f}
+#jeu-edu-trous input{font:inherit; color:#1f2d3d; user-select:text; -webkit-user-select:text}
+/* accueil */
+#jeu-edu-trous .accueil{position:absolute; inset:96px 60px 36px; display:flex; align-items:center; justify-content:center; gap:50px}
+#jeu-edu-trous .accueil .hibou{width:290px; height:326px; flex:none}
+#jeu-edu-trous .hibou svg{width:100%; height:100%}
+#jeu-edu-trous .droite{display:flex; flex-direction:column; gap:16px; align-items:flex-start; text-align:left; max-width:740px}
+#jeu-edu-trous .edu-titre{font-size:74px; line-height:1.05; font-weight:900; color:var(--t); animation:et-tombe .7s cubic-bezier(.2,1.5,.4,1) both}
+#jeu-edu-trous .edu-titre.moyen{font-size:60px} #jeu-edu-trous .edu-titre.long{font-size:48px}
+#jeu-edu-trous .edu-sous{font-size:36px; font-weight:700; color:#495057; line-height:1.2}
+#jeu-edu-trous .puces{display:flex; gap:12px; flex-wrap:wrap}
+#jeu-edu-trous .chip{font-size:26px; font-weight:800; background:#fff; border:5px solid var(--ta); color:var(--t); border-radius:30px; padding:0 20px 4px}
+#jeu-edu-trous .objectif{font-size:28px; line-height:1.3; background:#fff; border-radius:22px; padding:10px 22px 12px; border-left:12px solid var(--t); max-height:170px; overflow:auto; box-shadow:0 6px 0 rgba(0,0,0,.1)}
+#jeu-edu-trous.portrait .accueil{flex-direction:column; gap:12px; inset:100px 30px 30px}
+#jeu-edu-trous.portrait .accueil .hibou{width:210px; height:236px}
+#jeu-edu-trous.portrait .droite{align-items:center; text-align:center}
+#jeu-edu-trous.portrait .edu-titre{font-size:58px} #jeu-edu-trous.portrait .edu-titre.moyen{font-size:48px} #jeu-edu-trous.portrait .edu-titre.long{font-size:40px}
+#jeu-edu-trous.portrait .puces{justify-content:center}
+/* question */
+#jeu-edu-trous .edu{display:flex; flex-direction:column; gap:12px; padding:104px 40px 18px}
+#jeu-edu-trous.portrait .edu{padding:112px 22px 18px; gap:10px}
+#jeu-edu-trous .prog{margin-left:auto; display:flex; align-items:center; gap:14px; background:#fff3c4; border:6px solid #9a5a14; border-radius:40px; padding:2px 22px 8px; font-size:32px; font-weight:800; box-shadow:0 7px 0 rgba(0,0,0,.2)}
+#jeu-edu-trous .piste{width:190px; height:18px; background:#e9ecef; border-radius:12px; overflow:hidden; border:3px solid #9a5a14}
+#jeu-edu-trous .piste i{display:block; height:100%; background:#2f9e44; transition:width .4s}
+#jeu-edu-trous.portrait .piste{width:110px}
+#jeu-edu-trous .q{flex:none; background:#fff; border-radius:28px; border:6px solid var(--t); box-shadow:0 8px 0 rgba(0,0,0,.15); padding:8px 20px 12px 26px; display:flex; gap:20px; align-items:center; text-align:left}
+#jeu-edu-trous .q .bloc{flex:1; min-width:0}
+#jeu-edu-trous .q .etiq{font-size:22px; font-weight:800; color:var(--t); text-transform:uppercase; letter-spacing:.05em}
+#jeu-edu-trous .q .enonce{font-weight:800; line-height:1.2; overflow-wrap:anywhere}
+#jeu-edu-trous .enonce.t1{font-size:44px} #jeu-edu-trous .enonce.t2{font-size:38px} #jeu-edu-trous .enonce.t3{font-size:32px} #jeu-edu-trous .enonce.t4{font-size:27px}
+#jeu-edu-trous.portrait .enonce.t1{font-size:38px} #jeu-edu-trous.portrait .enonce.t2{font-size:32px} #jeu-edu-trous.portrait .enonce.t3{font-size:28px} #jeu-edu-trous.portrait .enonce.t4{font-size:25px}
+#jeu-edu-trous .q img{max-height:150px; max-width:230px; object-fit:contain; border-radius:14px; flex:none}
+#jeu-edu-trous .q .son{flex:none}
+#jeu-edu-trous .zone{flex:1; min-height:0; position:relative}
+#jeu-edu-trous .retour{flex:none; min-height:100px; display:flex; align-items:center; gap:16px; background:rgba(255,255,255,.92); border-radius:26px; padding:6px 20px 10px 14px; border:5px solid #dee2e6; text-align:left}
+#jeu-edu-trous .retour .hibou{width:74px; height:83px; flex:none}
+#jeu-edu-trous .retour .msg{flex:1; min-width:0; font-size:25px; line-height:1.25; max-height:150px; overflow:auto}
+#jeu-edu-trous .retour .msg b{display:block; font-size:30px; line-height:1.2}
+#jeu-edu-trous .retour .bts{display:flex; gap:12px; flex:none; align-items:center}
+#jeu-edu-trous .retour.ok{border-color:#2f9e44; background:#ebfbee}
+#jeu-edu-trous .retour.ko{border-color:#f08c00; background:#fff4e6}
+#jeu-edu-trous.portrait .retour{flex-wrap:wrap; justify-content:center; padding:8px 14px 12px}
+#jeu-edu-trous.portrait .retour .hibou{display:none}
+#jeu-edu-trous.portrait .retour .msg{flex:1 1 100%; text-align:center; font-size:24px}
+/* quiz */
+#jeu-edu-trous .choix{height:100%; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(0,1fr); gap:12px}
+#jeu-edu-trous.portrait .choix{grid-template-columns:1fr}
+#jeu-edu-trous .choix.impair>:last-child{grid-column:1/-1}
+#jeu-edu-trous.portrait .choix.impair>:last-child{grid-column:auto}
+#jeu-edu-trous .ch{display:flex; align-items:center; gap:16px; background:#fff; border:6px solid #ced4da; border-radius:24px; padding:4px 20px; font-size:34px; font-weight:700; line-height:1.15; text-align:left; box-shadow:0 6px 0 rgba(0,0,0,.12); min-height:0; overflow:hidden}
+#jeu-edu-trous .choix.moyen .ch{font-size:29px} #jeu-edu-trous .choix.long .ch{font-size:25px}
+#jeu-edu-trous .choix.vf .ch{justify-content:center; font-size:46px; font-weight:900}
+#jeu-edu-trous .ch img{max-height:100%; max-width:34%; object-fit:contain; border-radius:10px; flex:none}
+#jeu-edu-trous .ch .tx{flex:1; min-width:0; overflow-wrap:anywhere}
+#jeu-edu-trous .ch .mark{width:42px; height:42px; flex:none; border-radius:50%; border:5px solid #adb5bd; background:#fff; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:#fff}
+#jeu-edu-trous .choix.multi .ch .mark{border-radius:10px}
+#jeu-edu-trous .choix.vf .mark{display:none}
+#jeu-edu-trous .ch:not(:disabled):hover{border-color:var(--ta)}
+#jeu-edu-trous .ch.sel{border-color:var(--t); background:var(--tb)}
+#jeu-edu-trous .ch.sel .mark{background:var(--t); border-color:var(--t)} #jeu-edu-trous .ch.sel .mark::after{content:"✓"}
+#jeu-edu-trous .ch.juste{border-color:#2f9e44; background:#d3f9d8; animation:et-bat .6s ease-in-out 2}
+#jeu-edu-trous .ch.juste .mark{background:#2f9e44; border-color:#2f9e44} #jeu-edu-trous .ch.juste .mark::after{content:"✓"}
+#jeu-edu-trous .ch.faux{border-color:#f08c00; background:#ffe8cc}
+#jeu-edu-trous .ch.faux .mark{background:#f08c00; border-color:#f08c00} #jeu-edu-trous .ch.faux .mark::after{content:"✕"}
+/* classer */
+#jeu-edu-trous .classer{height:100%; display:flex; flex-direction:column; gap:12px}
+#jeu-edu-trous .cats{flex:1; min-height:0; display:flex; gap:14px}
+#jeu-edu-trous.portrait .cats{flex-direction:column}
+#jeu-edu-trous .cat{flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; background:rgba(255,255,255,.9); border:6px dashed var(--ta); border-radius:24px; transition:background .15s}
+#jeu-edu-trous .cat.vise{background:var(--tb); border-style:solid; border-color:var(--t)}
+#jeu-edu-trous .cat-titre{font-size:30px; font-weight:900; color:var(--t); padding:4px 12px 6px; text-align:center; flex:none; line-height:1.2}
+#jeu-edu-trous .corps{flex:1; min-height:0; display:flex; flex-wrap:wrap; align-content:flex-start; gap:8px; padding:4px 10px 10px}
+#jeu-edu-trous .banque{flex:none; min-height:92px; display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; padding:10px; background:rgba(255,255,255,.7); border-radius:22px; border:4px solid #fff}
+#jeu-edu-trous .pm{display:inline-flex; align-items:center; gap:8px; font-size:28px; font-weight:700; line-height:1.15; background:#fff; border:5px solid var(--ta); border-radius:30px; padding:2px 18px 6px; cursor:grab; box-shadow:0 5px 0 rgba(0,0,0,.15); touch-action:none}
+#jeu-edu-trous .pm img{height:44px; max-width:90px; object-fit:contain}
+#jeu-edu-trous .pm.sel{outline:6px solid #fab005; outline-offset:2px}
+#jeu-edu-trous .pm.tenu{position:relative; z-index:40; scale:1.1; box-shadow:0 18px 22px rgba(0,0,0,.35); cursor:grabbing}
+#jeu-edu-trous .pm.juste{border-color:#2f9e44; background:#d3f9d8; cursor:default}
+#jeu-edu-trous .pm.corrige{border-color:#2f9e44; background:#fff3bf; cursor:default}
+#jeu-edu-trous .pm.faux{border-color:#f08c00; background:#ffe8cc; animation:et-secoue .45s}
+#jeu-edu-trous .pm:disabled{cursor:default}
+@keyframes et-secoue{20%,60%{translate:-10px 0}40%,80%{translate:10px 0}}
+#jeu-edu-trous.portrait .pm{font-size:25px}
+/* remettre dans l'ordre */
+#jeu-edu-trous .cells{height:100%; display:grid; gap:10px; grid-template-columns:repeat(var(--cols,1),1fr); grid-auto-rows:minmax(0,1fr); align-content:center}
+#jeu-edu-trous .cells.deux{--cols:2} #jeu-edu-trous .cells.un{--cols:1}
+#jeu-edu-trous .cells.court{display:flex; flex-wrap:wrap; justify-content:center; align-content:center; gap:14px}
+#jeu-edu-trous .cell{position:relative; display:flex; align-items:stretch; background:rgba(255,255,255,.6); border:4px dashed var(--ta); border-radius:20px; padding:4px; min-height:0}
+#jeu-edu-trous .cells.court .cell{width:min(220px,calc((100% - 14px*(var(--n) - 1)) / var(--n))); height:150px}
+#jeu-edu-trous .num{position:absolute; left:-4px; top:-4px; z-index:2; width:40px; height:40px; border-radius:50%; background:var(--t); color:#fff; font-size:24px; font-weight:900; display:flex; align-items:center; justify-content:center; border:3px solid #fff}
+#jeu-edu-trous .carte{flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; background:#fff; border:5px solid var(--ta); border-radius:16px; padding:2px 16px 4px 28px; font-size:28px; font-weight:700; line-height:1.15; text-align:left; cursor:grab; box-shadow:0 5px 0 rgba(0,0,0,.15); touch-action:none; overflow:hidden; overflow-wrap:anywhere}
+#jeu-edu-trous .cells.court .carte{text-align:center; padding:2px 10px; align-items:center}
+#jeu-edu-trous .carte small{font-size:21px; font-weight:800; color:var(--t)}
+#jeu-edu-trous .carte.sel{outline:6px solid #fab005; outline-offset:2px}
+#jeu-edu-trous .carte.tenu{position:relative; z-index:40; scale:1.06; box-shadow:0 18px 22px rgba(0,0,0,.35); cursor:grabbing}
+#jeu-edu-trous .carte.juste{border-color:#2f9e44; background:#d3f9d8; cursor:default}
+#jeu-edu-trous .carte.faux{border-color:#f08c00; background:#ffe8cc; animation:et-secoue .45s}
+#jeu-edu-trous .cells.long .carte{font-size:25px}
+/* associer */
+#jeu-edu-trous .rel{position:relative; height:100%; display:flex; justify-content:space-between; gap:150px; padding:0 20px}
+#jeu-edu-trous .col{flex:1; display:flex; flex-direction:column; gap:10px; justify-content:center}
+#jeu-edu-trous .it{flex:1; max-height:88px; min-height:0; display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; border:6px solid #ced4da; border-radius:22px; padding:2px 14px 4px; font-size:30px; font-weight:700; line-height:1.15; position:relative; box-shadow:0 5px 0 rgba(0,0,0,.12); overflow-wrap:anywhere}
+#jeu-edu-trous .it img{height:100%; max-width:40%; object-fit:contain}
+#jeu-edu-trous .it:disabled{cursor:default}
+#jeu-edu-trous .it.sel{border-color:#fab005; background:#fff9db}
+#jeu-edu-trous .it.lie{border-color:var(--c); background:#fff}
+#jeu-edu-trous .it.lie::before{content:attr(data-n); position:absolute; left:-4px; top:-4px; width:30px; height:30px; border-radius:50%; background:var(--c); color:#fff; font-size:20px; font-weight:900; display:flex; align-items:center; justify-content:center}
+#jeu-edu-trous .it.juste{border-color:#2f9e44; background:#d3f9d8} #jeu-edu-trous .it.faux{border-color:#f08c00; background:#ffe8cc; animation:et-secoue .45s}
+#jeu-edu-trous .liens{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible}
+#jeu-edu-trous.portrait .rel{gap:70px; padding:0}
+#jeu-edu-trous.portrait .it{font-size:25px; max-height:96px}
+#jeu-edu-trous .mem{height:100%; display:grid; grid-template-columns:repeat(var(--n),1fr); grid-auto-rows:minmax(0,1fr); gap:12px}
+#jeu-edu-trous .cm{position:relative; border-radius:20px; border:5px solid var(--ta); background:linear-gradient(135deg,var(--ta),var(--t)); color:#fff; font-size:46px; font-weight:900; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 0 rgba(0,0,0,.2); overflow:hidden; min-height:0}
+#jeu-edu-trous .cm .face{display:none; position:absolute; inset:0; align-items:center; justify-content:center; padding:4px 8px; background:#fff; color:#1f2d3d; font-size:30px; font-weight:800; line-height:1.12; text-align:center; overflow-wrap:anywhere}
+#jeu-edu-trous .cm .face.petit{font-size:23px}
+#jeu-edu-trous .cm .face img{max-height:100%; max-width:100%; object-fit:contain}
+#jeu-edu-trous .cm.ouvert .face{display:flex; animation:et-retourne .35s}
+#jeu-edu-trous .cm.ouvert .dos{visibility:hidden}
+#jeu-edu-trous .cm.juste{border-color:#2f9e44} #jeu-edu-trous .cm.juste .face{background:#d3f9d8}
+@keyframes et-retourne{from{transform:rotateY(90deg)}}
+/* texte à trous */
+#jeu-edu-trous .trous-zone{height:100%; display:flex; flex-direction:column; gap:12px}
+#jeu-edu-trous .paragraphe{flex:1; min-height:0; overflow:auto; font-weight:600; line-height:2.15; text-align:left; background:#fff; border-radius:24px; padding:10px 28px; border:5px solid var(--ta); box-shadow:0 6px 0 rgba(0,0,0,.1)}
+#jeu-edu-trous .paragraphe.t1{font-size:44px} #jeu-edu-trous .paragraphe.t2{font-size:38px} #jeu-edu-trous .paragraphe.t3{font-size:32px} #jeu-edu-trous .paragraphe.t4{font-size:27px}
+#jeu-edu-trous.portrait .paragraphe.t1{font-size:36px} #jeu-edu-trous.portrait .paragraphe.t2{font-size:31px} #jeu-edu-trous.portrait .paragraphe.t3{font-size:27px} #jeu-edu-trous.portrait .paragraphe.t4{font-size:24px}
+#jeu-edu-trous .trou{display:inline-block; min-width:130px; height:1.55em; vertical-align:middle; border:0; border-bottom:5px dashed var(--t); background:var(--tb); border-radius:10px; text-align:center; font-weight:800; margin:0 4px; padding:0 10px; line-height:1.55; color:var(--t); font-size:inherit}
+#jeu-edu-trous input.trou{display:inline-block; cursor:text}
+#jeu-edu-trous .trou.rempli{border-bottom-style:solid}
+#jeu-edu-trous .trou.juste{border-bottom:5px solid #2f9e44; background:#d3f9d8; color:#1b6b2f}
+#jeu-edu-trous .trou.corrige{border-bottom:5px solid #2f9e44; background:#fff3bf; color:#1b6b2f}
+#jeu-edu-trous .trou.faux{border-bottom:5px solid #f08c00; background:#ffe8cc; color:#c2570c}
+#jeu-edu-trous .trou:focus-visible{outline:5px solid #fab005}
+#jeu-edu-trous .pm.utilise{opacity:.35}
+/* bilan et erreurs */
+#jeu-edu-trous .bilan{position:absolute; inset:96px 50px 24px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px}
+#jeu-edu-trous .bilan-titre{font-size:62px; font-weight:900; color:var(--t); line-height:1.1}
+#jeu-edu-trous .bilan .etiles,#jeu-edu-trous .bilan .etoiles{font-size:104px}
+#jeu-edu-trous .score{font-size:36px}
+#jeu-edu-trous .comps{width:min(980px,100%); display:flex; flex-direction:column; gap:6px; background:rgba(255,255,255,.9); border-radius:24px; padding:10px 22px; box-shadow:0 6px 0 rgba(0,0,0,.1)}
+#jeu-edu-trous .comp{display:flex; align-items:center; gap:14px; text-align:left}
+#jeu-edu-trous .comp .nom{width:330px; font-size:25px; font-weight:700; line-height:1.1; flex:none}
+#jeu-edu-trous .comp .bar{flex:1; height:24px; background:#e9ecef; border-radius:14px; overflow:hidden}
+#jeu-edu-trous .comp .bar i{display:block; height:100%; border-radius:14px}
+#jeu-edu-trous .comp.a .bar i{background:#2f9e44} #jeu-edu-trous .comp.c .bar i{background:#f59f00} #jeu-edu-trous .comp.r .bar i{background:#e8590c}
+#jeu-edu-trous .comp .etat{width:190px; font-size:23px; font-weight:800; flex:none; text-align:right}
+#jeu-edu-trous.portrait .comp{flex-wrap:wrap; gap:2px 10px} #jeu-edu-trous.portrait .comp .nom{width:100%} #jeu-edu-trous.portrait .comp .etat{width:auto}
+#jeu-edu-trous.portrait .bilan-titre{font-size:48px}
+#jeu-edu-trous .erreur{position:absolute; inset:60px 80px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px}
+#jeu-edu-trous .erreur .hibou{width:150px; height:168px}
+#jeu-edu-trous .erreur h2{font-size:42px; color:#a61e4d}
+#jeu-edu-trous .erreur ul{text-align:left; font-size:25px; background:#fff; border-radius:20px; padding:14px 18px 14px 40px; max-width:1000px; box-shadow:0 6px 0 rgba(0,0,0,.12)}
+#jeu-edu-trous [hidden]{display:none !important}
+</style>
+<div id="jeu-edu-trous"><div class="scene"></div></div>
+<!-- CONTENU DE L'EXERCICE : remplacez uniquement le JSON ci-dessous (voir CONTENU-JSON.md) -->
+<script type="application/json" id="contenu-json">{
+  "titre": "Texte à trous",
+  "sousTitre": "Homophones et conjugaison",
+  "matiere": "Français",
+  "niveau": "CE2",
+  "objectif": "Je sais choisir entre a/à, ont/on et conjuguer des verbes au présent et au futur.",
+  "essais": 2,
+  "exercices": [
+    {
+      "mode": "banque",
+      "consigne": "Glisse ou touche les mots pour compléter le texte.",
+      "competence": "Homophones",
+      "texte": "Les enfants {{ont}} fini leur travail. Ils {{sont}} contents et {{ils}} vont jouer dans la cour.",
+      "distracteurs": [
+        "on",
+        "son",
+        "est"
+      ],
+      "explication": "« ont » est le verbe avoir (ils avaient). « sont » est le verbe être (ils étaient).",
+      "indice": "Remplace par « avaient » pour ont, et par « étaient » pour sont."
+    },
+    {
+      "mode": "saisie",
+      "consigne": "Conjugue le verbe chanter au présent.",
+      "competence": "Conjugaison",
+      "texte": "Nous {{chantons}} une chanson et vous {{chantez}} aussi.",
+      "explication": "Au présent, chanter fait « nous chantons » et « vous chantez ».",
+      "indice": "Les terminaisons sont -ons et -ez."
+    },
+    {
+      "mode": "saisie",
+      "consigne": "Écris le verbe manger au futur.",
+      "competence": "Conjugaison",
+      "texte": "Demain, je {{mangerai}} à la cantine.",
+      "explication": "Au futur, on garde l'infinitif et on ajoute -ai : « je mangerai ».",
+      "indice": "Futur : infinitif + terminaison."
+    }
+  ]
+}</script>
+<script>
+(function(){
+"use strict";
+let EXERCICES={};
+const ID="jeu-edu-trous";
+/* ---------- outils communs ---------- */
+const racine=document.getElementById(ID), scene=racine.querySelector(".scene");
+racine.EXERCICES=EXERCICES;
+/* Seul dans la page (ou dans une iframe) : plein cadre. Collé dans une page du LMS : bloc 16/9. */
+const seul=document.body.hasAttribute("data-jeu-seul");
+let muet=false, partie=0;
+const melanger=t=>{ const a=t.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+function texte(tag,cls,t){ const e=el(tag,cls); e.textContent=t; return e; }
+function bouton(cls,t,f){ const b=texte("button",cls,t); b.type="button"; b.addEventListener("click",f); return b; }
+const plus=(p,...c)=>{ p.append(...c); return p; };
+
+if(seul){ racine.classList.add("plein"); document.body.style.margin="0"; document.documentElement.style.overflow="hidden"; }
+function ajuster(){
+  const entier=seul||document.fullscreenElement===racine;
+  let l=racine.clientWidth, h;
+  if(entier){ racine.style.height=""; h=racine.clientHeight; }
+  else { h=Math.min(l<600?l*16/9:l*9/16, innerHeight||720); racine.style.height=h+"px"; }
+  if(!l||!h) return;
+  const p=h>l*1.05; racine.classList.toggle("portrait",p);
+  scene.style.transform=`translate(-50%,-50%) scale(${Math.min(l/(p?720:1280), h/(p?1280:720))})`;
+}
+addEventListener("resize",ajuster); document.addEventListener("fullscreenchange",ajuster);
+if(window.ResizeObserver) new ResizeObserver(ajuster).observe(racine);
+ajuster();
+
+let ctx;
+function note(f,debut,duree,type,vol){
+  if(muet) return;
+  try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain(), t=ctx.currentTime+debut; o.type=type||"triangle"; o.frequency.value=f;
+    g.gain.setValueAtTime(vol||.12,t); g.gain.exponentialRampToValueAtTime(.001,t+duree); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+duree);
+  }catch(e){}
+}
+const SONS={ clic:()=>note(600,0,.08), oui:()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.09,.25)),
+  non:()=>{ note(240,0,.2,"sawtooth",.07); note(180,.18,.3,"sawtooth",.07); },
+  gagne:()=>[523,523,523,659,784,659,784,1047].forEach((f,i)=>note(f,i*.13,.3)),
+  robot:()=>[900,500,1100,700].forEach((f,i)=>note(f,i*.08,.07,"square",.05)),
+  porte:()=>{ for(let i=0;i<10;i++) note(120+i*18,i*.09,.13,"sawtooth",.05); }, tic:()=>note(1200,0,.05,"square",.04) };
+
+function boutonRond(chemin,nom,f){ const b=bouton("rond","",f); b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${chemin}</svg>`; b.setAttribute("aria-label",nom); return b; }
+function barreOutils(accueil){
+  const barre=el("div","barre");
+  const HP='<path d="M4 9v6h4l5 4V5L8 9H4z"/>', dessin=()=>HP+(muet?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8a6 6 0 0 1 0 8M19 5.5a10 10 0 0 1 0 13"/>');
+  const son=boutonRond(dessin(),"Couper ou remettre le son",()=>{ muet=!muet; son.firstChild.innerHTML=dessin(); });
+  plus(barre, boutonRond('<path d="M3 11l9-8l9 8M6 10v10h12V10"/>',"Retour à l'accueil",accueil), son);
+  if(document.fullscreenEnabled) barre.append(boutonRond('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',"Plein écran",()=>{
+    if(document.fullscreenElement) document.exitFullscreen(); else racine.requestFullscreen().catch(()=>{});
+  }));
+  return barre;
+}
+function ecran(fond){ partie++; scene.innerHTML=fond; const e=el("div","ecran"); scene.append(e); return e; }
+function titre(){ const t=el("h1","titre"); EXERCICES.titre.forEach(l=>t.append(texte("span","",l))); t.append(texte("em","",EXERCICES.sousTitre)); return t; }
+function fenetre(ruban){
+  const voile=el("div","voile"), f=el("div","fenetre"); f.setAttribute("role","dialog"); f.setAttribute("aria-label",ruban);
+  f.append(texte("div","ruban",ruban)); voile.append(f); scene.append(voile);
+  return { voile, f, fermer:()=>voile.remove() };
+}
+function etoiles(n){
+  const d=el("div","etoiles"); d.setAttribute("role","img"); d.setAttribute("aria-label",n+" étoiles sur 3");
+  for(let i=0;i<3;i++){ const s=texte("span",i<n?"":"vide","★"); s.style.animationDelay=(.3+i*.25)+"s"; d.append(s); }
+  return d;
+}
+function confettis(n){
+  const p=racine.classList.contains("portrait"), l=p?720:1280, h=p?1280:720, c=["#ff4d6d","#ffd43b","#4dabf7","#51cf66","#da77f2","#ff922b"];
+  for(let i=0;i<n;i++){ const d=el("div","confetti"); d.style.cssText=`left:${Math.random()*l}px;top:-40px;background:${c[i%6]}`; scene.append(d);
+    d.animate([{transform:"translate(0,0)"},{transform:`translate(${(Math.random()-.5)*260}px,${h+80}px) rotate(${Math.random()*900}deg)`}],{duration:1400+Math.random()*1500,delay:Math.random()*350,easing:"cubic-bezier(.25,.4,.6,1)",fill:"backwards"});
+    setTimeout(()=>d.remove(),3400); }
+}
+const yeux=(x1,x2,y,r)=>[x1,x2].map(x=>`<g class="oeil"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+1}" cy="${y+2}" r="${r*.6}" fill="#1d1208"/><circle cx="${x+4}" cy="${y-2}" r="${r*.22}" fill="#fff"/></g>`).join("");
+const dessin=p=>`<svg viewBox="0 0 200 225" aria-hidden="true">${p.svg}</svg>`;
+function choisirPerso(fond,consigne,persos,suite,accueil){
+  const e=ecran(fond);
+  const c=el("div","centre choix-perso"); c.style.cssText="top:0;bottom:0;padding-top:100px";
+  persos.forEach((p,i)=>{ const b=bouton("perso","",()=>{ SONS.oui(); suite(p); }); b.innerHTML=dessin(p); b.append(texte("b","",p.nom)); b.style.setProperty("--c",p.couleur); b.style.animationDelay=(i*.1)+"s"; b.setAttribute("aria-label","Jouer avec "+p.nom); c.append(b); });
+  plus(e,barreOutils(accueil),texte("div","bandeau",consigne),c);
+}
+
+/* ===== socle des modèles éducatifs : lecture du contenu JSON, parcours, bilan, glisser-déposer ===== */
+const txt=(v,m)=>(typeof v==="string"||typeof v==="number")?String(v).replace(/\s+/g," ").trim().slice(0,m||300):"";
+const nb=(v,a,b,d)=>{ const n=Number(v); return Number.isFinite(n)?Math.min(b,Math.max(a,Math.round(n))):d; };
+const norm=s=>String(s==null?"":s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[’‘`]/g,"'").replace(/\s+/g," ").trim();
+const urlImg=u=>{ u=typeof u==="string"?u.trim().slice(0,800000):""; return (/^(https?:\/\/|data:image\/)/i.test(u)||(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u)))?u:""; };
+const taille=n=>n<=60?"t1":n<=120?"t2":n<=200?"t3":"t4";
+const canon=(s,strict)=>{ let r=strict?String(s==null?"":s).toLowerCase().replace(/[’‘`]/g,"'").replace(/\s+/g," ").trim():norm(s); if(/^[\d\s.,]+$/.test(r)) r=r.replace(/\s+/g,"").replace(",","."); return r; };
+const enPortrait=()=>racine.classList.contains("portrait");
+let M=null, env=null, items=[];
+
+const THEMES={
+  francais:{a:"#74c0fc",b:"#e7f5ff",c:"#1864ab",g:["A","é","?","ç","!","«"]},
+  maths:{a:"#ffa94d",b:"#fff4e6",c:"#c2410c",g:["+","−","×","÷","=","½"]},
+  sciences:{a:"#69db7c",b:"#ebfbee",c:"#2b8a3e",g:["○","◇","✦","≈","∞","°"]},
+  histoire:{a:"#b197fc",b:"#f3f0ff",c:"#5f3dc4",g:["I","V","X","M","§","★"]},
+  autre:{a:"#f783ac",b:"#fff0f6",c:"#a61e4d",g:["?","!","★","✎","+","="]}
+};
+function theme(m){
+  const s=norm(m);
+  if(/fran|lang|lectur|orthog|conjug|gramm|vocab|dict|ecrit/.test(s)) return THEMES.francais;
+  if(/math|calcul|nombre|geometr|mesure|fraction|numer/.test(s)) return THEMES.maths;
+  if(/scien|techno|vivant|physi|svt|chimi|nature/.test(s)) return THEMES.sciences;
+  if(/hist|geo|emc|civiq|monde|societ/.test(s)) return THEMES.histoire;
+  return THEMES.autre;
+}
+function appliquerTheme(t){ racine.style.setProperty("--bord",t.c); racine.style.setProperty("--t",t.c); racine.style.setProperty("--ta",t.a); racine.style.setProperty("--tb",t.b); }
+function fondEdu(t){
+  const g=Array.from({length:14},(_,i)=>`<text class="gly" style="animation-delay:-${(i*.9)%7}s" x="${(i*173+40)%1240}" y="${(i*97+90)%690}" font-size="${50+(i%4)*22}" fill="${t.a}" opacity=".24" font-weight="900">${t.g[i%t.g.length]}</text>`).join("");
+  return `<svg class="fond" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ed-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.b}"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="1280" height="720" fill="url(#ed-g)"/>${g}<path d="M0 690q320-50 640 0t640 0V720H0z" fill="${t.a}" opacity=".55"/></svg>`;
+}
+const HIBOU='<svg viewBox="0 0 200 225" aria-hidden="true"><g class="vivant"><ellipse cx="100" cy="214" rx="50" ry="8" fill="rgba(0,0,0,.15)"/>'
+ +'<path d="M42 72q-6-34 10-44q22 10 30 30z" fill="#7a4a21"/><path d="M158 72q6-34-10-44q-22 10-30 30z" fill="#7a4a21"/>'
+ +'<ellipse cx="100" cy="134" rx="64" ry="74" fill="#9a6230"/><path d="M38 114q-22 40 4 86q18-20 20-62z" fill="#7a4a21"/><path d="M162 114q22 40-4 86q-18-20-20-62z" fill="#7a4a21"/>'
+ +'<ellipse cx="100" cy="152" rx="42" ry="52" fill="#f6dcae"/><path d="M76 134q8 8 16 0q8 8 16 0q8 8 16 0M80 156q8 8 16 0q8 8 16 0M86 178q7 7 14 0q7 7 14 0" fill="none" stroke="#c99a5c" stroke-width="4" stroke-linecap="round"/>'
+ +'<circle cx="72" cy="94" r="31" fill="#fff4dc" stroke="#6b3f17" stroke-width="5"/><circle cx="128" cy="94" r="31" fill="#fff4dc" stroke="#6b3f17" stroke-width="5"/>'+yeux(72,128,94,22)
+ +'<path d="M90 108l10 22l10-22z" fill="#ff922b" stroke="#c2570c" stroke-width="3" stroke-linejoin="round"/>'
+ +'<ellipse cx="82" cy="208" rx="14" ry="7" fill="#ff922b"/><ellipse cx="118" cy="208" rx="14" ry="7" fill="#ff922b"/>'
+ +'<path d="M100 34l62 20l-62 20l-62-20z" fill="#343a40"/><path d="M70 66v16q30 14 60 0v-16l-30 10z" fill="#495057"/><path d="M160 54v34" stroke="#ffd43b" stroke-width="4"/><circle cx="160" cy="92" r="6" fill="#ffd43b"/></g></svg>';
+
+function lire(t){ if(muet||!t||!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="fr-FR"; u.rate=.9; speechSynthesis.speak(u); }
+
+/* ---------- lecture du contenu ---------- */
+function enveloppe(b){
+  b=b&&typeof b==="object"?b:{};
+  return { titre:txt(b.titre,90)||"Exercice", sousTitre:txt(b.sousTitre||b.sous_titre,90), matiere:txt(b.matiere,40), niveau:txt(b.niveau,30),
+    objectif:txt(b.objectif||b.consigne_generale||b.introduction,260), competence:txt(b.competence,60), essais:nb(b.essais,1,3,2),
+    melanger:b.melanger!==false, lecture_auto:b.lecture_auto===true };
+}
+const commun=(x,e)=>({ consigne:txt(x.consigne,220), explication:txt(x.explication||x.correction,420), indice:txt(x.indice||x.aide,220), competence:txt(x.competence,60)||e.competence||e.matiere||"" });
+function charger(brut){
+  if(typeof brut==="string") brut=JSON.parse(brut);
+  const e0=enveloppe(brut), r=M.normaliser(brut&&typeof brut==="object"?brut:{},e0);
+  env=e0; items=r.items; EXERCICES=brut; racine.EXERCICES=brut; return r.erreurs||[];
+}
+racine.chargerContenu=function(brut){
+  let er;
+  try{ er=charger(brut); }catch(e){ ecranErreur(["Ce texte n'est pas un JSON valide : "+e.message]); return false; }
+  if(!items.length){ ecranErreur(er.length?er:["Aucun exercice exploitable dans ce contenu."]); return false; }
+  if(er.length&&window.console) console.warn("Éléments ignorés :",er);
+  accueil(); return true;
+};
+addEventListener("message",ev=>{ const d=ev.data; if(d&&d.type==="edu-contenu"&&(!d.jeu||d.jeu===ID)&&d.contenu) racine.chargerContenu(d.contenu); });
+
+/* ---------- glisser-déposer + toucher (souris, doigt, clavier) ---------- */
+function glisser(chip,o){
+  chip.style.touchAction="none";
+  let id=null,x0=0,y0=0,bouge=false;
+  chip.addEventListener("pointerdown",ev=>{ if(id!==null||!o.actif()) return; id=ev.pointerId; x0=ev.clientX; y0=ev.clientY; bouge=false; try{ chip.setPointerCapture(id); }catch(e){} });
+  chip.addEventListener("pointermove",ev=>{
+    if(ev.pointerId!==id) return;
+    if(!bouge){ if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<9) return; bouge=true; chip.classList.add("tenu"); }
+    const k=scene.getBoundingClientRect().width/scene.offsetWidth||1;
+    chip.style.translate=((ev.clientX-x0)/k)+"px "+((ev.clientY-y0)/k)+"px";
+    if(o.survol) o.survol(o.cible(ev));
+  });
+  const fin=ev=>{
+    if(ev.pointerId!==id) return; id=null; chip.classList.remove("tenu"); chip.style.translate="";
+    if(!bouge){ if(ev.type==="pointerup") o.tap(); return; }
+    const c=ev.type==="pointerup"?o.cible(ev):null; if(o.survol) o.survol(null);
+    if(c!=null) o.depose(c);
+  };
+  chip.addEventListener("pointerup",fin); chip.addEventListener("pointercancel",fin);
+  chip.addEventListener("click",ev=>{ if(ev.detail===0&&o.actif()) o.tap(); });
+}
+const sousLePointer=(ev,cls)=>document.elementsFromPoint(ev.clientX,ev.clientY).find(x=>x.classList&&x.classList.contains(cls));
+
+/* ---------- écrans ---------- */
+function ecranErreur(liste){
+  const t=THEMES.autre; appliquerTheme(t); const e=ecran(fondEdu(t));
+  const c=el("div","erreur"); c.append(el("div","hibou",HIBOU),texte("h2","","Le contenu de l'exercice est incomplet"));
+  const ul=el("ul"); liste.slice(0,8).forEach(l=>ul.append(texte("li","",l))); c.append(ul);
+  plus(e,c);
+}
+function accueil(){
+  if(!env) return;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  const t=theme(env.matiere); appliquerTheme(t); const e=ecran(fondEdu(t));
+  const dr=el("div","droite");
+  dr.append(texte("h1","edu-titre "+(env.titre.length>46?"long":env.titre.length>26?"moyen":""),env.titre));
+  if(env.sousTitre) dr.append(texte("div","edu-sous",env.sousTitre));
+  const pu=el("div","puces"); [env.matiere,env.niveau,items.length+" "+(items.length>1?M.unites:M.unite)].filter(Boolean).forEach(s=>pu.append(texte("span","chip",s)));
+  dr.append(pu);
+  if(env.objectif) dr.append(texte("div","objectif",env.objectif));
+  dr.append(bouton("gros bat","Commencer",()=>{ SONS.oui(); lancer(items.slice(),false); }));
+  plus(e,barreOutils(accueil),plus(el("div","accueil"),el("div","hibou",HIBOU),dr));
+}
+const BRAVO=["Bravo !","Excellent !","Bien joué !","Super !","Exact !"];
+function lancer(liste,rejeu){
+  const ordre=(!rejeu&&env.melanger)?melanger(liste):liste.slice(), total=ordre.length, S={ i:0, pts:0, ratees:[], comp:{} };
+  const aller=()=>{ if(S.i>=total) bilan(S,total,rejeu); else question(ordre[S.i]); };
+  function question(item){
+    const t=theme(env.matiere); appliquerTheme(t); const e=ecran(fondEdu(t)); e.classList.add("edu");
+    const barre=barreOutils(accueil), prog=el("div","prog"), piste=el("div","piste"), rempli=el("i");
+    prog.setAttribute("role","progressbar"); prog.setAttribute("aria-valuemin","0"); prog.setAttribute("aria-valuemax",String(total)); prog.setAttribute("aria-valuenow",String(S.i+1));
+    rempli.style.width=(S.i/total*100)+"%"; piste.append(rempli); plus(prog,texte("span","",(S.i+1)+" / "+total),piste); barre.append(prog);
+    const enonce=item.q||item.consigne||M.consigneDefaut(item);
+    const q=el("div","q"), bloc=el("div","bloc");
+    if(item.image){ const im=el("img"); im.src=item.image; im.alt=item.image_alt||""; im.onerror=()=>im.remove(); q.append(im); }
+    plus(bloc,texte("div","etiq",M.etiquette(item)),texte("div","enonce "+taille(enonce.length),enonce));
+    const son=boutonRond('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8a6 6 0 0 1 0 8M19 5.5a10 10 0 0 1 0 13"/>',"Écouter la consigne",()=>lire(enonce)); son.classList.add("son");
+    plus(q,bloc,son);
+    const zone=el("div","zone"), retour=el("div","retour"), msg=el("div","msg"), bts=el("div","bts");
+    let essai=0, fini=false, aide=false;
+    const montrer=(titreM,corps,cls)=>{ retour.className="retour"+(cls?" "+cls:""); msg.textContent=""; if(titreM) msg.append(texte("b","",titreM)); if(corps) msg.append(texte("span","",corps)); };
+    montrer("À toi de jouer !","Prends ton temps, tu as droit à "+env.essais+" essai"+(env.essais>1?"s":"")+".","");
+    const indiceB=item.indice?bouton("gros bleu petit","Indice",()=>{ aide=true; montrer("Indice",item.indice,""); }):null;
+    const valider=bouton("gros vert petit","Valider",()=>verifier()); valider.disabled=true;
+    const suite=bouton("gros bleu petit",S.i+1<total?"Suivant":"Voir mon bilan",()=>{ S.i++; aller(); }); suite.hidden=true;
+    const h={ activer:b=>{ if(!fini) valider.disabled=!b; }, terminer:res=>conclure(res,false), soumettre:()=>verifier() };
+    const ctrl=M.monter(item,zone,h,env);
+    if(ctrl.auto) valider.hidden=true;
+    function conclure(r,rate){
+      if(fini) return; fini=true; if(ctrl.geler) ctrl.geler(); valider.hidden=true; if(indiceB) indiceB.hidden=true;
+      const pts=r.points!==undefined?r.points:(!rate?(essai<=1?(aide?.75:1):.5):.25*(r.fraction||0));
+      S.pts+=pts; const c=item.competence||"Général", k=S.comp[c]||(S.comp[c]={p:0,n:0}); k.p+=pts; k.n++; if(pts<1) S.ratees.push(item);
+      if(!rate){ SONS.oui(); montrer(pts>=1?BRAVO[Math.floor(Math.random()*BRAVO.length)]:"Bien, tu as trouvé !",item.explication||r.texte||"","ok"); }
+      else { SONS.non(); montrer("Voici la correction.",item.explication||"","ko"); }
+      suite.hidden=false; suite.focus();
+    }
+    function verifier(){
+      if(fini||valider.disabled) return; essai++;
+      const r=ctrl.verifier();
+      if(r.ok){ ctrl.bravo(); conclure(r,false); }
+      else if(essai>=env.essais){ ctrl.corriger(); conclure(r,true); }
+      else { SONS.non(); ctrl.erreur(r); valider.disabled=true; montrer("Pas tout à fait…",(r.message||"Regarde bien et essaie encore.")+(item.indice?" Indice : "+item.indice:""),"ko"); }
+    }
+    plus(bts,...[indiceB,valider,suite].filter(Boolean));
+    plus(retour,el("div","hibou petit",HIBOU),msg,bts);
+    plus(e,barre,q,zone,retour);
+    if(env.lecture_auto) setTimeout(()=>lire(enonce),400);
+  }
+  aller();
+}
+const fmt=v=>String(Math.round(v*2)/2).replace(".",",");
+function bilan(S,total,rejeu){
+  const pct=Math.round(100*S.pts/total), n=pct>=85?3:pct>=60?2:1;
+  const t=theme(env.matiere); appliquerTheme(t); const e=ecran(fondEdu(t));
+  SONS.gagne(); if(n>=2) confettis(n===3?120:50);
+  const b=el("div","bilan");
+  b.append(texte("h2","bilan-titre",rejeu?"Erreurs retravaillées":n===3?"Bravo, magnifique !":n===2?"Bien joué !":"Continue, tu progresses !"),etoiles(n),texte("div","puce score",fmt(S.pts)+" / "+total+"  ·  "+pct+" %"));
+  const comps=Object.entries(S.comp);
+  if(comps.length>1||(comps.length===1&&comps[0][0]!=="Général")){
+    const l=el("div","comps"); l.setAttribute("aria-label","Résultat par compétence");
+    comps.slice(0,6).forEach(([nom,k])=>{
+      const p=Math.round(100*k.p/k.n), etat=p>=80?"Acquis":p>=50?"En cours":"À revoir";
+      const r=el("div","comp "+(p>=80?"a":p>=50?"c":"r")), bar=el("div","bar"), fl=el("i"); fl.style.width=p+"%"; bar.append(fl);
+      plus(r,texte("span","nom",nom),bar,texte("span","etat",etat+" · "+p+" %")); l.append(r);
+    });
+    b.append(l);
+  }
+  const bt=el("div","rangee");
+  if(S.ratees.length) bt.append(bouton("gros rose petit","Refaire mes erreurs",()=>lancer(S.ratees,true)));
+  bt.append(bouton("gros bleu petit","Recommencer",()=>lancer(items.slice(),false)));
+  b.append(bt); plus(e,barreOutils(accueil),b);
+  const d={ type:"edu-resultat", jeu:ID, titre:env.titre, matiere:env.matiere, score:Math.round(S.pts*100)/100, total, pourcentage:pct, rejeu:!!rejeu,
+    competences:comps.map(([nom,k])=>({ nom, pourcentage:Math.round(100*k.p/k.n), questions:k.n })) };
+  try{ racine.dispatchEvent(new CustomEvent("edu-resultat",{ detail:d, bubbles:true })); if(window.parent&&window.parent!==window) window.parent.postMessage(d,"*"); }catch(x){}
+}
+
+/* ---------- démarrage ---------- */
+function demarrer(modele){
+  M=modele;
+  let brut=null; const bloc=document.getElementById("contenu-json");
+  try{ brut=JSON.parse(bloc.textContent); }catch(e){ ecranErreur(["Le bloc de contenu (contenu-json) n'est pas un JSON valide : "+e.message]); return; }
+  racine.chargerContenu(brut);
+  if(seul){
+    const u=new URLSearchParams(location.search).get("contenu");
+    if(u){ try{ const adr=new URL(u,location.href); if(adr.origin===location.origin) fetch(adr).then(r=>r.json()).then(j=>racine.chargerContenu(j)).catch(()=>{}); }catch(e){} }
+  }
+}
+
+const MODELE={
+  nom:"trous", unite:"texte", unites:"textes",
+  etiquette:i=>i.mode==="saisie"?"Écrire les mots qui manquent":"Compléter",
+  consigneDefaut:i=>i.mode==="saisie"?"Écris les mots qui manquent.":"Complète avec les bons mots.",
+  normaliser(b,env){
+    const src=[b.exercices,b.textes,b.phrases,b.items].find(Array.isArray)||(b.texte?[b]:[]), items=[], erreurs=[];
+    src.forEach((x,k)=>{
+      const nom="Texte "+(k+1);
+      if(!x||typeof x!=="object"){ erreurs.push(nom+" : format invalide."); return; }
+      const raw=txt(x.texte||x.phrase,900), segs=[], re=/\{\{(.+?)\}\}/g; let m, last=0;
+      while((m=re.exec(raw))){ if(m.index>last) segs.push({ s:raw.slice(last,m.index) }); segs.push({ rep:m[1].split("|").map(s=>s.trim()).filter(Boolean) }); last=re.lastIndex; }
+      if(last<raw.length) segs.push({ s:raw.slice(last) });
+      const nbT=segs.filter(s=>s.rep&&s.rep.length).length;
+      if(nbT<1||nbT>8){ erreurs.push(nom+" : il faut entre 1 et 8 mots à trouver, écrits {{ainsi}} dans le champ « texte »."); return; }
+      const mode=/saisie|ecri|input/.test(norm(x.mode||b.mode))?"saisie":"banque";
+      const distracteurs=(Array.isArray(x.distracteurs)?x.distracteurs:[]).map(d=>txt(d,40)).filter(Boolean).slice(0,6);
+      items.push({ ...commun(x,env), q:"", segs:segs.filter(s=>s.s!==undefined||(s.rep&&s.rep.length)), mode, distracteurs, strict:x.strict===true||b.strict===true, long:raw.length });
+    });
+    return { items, erreurs };
+  },
+  monter(item,zone,h,env){
+    const p=el("div","paragraphe "+taille(item.long)); const trous=[]; let fige=false;
+    const saisie=item.mode==="saisie", rep=[];
+    item.segs.forEach(s=>{
+      if(s.s!==undefined){ p.append(document.createTextNode(s.s)); return; }
+      const k=trous.length; rep.push(s.rep);
+      let t;
+      if(saisie){
+        t=el("input","trou"); t.type="text"; t.autocomplete="off"; t.autocapitalize="off"; t.spellcheck=false; t.setAttribute("aria-label","Mot manquant "+(k+1));
+        t.style.width=Math.max(120,s.rep[0].length*26+30)+"px";
+        t.addEventListener("input",()=>{ t.classList.remove("faux"); maj(); });
+        t.addEventListener("keydown",ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); const sv=trous[k+1]; if(sv&&!sv.readOnly&&!sv.value) sv.focus(); else h.soumettre(); } });
+      } else { t=bouton("trou","",()=>cliquer(k)); t.setAttribute("aria-label","Trou "+(k+1)+", vide"); }
+      trous.push(t); p.append(t);
+    });
+    const cadre=el("div","trous-zone"); cadre.append(p);
+    const val=Array(trous.length).fill(-1), verrou=Array(trous.length).fill(false); let chips=[], sel=null;
+    if(!saisie){
+      const mots=rep.map(r=>r[0]).concat(item.distracteurs).map((t,i)=>({ t, i }));
+      const banque=el("div","banque"); banque.setAttribute("aria-label","Mots à placer");
+      chips=(env.melanger?melanger(mots):mots).map(m=>{
+        const c=bouton("pm","",()=>{}); c.append(texte("span","",m.t)); c.dataset.id=String(m.i); c.mot=m.t; c.used=false;
+        glisser(c,{
+          actif:()=>!fige&&!c.used,
+          cible:ev=>{ const z=sousLePointer(ev,"trou"); const k=z?trous.indexOf(z):-1; return k>=0?k:null; },
+          survol:()=>{}, depose:k=>remplir(k,c), tap:()=>{ SONS.clic(); chips.forEach(x=>x.classList.remove("sel")); if(sel===c){ sel=null; return; } sel=c; c.classList.add("sel"); }
+        });
+        banque.append(c); return c;
+      });
+      cadre.append(banque);
+    }
+    zone.append(cadre);
+    function vider(k){ const c=chips[val[k]]; if(c){ c.used=false; c.classList.remove("utilise"); } val[k]=-1; trous[k].textContent=""; trous[k].classList.remove("rempli","faux"); trous[k].setAttribute("aria-label","Trou "+(k+1)+", vide"); }
+    function remplir(k,c){
+      if(fige||verrou[k]||c.used) return; if(val[k]>=0) vider(k);
+      val[k]=chips.indexOf(c); c.used=true; c.classList.add("utilise"); c.classList.remove("sel"); sel=null;
+      trous[k].textContent=c.mot; trous[k].classList.add("rempli"); trous[k].classList.remove("faux"); trous[k].setAttribute("aria-label","Trou "+(k+1)+" : "+c.mot); SONS.clic(); maj();
+    }
+    function cliquer(k){
+      if(fige||verrou[k]) return;
+      if(sel) remplir(k,sel); else if(val[k]>=0){ vider(k); SONS.clic(); maj(); }
+    }
+    const reponse=k=>saisie?trous[k].value:(val[k]>=0?chips[val[k]].mot:"");
+    const bon=k=>rep[k].some(r=>canon(r,item.strict)===canon(reponse(k),item.strict));
+    function maj(){ h.activer(trous.every((_,k)=>reponse(k).trim()!=="")); }
+    const marquer=(k,cls)=>{ trous[k].classList.remove("faux","juste","corrige"); trous[k].classList.add(cls); };
+    return {
+      verifier(){
+        const faux=trous.map((_,k)=>bon(k)?-1:k).filter(k=>k>=0);
+        return { ok:!faux.length, fraction:(trous.length-faux.length)/trous.length, message:faux.length+" mot"+(faux.length>1?"s sont faux":" est faux")+". Les bons sont gardés." };
+      },
+      erreur(){
+        trous.forEach((t,k)=>{ if(bon(k)){ verrou[k]=true; marquer(k,"juste"); if(saisie) t.readOnly=true; } else marquer(k,"faux"); });
+        if(!saisie) setTimeout(()=>{ trous.forEach((t,k)=>{ if(!verrou[k]&&t.classList.contains("faux")) vider(k); }); maj(); },1000);
+        else { const f=trous.find((t,k)=>!verrou[k]); if(f) f.focus(); }
+      },
+      corriger(){ fige=true; trous.forEach((t,k)=>{ const ok=bon(k); if(!ok){ if(saisie) t.value=rep[k][0]; else t.textContent=rep[k][0]; } marquer(k,ok?"juste":"corrige"); if(saisie) t.readOnly=true; else t.disabled=true; }); chips.forEach(c=>{ c.disabled=true; }); },
+      bravo(){ fige=true; trous.forEach((t,k)=>{ marquer(k,"juste"); if(saisie) t.readOnly=true; else t.disabled=true; }); chips.forEach(c=>{ c.disabled=true; }); },
+      geler(){ fige=true; }
+    };
+  }
+};
+demarrer(MODELE);
+
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
+import { IaService } from '../src/ia/ia.service';
 import { bearer, createApp, createTenant, login, prisma, resetDb, Tenant } from './helpers';
 
 const QCM = {
@@ -96,6 +97,205 @@ describe('exercices, devoirs et correction manuelle', () => {
   });
 
   describe('banque d exercices', () => {
+    it('contextualise la génération et ajoute l’exercice à l’unité choisie', async () => {
+      const cours = await post('/cours', tok.teacher, { ...base(a), titre: 'Calcul' });
+      expect(cours.status).toBe(201);
+      const section = await post(`/cours/${cours.body.id}/modules`, tok.teacher, {
+        titre: 'Nombres',
+      });
+      const sousSection = await post(`/modules/${section.body.id}/chapitres`, tok.teacher, {
+        titre: 'Fractions',
+      });
+      const unite = await post(`/chapitres/${sousSection.body.id}/lecons`, tok.teacher, {
+        titre: 'Les demis',
+      });
+      expect(unite.status).toBe(201);
+      const leconId = unite.body.id as string;
+      const paragraphe = {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'Un demi représente une part sur deux.' }],
+      };
+      const sauvegarde = await http()
+        .put(`/lecons/${leconId}/contenu`)
+        .set(...bearer(tok.teacher))
+        .send({ revision: 1, contenu: { type: 'doc', content: [paragraphe] } });
+      expect(sauvegarde.status).toBe(200);
+
+      const proposition = {
+        usage: undefined,
+        resultat: {
+          ...QCM,
+          titre: 'Reconnaître un demi',
+          enonce: 'Quelle fraction représente un demi ?',
+          contenu: {
+            ...QCM.contenu,
+            options: [
+              { id: 'a', texte: '1/3' },
+              { id: 'b', texte: '1/2' },
+            ],
+          },
+        },
+      };
+      const moteur = jest.spyOn(app.get(IaService), 'appeler').mockResolvedValueOnce(proposition);
+      let brouillon;
+      try {
+        brouillon = await post('/ia/exercices', tok.teacher, {
+          ...base(a),
+          leconId,
+          sujet: 'Les demis',
+          modele: 'choix-unique',
+          difficulte: 'FACILE',
+          langue: 'fr',
+        });
+        expect(brouillon.status).toBe(200);
+        expect(moteur).toHaveBeenCalledWith(
+          expect.anything(),
+          'GENERATION',
+          '/v1/exercices',
+          expect.objectContaining({
+            contexte: {
+              cours: 'Calcul',
+              section: 'Nombres',
+              sous_section: 'Fractions',
+              unite: 'Les demis',
+              contenu: 'Un demi représente une part sur deux.',
+            },
+          }),
+        );
+      } finally {
+        moteur.mockRestore();
+      }
+
+      const cree = await post('/exercices', tok.teacher, {
+        ...base(a),
+        ...brouillon.body,
+        leconId,
+      });
+      expect(cree.status).toBe(201);
+      const exerciceId = cree.body.id as string;
+      expect(cree.body.emplacements).toEqual([
+        {
+          cours: { id: cours.body.id, titre: 'Calcul' },
+          section: { id: section.body.id, titre: 'Nombres' },
+          sousSection: { id: sousSection.body.id, titre: 'Fractions' },
+          unite: { id: leconId, titre: 'Les demis' },
+        },
+      ]);
+      const rattachement = await http()
+        .put(`/exercices/${exerciceId}/unites/${leconId}`)
+        .set(...bearer(tok.teacher));
+      expect(rattachement.status).toBe(200);
+      const lecon = await get(`/lecons/${leconId}`, tok.teacher);
+      expect(lecon.body.contenu.content).toEqual([
+        paragraphe,
+        {
+          type: 'exercice',
+          attrs: { exerciceId, titre: 'Reconnaître un demi' },
+        },
+      ]);
+      expect((await get(`/lecons/${leconId}/lire`, tok.student)).status).toBe(404);
+      expect(
+        (
+          await http()
+            .delete(`/exercices/${exerciceId}`)
+            .set(...bearer(tok.teacher))
+        ).status,
+      ).toBe(409);
+      expect((await post(`/exercices/${exerciceId}/publier`, tok.teacher)).status).toBe(200);
+      expect(
+        (await post(`/cours/${cours.body.id}/publier`, tok.teacher, { classeIds: [a.classeId] }))
+          .status,
+      ).toBe(200);
+      expect((await get(`/lecons/${leconId}/lire`, tok.student)).body.exercices).toEqual([
+        { id: exerciceId, titre: 'Reconnaître un demi', type: 'QCM_UNIQUE' },
+      ]);
+      expect(
+        (await get(`/exercices/${exerciceId}/jouer?leconId=${leconId}`, tok.student)).status,
+      ).toBe(200);
+      expect(
+        (
+          await http()
+            .delete(`/exercices/${exerciceId}`)
+            .set(...bearer(tok.teacher))
+        ).status,
+      ).toBe(409);
+      expect(
+        (
+          await http()
+            .delete(`/cours/${cours.body.id}`)
+            .set(...bearer(tok.teacher))
+        ).status,
+      ).toBe(204);
+      expect((await get(`/lecons/${leconId}/lire`, tok.student)).status).toBe(404);
+      expect(
+        (
+          await http()
+            .delete(`/exercices/${exerciceId}`)
+            .set(...bearer(tok.teacher))
+        ).status,
+      ).toBe(204);
+      expect((await get(`/exercices/${exerciceId}`, tok.teacher)).status).toBe(404);
+    });
+
+    it('génère un brouillon dans le modèle choisi avant sa création explicite', async () => {
+      const moteur = jest.spyOn(app.get(IaService), 'appeler');
+      try {
+        const count = await prisma.exercice.count({ where: { etablissementId: a.etabId } });
+        const demande = {
+          ...base(a),
+          sujet: 'Les fractions',
+          modele: 'choix-multiple',
+          difficulte: 'MOYEN',
+          langue: 'fr',
+        };
+        expect((await post('/ia/exercices', tok.student, demande)).status).toBe(403);
+        expect((await post('/ia/exercices', tok.teacher2, demande)).status).toBe(403);
+        expect(moteur).not.toHaveBeenCalled();
+        const autreFormat = { usage: undefined, resultat: QCM };
+        moteur.mockResolvedValueOnce(autreFormat);
+        expect((await post('/ia/exercices', tok.teacher, demande)).body.code).toBe(
+          'REPONSE_INVALIDE',
+        );
+        const multichoix = {
+          usage: undefined,
+          resultat: {
+            ...QCM,
+            contenu: {
+              type: 'QCM_MULTIPLE',
+              options: [
+                { id: 'o1', texte: '1/2' },
+                { id: 'o2', texte: '2/4' },
+                { id: 'o3', texte: '1/3' },
+              ],
+              bonnes: ['o1', 'o2'],
+            },
+          },
+        };
+        moteur.mockResolvedValueOnce(multichoix);
+        const proposition = await post('/ia/exercices', tok.teacher, demande);
+        expect(proposition.status).toBe(200);
+        expect(moteur).toHaveBeenLastCalledWith(
+          expect.anything(),
+          'GENERATION',
+          '/v1/exercices',
+          expect.objectContaining({ sujet: demande.sujet, modele: demande.modele, langue: 'fr' }),
+        );
+        expect(proposition.body.contenu).toMatchObject({
+          type: 'QCM_MULTIPLE',
+          modele: 'choix-multiple',
+        });
+        expect(await prisma.exercice.count({ where: { etablissementId: a.etabId } })).toBe(count);
+        const cree = await post('/exercices', tok.teacher, { ...base(a), ...proposition.body });
+        expect(cree.status).toBe(201);
+        expect(cree.body.statut).toBe('BROUILLON');
+        const studio = await get(`/exercices/${cree.body.id}/studio`, tok.teacher);
+        expect(studio.body.modele).toBe('choix-multiple');
+        expect(studio.body.contenu).not.toHaveProperty('bonnes');
+      } finally {
+        moteur.mockRestore();
+      }
+    });
+
     it('refuse les roles non autorises', async () => {
       expect((await get('/exercices', tok.student)).status).toBe(403);
       expect((await get('/exercices', tok.parent)).status).toBe(403);
@@ -214,6 +414,26 @@ describe('exercices, devoirs et correction manuelle', () => {
   });
 
   describe('realisation par l eleve', () => {
+    it('prévisualise un exercice brouillon et le corrige sans enregistrer de réponse', async () => {
+      const ex = await creerQcm({}, false);
+      const url = `/exercices/${ex.id}/studio`;
+      const apercu = await get(url, tok.teacher);
+      expect(apercu.status).toBe(200);
+      expect(apercu.body.contenu).not.toHaveProperty('bonne');
+      expect(apercu.body.indicesStudio).toEqual(QCM.indices);
+      const dto = {
+        exerciceVersionId: ex.version.id,
+        reponse: { type: 'QCM_UNIQUE', choix: 'b' },
+        dureeMs: 1000,
+      };
+      expect((await post(url, tok.teacher, dto)).body.resultat.statut).toBe('CORRECT');
+      expect((await get(url, tok.teacher2)).status).toBe(404);
+      expect((await get(url, tok.teacherB)).status).toBe(404);
+      expect((await get(url, tok.student)).status).toBe(403);
+      expect((await post(url, tok.student, dto)).status).toBe(403);
+      expect(await prisma.traceApprentissage.count({ where: { exerciceId: ex.id } })).toBe(0);
+    });
+
     it('ne donne acces qu aux exercices en entrainement libre, sans reponses', async () => {
       const prive = await creerQcm({}, true, false);
       expect((await get(`/exercices/${prive.id}/jouer`, tok.student)).status).toBe(404);
@@ -246,6 +466,29 @@ describe('exercices, devoirs et correction manuelle', () => {
       expect(await prisma.traceApprentissage.count({ where: { exerciceId: ex.id } })).toBe(1);
       // Un enseignant ne peut pas poster de trace.
       expect((await post('/traces', tok.teacher, corps)).status).toBe(403);
+
+      const erreurs = { ...corps, reponse: { type: 'QCM_UNIQUE', choix: 'a' } };
+      expect(
+        (await post('/traces', tok.student, { ...erreurs, reponseId: randomUUID() })).status,
+      ).toBe(201);
+      expect(
+        (await post('/traces', studentOther.token, { ...erreurs, reponseId: randomUUID() })).status,
+      ).toBe(201);
+      const chemin = `/exercices/${ex.id}/reponses`;
+      const visibles = await get(`${chemin}?resultat=ERREURS&contexte=ENTRAINEMENT`, tok.teacher);
+      expect(visibles.status).toBe(200);
+      expect(visibles.body.total).toBe(1);
+      expect(visibles.body.bilan).toMatchObject({ CORRECT: 1, INCORRECT: 1 });
+      expect(visibles.body.items[0]).toMatchObject({
+        reponse: { choix: 'a' },
+        sujet: { numero: 1, contenu: { bonne: 'b' } },
+        tentative: 2,
+        resultat: 'INCORRECT',
+      });
+      expect((await get(`${chemin}?q=Autre`, tok.teacher)).body.total).toBe(0);
+      expect((await get(chemin, tok.admin)).body.total).toBe(3);
+      expect((await get(chemin, tok.student)).status).toBe(403);
+      expect((await get(chemin, tok.teacherB)).status).toBe(404);
     });
 
     it('sert les indices un par un', async () => {
@@ -303,6 +546,12 @@ describe('exercices, devoirs et correction manuelle', () => {
       expect((await post('/traces', tok.student, envoi(String(somme2)))).body.resultat.statut).toBe(
         'CORRECT',
       );
+      const historique = await get(`/exercices/${ex.id}/reponses?resultat=INCORRECT`, tok.teacher);
+      expect(historique.status).toBe(200);
+      expect(historique.body.items[0]).toMatchObject({
+        sujet: { enonce: jeu1.enonce },
+        reponse: { formule: String(somme + 1) },
+      });
     });
 
     it('limite les tentatives et la duree', async () => {
@@ -364,6 +613,52 @@ describe('exercices, devoirs et correction manuelle', () => {
         repondueLe: new Date().toISOString(),
       });
     };
+
+    it('prévisualise la version épinglée au devoir même avant son ouverture', async () => {
+      const ex = await creerQcm();
+      const devoir = await post('/devoirs', tok.teacher, {
+        titre: 'Studio futur',
+        classeId: a.classeId,
+        matiereId: a.matiereId,
+        ouvreLe: dans(2),
+        fermeLe: dans(5),
+        items: [{ exerciceId: ex.id, points: 1 }],
+      });
+      expect(devoir.status).toBe(201);
+      const modifie = await http()
+        .put(`/exercices/${ex.id}`)
+        .set(...bearer(tok.teacher))
+        .send({
+          ...base(a),
+          ...QCM,
+          enonce: 'Nouvelle version',
+          contenu: { ...QCM.contenu, bonne: 'a' },
+        });
+      expect(modifie.status).toBe(200);
+      const url = `/devoirs/${devoir.body.id}/studio/exercices/${ex.id}`;
+      const apercu = await get(url, tok.teacher);
+      expect(apercu.status).toBe(200);
+      expect(apercu.body).toMatchObject({ exerciceVersionId: ex.version.id, enonce: QCM.enonce });
+      const dto = {
+        exerciceVersionId: ex.version.id,
+        reponse: { type: 'QCM_UNIQUE', choix: 'b' },
+        dureeMs: 1000,
+      };
+      expect((await post(url, tok.teacher, dto)).body.resultat.statut).toBe('CORRECT');
+      expect(
+        (await post(url, tok.teacher, { ...dto, exerciceVersionId: modifie.body.version.id }))
+          .status,
+      ).toBe(409);
+      expect((await get(url, tok.teacher2)).status).toBe(404);
+      expect((await get(url, tok.student)).status).toBe(403);
+      expect(
+        (await get(`/devoirs/${devoir.body.id}/studio/exercices/${ouverte.id}`, tok.teacher))
+          .status,
+      ).toBe(404);
+      expect(await prisma.traceApprentissage.count({ where: { devoirId: devoir.body.id } })).toBe(
+        0,
+      );
+    });
 
     it('refuse un devoir invalide ou non autorise', async () => {
       const brouillon = await creerQcm({}, false);
@@ -469,6 +764,16 @@ describe('exercices, devoirs et correction manuelle', () => {
         enAttente: false,
       });
       expect((await get(`/devoirs/${devoirId}/a-corriger`, tok.teacher)).body).toHaveLength(0);
+      const historique = await get(
+        `/exercices/${ouverte.id}/reponses?contexte=DEVOIR&resultat=EVALUE`,
+        tok.teacher,
+      );
+      expect(historique.status).toBe(200);
+      expect(historique.body.bilan).toMatchObject({ EN_ATTENTE: 0, EVALUE: 1 });
+      expect(historique.body.items[0]).toMatchObject({
+        devoir: { id: devoirId },
+        evaluation: { points: 2.5, sur: 3, commentaire: 'Mieux' },
+      });
 
       // L'eleve voit sa note et le commentaire, pas ceux des autres.
       const moi = (await get(`/devoirs/${devoirId}`, tok.student)).body.mesResultats;
@@ -480,6 +785,38 @@ describe('exercices, devoirs et correction manuelle', () => {
       expect((await get(`/devoirs/${devoirId}/resultats`, tok.teacher2)).status).toBe(404);
       expect((await get(`/devoirs/${devoirId}/resultats`, tok.admin)).status).toBe(200);
       expect(await prisma.traceApprentissage.count({ where: { id: traceId } })).toBe(1);
+    });
+
+    it('limite l’historique au devoir demandé et à son périmètre de lecture', async () => {
+      const autre = await post('/devoirs', tok.teacher, {
+        titre: 'Autre devoir avec le même QCM',
+        classeId: a.classeId,
+        matiereId: a.matiereId,
+        ...ouverts(),
+        items: [{ exerciceId: qcm.id, points: 1 }],
+      });
+      expect(autre.status).toBe(201);
+      expect(
+        (await repondre(tok.student, qcm.id, { type: 'QCM_UNIQUE', choix: 'a' }, autre.body.id))
+          .status,
+      ).toBe(201);
+
+      const chemin = `/devoirs/${devoirId}/reponses`;
+      const tout = await get(chemin, tok.teacher);
+      expect(tout.status).toBe(200);
+      expect(tout.body.bilan).toMatchObject({ CORRECT: 1, INCORRECT: 0, EVALUE: 1 });
+      expect(tout.body.total).toBe(2);
+      const note = await get(`${chemin}?exerciceId=${ouverte.id}&resultat=EVALUE`, tok.teacher);
+      expect(note.body.items).toEqual([
+        expect.objectContaining({
+          exercice: expect.objectContaining({ id: ouverte.id }),
+          evaluation: { points: 2.5, sur: 3, commentaire: 'Mieux' },
+        }),
+      ]);
+      expect((await get(`${chemin}?resultat=ERREURS`, tok.teacher)).body.total).toBe(0);
+      expect((await get(chemin, tok.teacher2)).status).toBe(404);
+      expect((await get(chemin, tok.teacherB)).status).toBe(404);
+      expect((await get(chemin, tok.student)).status).toBe(403);
     });
 
     it('exporte les notes en CSV en neutralisant les formules', async () => {
@@ -518,6 +855,35 @@ describe('exercices, devoirs et correction manuelle', () => {
         .delete(`/exercices/${qcm.id}`)
         .set(...bearer(tok.teacher));
       expect(del.status).toBe(409);
+    });
+
+    it('permet à l’auteur de supprimer un devoir', async () => {
+      const nouveau = await post('/devoirs', tok.teacher, {
+        titre: 'Devoir à supprimer',
+        classeId: a.classeId,
+        matiereId: a.matiereId,
+        ouvreLe: dans(-1),
+        fermeLe: dans(1),
+        items: [{ exerciceId: qcm.id, points: 1 }],
+      });
+      expect(nouveau.status).toBe(201);
+      const path = `/devoirs/${nouveau.body.id}`;
+      expect((await get(path, tok.student)).status).toBe(200);
+      expect(
+        (
+          await http()
+            .delete(path)
+            .set(...bearer(tok.teacher2))
+        ).status,
+      ).toBe(404);
+      expect(
+        (
+          await http()
+            .delete(path)
+            .set(...bearer(tok.teacher))
+        ).status,
+      ).toBe(204);
+      expect((await get(path, tok.student)).status).toBe(404);
     });
   });
 });

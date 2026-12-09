@@ -251,9 +251,11 @@ export class IaCoursService {
     return { exercices: r.resultat.questions.length };
   }
 
-  /** 4. Jeu du cours : données de l'IA injectées dans un gabarit, ajouté au cours (et à la leçon). */
-  async jeu(user: AuthUser, coursId: string, dto: JeuEntree) {
-    await this.cours.acces(user, coursId, 'ecrire');
+  /** Choisit le gabarit (au besoin avec l'IA), demande les données à l'IA et les injecte. */
+  async fabriquerJeu(
+    user: AuthUser,
+    dto: Pick<JeuEntree, 'gabarit' | 'sujet' | 'niveau' | 'notions'>,
+  ) {
     // « auto » : l'IA choisit le type de jeu d'après le contenu, puis l'un des gabarits de ce type.
     let choix: GabaritJeuIa;
     let raison: string | null = null;
@@ -284,10 +286,25 @@ export class IaCoursService {
       join(process.cwd(), 'prisma', 'jeux-ia', `${g.fichier}.html`),
       'utf8',
     );
-    const jeu = await this.jeux.creer(user, coursId, {
+    return {
+      choix,
+      raison,
+      nom: g.nom,
+      consigne: r.resultat.consigne,
       titre: (r.resultat.titre || g.nom).slice(0, 200),
       description: (r.resultat.consigne || `Jeu créé par l'IA (${g.nom}).`).slice(0, 500),
       html: injecterDonnees(gabarit, r.resultat),
+    };
+  }
+
+  /** 4. Jeu du cours : données de l'IA injectées dans un gabarit, ajouté au cours (et à la leçon). */
+  async jeu(user: AuthUser, coursId: string, dto: JeuEntree) {
+    await this.cours.acces(user, coursId, 'ecrire');
+    const f = await this.fabriquerJeu(user, dto);
+    const jeu = await this.jeux.creer(user, coursId, {
+      titre: f.titre,
+      description: f.description,
+      html: f.html,
     });
     if (dto.leconId) {
       const l = await this.leconEcrivable(user, dto.leconId);
@@ -296,12 +313,12 @@ export class IaCoursService {
       await this.ecrire(user, dto.leconId, l.version, {
         type: 'doc',
         content: [
-          p(r.resultat.consigne || 'À toi de jouer !'),
+          p(f.consigne || 'À toi de jouer !'),
           { type: 'activite', attrs: { jeuId: jeu.id, titre: jeu.titre } },
           p(''),
         ],
       });
     }
-    return { jeuId: jeu.id, titre: jeu.titre, gabarit: choix, modele: g.nom, raison };
+    return { jeuId: jeu.id, titre: jeu.titre, gabarit: f.choix, modele: f.nom, raison: f.raison };
   }
 }

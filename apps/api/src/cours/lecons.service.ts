@@ -69,6 +69,39 @@ export class LeconsService {
     };
   }
 
+  async brouillonStudio(user: AuthUser, coursId: string, id: string) {
+    await this.cours.acces(user, coursId, 'lire');
+    const lecon = await this.db(user).lecon.findFirst({
+      where: { id, coursId },
+      select: { id: true, coursId: true, titre: true, brouillon: true },
+    });
+    if (!lecon) throw new NotFoundException('Leçon introuvable');
+    return {
+      id: lecon.id,
+      coursId,
+      titre: lecon.titre,
+      contenu: lecon.brouillon as unknown as NoeudDoc,
+    };
+  }
+
+  async lireStudio(user: AuthUser, coursId: string, id: string) {
+    const lecon = await this.brouillonStudio(user, coursId, id);
+    const ids = exercicesIncrustes(lecon.contenu);
+    const exercices = ids.length
+      ? await this.db(user).exercice.findMany({
+          where: {
+            id: { in: ids },
+            OR: [
+              { statut: 'PUBLIE' },
+              { statut: 'BROUILLON', ...(user.role === 'ENSEIGNANT' ? { auteurId: user.id } : {}) },
+            ],
+          },
+          select: { id: true, titre: true, type: true },
+        })
+      : [];
+    return { ...lecon, exercices, progression: { position: 0, termine: false } };
+  }
+
   async modifier(user: AuthUser, id: string, dto: In<typeof modifierLeconSchema>) {
     const l = await this.charger(user, id);
     const { cours } = await this.cours.acces(user, l.coursId, 'ecrire');

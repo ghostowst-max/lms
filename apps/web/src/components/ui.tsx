@@ -409,11 +409,17 @@ export function Modal({
   title,
   onClose,
   children,
+  large = false,
+  closeDisabled = false,
+  closeLabel,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
+  large?: boolean;
+  closeDisabled?: boolean;
+  closeLabel?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -431,7 +437,10 @@ export function Modal({
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="w-full max-w-lg rounded-3xl border border-border bg-surface p-0 text-body shadow-lg"
+      onCancel={(event) => {
+        if (closeDisabled) event.preventDefault();
+      }}
+      className={`${large ? 'w-[calc(100%_-_1rem)] max-w-5xl' : 'w-full max-w-lg'} rounded-3xl border border-border bg-surface p-0 text-body shadow-lg`}
     >
       <div className="p-6 sm:p-7">
         <h2 id={titleId} className="mb-5 text-xl">
@@ -439,8 +448,8 @@ export function Modal({
         </h2>
         {children}
         <div className="mt-5 flex justify-end">
-          <Button variant="secondary" onClick={onClose}>
-            {t('close')}
+          <Button variant="secondary" onClick={onClose} disabled={closeDisabled}>
+            {closeLabel ?? t('close')}
           </Button>
         </div>
       </div>

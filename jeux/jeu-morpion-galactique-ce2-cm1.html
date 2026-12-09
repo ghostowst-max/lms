@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morpion galactique : a ou à (CE2-CM1)</title>
+</head>
+<body data-jeu-seul>
+<style>
+#jeu-morpion{position:relative; display:block; width:100%; height:480px; overflow:hidden; background:var(--bord); color:#3a2208; font-family:'Baloo 2','Comic Sans MS','Trebuchet MS',sans-serif; font-size:30px; line-height:1.25; text-align:center; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
+#jeu-morpion.plein{position:fixed; inset:0; height:100%; z-index:2147483000}
+#jeu-morpion:fullscreen{width:100%; height:100%}
+#jeu-morpion *{box-sizing:border-box; margin:0; padding:0}
+#jeu-morpion .scene{position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center; overflow:hidden}
+#jeu-morpion.portrait .scene{width:720px; height:1280px}
+#jeu-morpion .fond{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+#jeu-morpion .ecran{position:absolute; inset:0}
+#jeu-morpion button{all:unset; box-sizing:border-box; display:inline-block; cursor:pointer; text-align:center}
+#jeu-morpion button:disabled{cursor:default}
+#jeu-morpion button:focus-visible{outline:7px solid #fff; outline-offset:5px}
+#jeu-morpion .abs{position:absolute}
+#jeu-morpion .centre{position:absolute; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:28px; flex-wrap:wrap}
+#jeu-morpion .gros{font-size:42px; font-weight:800; color:#fff; padding:12px 50px 18px; border-radius:60px; background:linear-gradient(#ffb11f,#ff6a13); box-shadow:0 10px 0 #b53d00,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #b53d00; line-height:1.1}
+#jeu-morpion .gros:not(:disabled):hover{filter:brightness(1.08)}
+#jeu-morpion .gros:not(:disabled):active{transform:translateY(7px); box-shadow:0 3px 0 #b53d00}
+#jeu-morpion .gros:disabled{filter:grayscale(1); opacity:.55}
+#jeu-morpion .gros.bleu{background:linear-gradient(#5fd0ff,#1c7fe0); box-shadow:0 10px 0 #0c4c93,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #0c4c93}
+#jeu-morpion .gros.rose{background:linear-gradient(#ff7ab8,#e8336d); box-shadow:0 10px 0 #96123f,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #96123f}
+#jeu-morpion .bat{animation:mo-bat 1.3s ease-in-out infinite} @keyframes mo-bat{50%{scale:1.08}}
+#jeu-morpion .titre{position:absolute; left:0; right:0; top:46px; font-weight:900; line-height:1; z-index:2}
+#jeu-morpion .titre span{display:block; font-size:112px; font-weight:900; color:#ffe14d; -webkit-text-stroke:15px var(--trait); paint-order:stroke fill; filter:drop-shadow(0 12px 0 rgba(0,0,0,.22)); animation:mo-tombe .8s cubic-bezier(.2,1.7,.4,1) both}
+#jeu-morpion .titre span+span{color:#fff; animation-delay:.18s}
+#jeu-morpion .titre em{display:inline-block; margin-top:12px; font-style:normal; font-size:48px; background:#e8336d; color:#fff; padding:2px 40px 10px; border-radius:50px; border:6px solid #fff; rotate:-3deg; animation:mo-tombe .8s .4s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes mo-tombe{from{transform:translateY(-460px) scale(.6)}}
+@keyframes mo-entre{from{transform:scale(0) rotate(-25deg)}}
+#jeu-morpion .bandeau{position:absolute; top:112px; left:50%; translate:-50% 0; white-space:nowrap; font-size:50px; font-weight:800; background:#fff3c4; padding:4px 50px 12px; border-radius:30px; border:8px solid #9a5a14; box-shadow:0 10px 0 rgba(0,0,0,.2); z-index:2}
+#jeu-morpion .perso{width:250px; height:340px; border-radius:36px; background:linear-gradient(#fff,#ffe9a8); border:9px solid var(--c); box-shadow:0 14px 0 rgba(0,0,0,.22); display:flex; flex-direction:column; align-items:center; justify-content:center; animation:mo-entre .6s cubic-bezier(.2,1.6,.4,1) both}
+#jeu-morpion .perso:hover,#jeu-morpion .perso:focus-visible{translate:0 -18px; rotate:-3deg}
+#jeu-morpion .perso svg{width:210px; height:236px}
+#jeu-morpion .perso b{font-size:42px; color:var(--c)}
+#jeu-morpion .barre{position:absolute; left:22px; right:22px; top:18px; display:flex; align-items:center; gap:16px; z-index:4}
+#jeu-morpion .barre .fin{margin-left:auto}
+#jeu-morpion .rond{width:76px; height:76px; flex:none; border-radius:50%; background:#fff3c4; border:6px solid #9a5a14; box-shadow:0 7px 0 rgba(0,0,0,.22); display:flex; align-items:center; justify-content:center}
+#jeu-morpion .rond svg{width:40px; height:40px; fill:none; stroke:#3a2208; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+#jeu-morpion .puce{font-size:34px; font-weight:800; background:#fff3c4; border:6px solid #9a5a14; border-radius:40px; padding:2px 24px 8px; box-shadow:0 7px 0 rgba(0,0,0,.2); white-space:nowrap}
+#jeu-morpion .voile{position:absolute; inset:0; background:rgba(25,8,55,.68); z-index:10; display:flex; align-items:center; justify-content:center; animation:mo-fondu .25s both}
+@keyframes mo-fondu{from{opacity:0}}
+#jeu-morpion .fenetre{position:relative; width:1100px; max-height:660px; margin-top:24px; padding:48px 36px 30px; border-radius:46px; background:radial-gradient(circle at 50% 20%,#fffbe6,#ffe3a1); border:13px solid #9a5a14; box-shadow:0 20px 0 rgba(0,0,0,.3); display:flex; flex-direction:column; align-items:center; gap:18px; animation:mo-entre .5s cubic-bezier(.2,1.4,.4,1) both}
+#jeu-morpion.portrait .fenetre{width:690px; max-height:1200px; padding:54px 18px 26px}
+#jeu-morpion .ruban{position:absolute; top:-42px; left:50%; translate:-50% 0; white-space:nowrap; font-size:38px; font-weight:800; color:#fff; background:#e8336d; border:6px solid #fff; border-radius:40px; padding:0 40px 8px}
+#jeu-morpion .defile{width:100%; overflow:auto; min-height:0; touch-action:pan-y; text-align:left; display:flex; flex-direction:column; gap:14px; padding:4px 10px}
+#jeu-morpion .ligne{background:#fff; border-radius:20px; padding:12px 20px; border-left:14px solid #f59f00; font-size:27px}
+#jeu-morpion .rangee{display:flex; justify-content:center; align-items:center; gap:30px; flex-wrap:wrap; flex:none; padding-bottom:10px}
+#jeu-morpion .confetti{position:absolute; width:18px; height:28px; border-radius:5px; z-index:20; pointer-events:none}
+#jeu-morpion .oeil{transform-box:fill-box; transform-origin:center; animation:mo-cligne 4s infinite}
+@keyframes mo-cligne{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+#jeu-morpion .vivant{transform-box:fill-box; transform-origin:50% 100%; animation:mo-respire 1.8s ease-in-out infinite}
+@keyframes mo-respire{50%{transform:scale(1.04,.95)}}
+#jeu-morpion .content .vivant{animation:mo-saute .5s ease-in-out infinite}
+@keyframes mo-saute{50%{transform:translateY(-14px) scale(.96,1.06)}}
+#jeu-morpion .flotte{animation:mo-flotte 3s ease-in-out infinite alternate}
+@keyframes mo-flotte{to{transform:translateY(-22px) rotate(4deg)}}
+#jeu-morpion .etoiles{font-size:140px; line-height:1}
+#jeu-morpion .etoiles span{display:inline-block; color:#ffd000; -webkit-text-stroke:8px #8a5200; animation:mo-entre .7s cubic-bezier(.2,1.8,.4,1) both}
+#jeu-morpion .etoiles span.vide{color:#b9b4c9}
+#jeu-morpion.portrait .titre{top:110px}
+#jeu-morpion.portrait .titre span{font-size:96px}
+#jeu-morpion.portrait .perso{width:300px; height:370px}
+#jeu-morpion.portrait .bandeau{font-size:42px; top:120px}
+#jeu-morpion.portrait .centre.choix-perso{gap:30px; padding:0 20px}
+#jeu-morpion{--bord:#2a1263; --trait:#4a1d8f}
+#jeu-morpion .planete{transform-box:fill-box; transform-origin:center; animation:mo-flotte 5s ease-in-out infinite alternate}
+#jeu-morpion .scintille{animation:mo-scintille 1.6s ease-in-out infinite alternate}
+@keyframes mo-scintille{to{opacity:.2}}
+#jeu-morpion .fusee{animation:mo-fusee 14s linear infinite}
+@keyframes mo-fusee{0%{transform:translate(-140px,520px) rotate(55deg)}55%,100%{transform:translate(1450px,-160px) rotate(55deg)}}
+#jeu-morpion .grille{position:absolute; left:376px; top:132px; width:528px; height:528px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:16px; padding:18px; border-radius:48px; background:linear-gradient(#ffd43b,#ff922b); border:8px solid #fff; box-shadow:0 18px 0 #a8480c,0 28px 40px rgba(0,0,0,.35)}
+#jeu-morpion .case{display:flex; align-items:center; justify-content:center; border-radius:32px; border:6px solid #fff; background:var(--f); box-shadow:inset 0 -12px 0 rgba(0,0,0,.18); animation:mo-entre .5s cubic-bezier(.2,1.6,.4,1) both}
+#jeu-morpion .case:not(:disabled):hover{scale:1.07; rotate:-3deg}
+#jeu-morpion .case svg{width:84%; height:84%}
+#jeu-morpion .case .q{font-size:90px; font-weight:900; color:#fff; text-shadow:0 6px 0 rgba(0,0,0,.25); animation:mo-bat 1.8s ease-in-out infinite}
+#jeu-morpion .case .pose{animation:mo-entre .7s cubic-bezier(.2,1.8,.4,1) both}
+#jeu-morpion .case.gagne{background:#fff3a0; animation:mo-bat .5s ease-in-out infinite}
+#jeu-morpion .joueur{position:absolute; top:190px; width:300px; transition:scale .3s,opacity .3s; opacity:.7; scale:.92}
+#jeu-morpion .joueur.actif{opacity:1; scale:1.06}
+#jeu-morpion .joueur svg{width:250px; height:282px; filter:drop-shadow(0 14px 8px rgba(0,0,0,.35))}
+#jeu-morpion .joueur.gauche{left:42px} #jeu-morpion .joueur.droite{right:42px}
+#jeu-morpion .bulle{margin:8px auto 0; min-height:106px; display:flex; align-items:center; justify-content:center; font-size:31px; font-weight:800; background:#fff; border-radius:34px; padding:8px 18px 14px; box-shadow:0 9px 0 rgba(0,0,0,.22)}
+#jeu-morpion .phrase{font-size:56px; font-weight:800; line-height:1.55}
+#jeu-morpion .trou{display:inline-block; min-width:100px; border-bottom:10px dashed #e8336d; color:#e8336d; line-height:1.1}
+#jeu-morpion .reps{display:grid; grid-template-columns:repeat(4,200px); gap:28px}
+#jeu-morpion .rep{height:140px; font-size:58px; font-weight:900; color:#fff; border-radius:52% 48% 45% 55%/55% 50% 50% 45%; background:var(--f); border:8px solid #fff; box-shadow:0 12px 0 rgba(0,0,0,.28); text-shadow:0 5px 0 rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center; animation:mo-flotte 1.6s ease-in-out infinite alternate}
+#jeu-morpion .rep:disabled{opacity:.4; animation:none}
+#jeu-morpion .rep.faux{opacity:1; background:#f08c00; animation:mo-secoue .5s}
+#jeu-morpion .rep.juste{opacity:1; background:#2b9348; animation:mo-bat .7s ease-in-out infinite}
+@keyframes mo-secoue{20%,60%{transform:translateX(-22px) rotate(-8deg)}40%,80%{transform:translateX(22px) rotate(8deg)}}
+#jeu-morpion .mot{font-size:32px; font-weight:800; min-height:80px}
+#jeu-morpion.portrait .grille{left:36px; top:520px; width:648px; height:648px}
+#jeu-morpion.portrait .joueur{top:130px; width:330px}
+#jeu-morpion.portrait .joueur.gauche{left:20px} #jeu-morpion.portrait .joueur.droite{right:20px}
+#jeu-morpion.portrait .joueur svg{width:200px; height:226px}
+#jeu-morpion.portrait .phrase{font-size:50px}
+#jeu-morpion.portrait .reps{grid-template-columns:repeat(2,260px)}
+</style>
+<div id="jeu-morpion"><div class="scene"></div></div>
+<script>
+(function(){
+"use strict";
+/* ===== CONTENU : modifiez uniquement ce bloc. « ___ » = un trou (2 trous par phrase) ===== */
+const EXERCICES = {
+  titre: ["Morpion", "galactique"],
+  sousTitre: "a ou à ?",
+  regle: "Aligne 3 étoiles avant le robot Bip ! Pour gagner une case, complète la phrase. Tu as 2 essais.",
+  questions: [
+    { phrase: "Il ___ appris ___ nager.",                     reponses: ["a","à"] },
+    { phrase: "Lina ___ un vélo ___ trois roues.",            reponses: ["a","à"] },
+    { phrase: "Mon frère ___ mal ___ la tête.",               reponses: ["a","à"] },
+    { phrase: "___ midi, Tom ___ très faim.",                 reponses: ["à","a"] },
+    { phrase: "Elle ___ donné un os ___ son chien.",          reponses: ["a","à"] },
+    { phrase: "Il habite ___ côté de la gare ___ Lyon.",      reponses: ["à","à"] },
+    { phrase: "Le pilote ___ un casque et il ___ une carte.", reponses: ["a","a"] },
+    { phrase: "___ la fin, il ___ gagné.",                    reponses: ["à","a"] },
+    { phrase: "Nous allons ___ l'école ___ pied.",            reponses: ["à","à"] },
+    { phrase: "Zoé ___ oublié son sac ___ dos.",              reponses: ["a","à"] },
+    { phrase: "Il y ___ un avion ___ réaction.",              reponses: ["a","à"] },
+    { phrase: "Mon voisin ___ un chat et il ___ un lapin.",   reponses: ["a","a"] },
+    { phrase: "Il commence ___ pleuvoir ___ Paris.",          reponses: ["à","à"] },
+    { phrase: "___ ton avis, qui ___ raison ?",               reponses: ["à","a"] }
+  ]
+};
+const ID="jeu-morpion";
+/* ---------- outils communs ---------- */
+const racine=document.getElementById(ID), scene=racine.querySelector(".scene");
+racine.EXERCICES=EXERCICES;
+/* Seul dans la page (ou dans une iframe) : plein cadre. Collé dans une page du LMS : bloc 16/9. */
+const seul=document.body.hasAttribute("data-jeu-seul");
+let muet=false, partie=0;
+const melanger=t=>{ const a=t.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+function texte(tag,cls,t){ const e=el(tag,cls); e.textContent=t; return e; }
+function bouton(cls,t,f){ const b=texte("button",cls,t); b.type="button"; b.addEventListener("click",f); return b; }
+const plus=(p,...c)=>{ p.append(...c); return p; };
+
+if(seul){ racine.classList.add("plein"); document.body.style.margin="0"; document.documentElement.style.overflow="hidden"; }
+function ajuster(){
+  const entier=seul||document.fullscreenElement===racine;
+  let l=racine.clientWidth, h;
+  if(entier){ racine.style.height=""; h=racine.clientHeight; }
+  else { h=Math.min(l<600?l*16/9:l*9/16, innerHeight||720); racine.style.height=h+"px"; }
+  if(!l||!h) return;
+  const p=h>l*1.05; racine.classList.toggle("portrait",p);
+  scene.style.transform=`translate(-50%,-50%) scale(${Math.min(l/(p?720:1280), h/(p?1280:720))})`;
+}
+addEventListener("resize",ajuster); document.addEventListener("fullscreenchange",ajuster);
+if(window.ResizeObserver) new ResizeObserver(ajuster).observe(racine);
+ajuster();
+
+let ctx;
+function note(f,debut,duree,type,vol){
+  if(muet) return;
+  try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain(), t=ctx.currentTime+debut; o.type=type||"triangle"; o.frequency.value=f;
+    g.gain.setValueAtTime(vol||.12,t); g.gain.exponentialRampToValueAtTime(.001,t+duree); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+duree);
+  }catch(e){}
+}
+const SONS={ clic:()=>note(600,0,.08), oui:()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.09,.25)),
+  non:()=>{ note(240,0,.2,"sawtooth",.07); note(180,.18,.3,"sawtooth",.07); },
+  gagne:()=>[523,523,523,659,784,659,784,1047].forEach((f,i)=>note(f,i*.13,.3)),
+  robot:()=>[900,500,1100,700].forEach((f,i)=>note(f,i*.08,.07,"square",.05)),
+  porte:()=>{ for(let i=0;i<10;i++) note(120+i*18,i*.09,.13,"sawtooth",.05); }, tic:()=>note(1200,0,.05,"square",.04) };
+
+function boutonRond(chemin,nom,f){ const b=bouton("rond","",f); b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${chemin}</svg>`; b.setAttribute("aria-label",nom); return b; }
+function barreOutils(accueil){
+  const barre=el("div","barre");
+  const HP='<path d="M4 9v6h4l5 4V5L8 9H4z"/>', dessin=()=>HP+(muet?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8a6 6 0 0 1 0 8M19 5.5a10 10 0 0 1 0 13"/>');
+  const son=boutonRond(dessin(),"Couper ou remettre le son",()=>{ muet=!muet; son.firstChild.innerHTML=dessin(); });
+  plus(barre, boutonRond('<path d="M3 11l9-8l9 8M6 10v10h12V10"/>',"Retour à l'accueil",accueil), son);
+  if(document.fullscreenEnabled) barre.append(boutonRond('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',"Plein écran",()=>{
+    if(document.fullscreenElement) document.exitFullscreen(); else racine.requestFullscreen().catch(()=>{});
+  }));
+  return barre;
+}
+function ecran(fond){ partie++; scene.innerHTML=fond; const e=el("div","ecran"); scene.append(e); return e; }
+function titre(){ const t=el("h1","titre"); EXERCICES.titre.forEach(l=>t.append(texte("span","",l))); t.append(texte("em","",EXERCICES.sousTitre)); return t; }
+function fenetre(ruban){
+  const voile=el("div","voile"), f=el("div","fenetre"); f.setAttribute("role","dialog"); f.setAttribute("aria-label",ruban);
+  f.append(texte("div","ruban",ruban)); voile.append(f); scene.append(voile);
+  return { voile, f, fermer:()=>voile.remove() };
+}
+function etoiles(n){
+  const d=el("div","etoiles"); d.setAttribute("role","img"); d.setAttribute("aria-label",n+" étoiles sur 3");
+  for(let i=0;i<3;i++){ const s=texte("span",i<n?"":"vide","★"); s.style.animationDelay=(.3+i*.25)+"s"; d.append(s); }
+  return d;
+}
+function confettis(n){
+  const p=racine.classList.contains("portrait"), l=p?720:1280, h=p?1280:720, c=["#ff4d6d","#ffd43b","#4dabf7","#51cf66","#da77f2","#ff922b"];
+  for(let i=0;i<n;i++){ const d=el("div","confetti"); d.style.cssText=`left:${Math.random()*l}px;top:-40px;background:${c[i%6]}`; scene.append(d);
+    d.animate([{transform:"translate(0,0)"},{transform:`translate(${(Math.random()-.5)*260}px,${h+80}px) rotate(${Math.random()*900}deg)`}],{duration:1400+Math.random()*1500,delay:Math.random()*350,easing:"cubic-bezier(.25,.4,.6,1)",fill:"backwards"});
+    setTimeout(()=>d.remove(),3400); }
+}
+const yeux=(x1,x2,y,r)=>[x1,x2].map(x=>`<g class="oeil"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+1}" cy="${y+2}" r="${r*.6}" fill="#1d1208"/><circle cx="${x+4}" cy="${y-2}" r="${r*.22}" fill="#fff"/></g>`).join("");
+const dessin=p=>`<svg viewBox="0 0 200 225" aria-hidden="true">${p.svg}</svg>`;
+function choisirPerso(fond,consigne,persos,suite,accueil){
+  const e=ecran(fond);
+  const c=el("div","centre choix-perso"); c.style.cssText="top:0;bottom:0;padding-top:100px";
+  persos.forEach((p,i)=>{ const b=bouton("perso","",()=>{ SONS.oui(); suite(p); }); b.innerHTML=dessin(p); b.append(texte("b","",p.nom)); b.style.setProperty("--c",p.couleur); b.style.animationDelay=(i*.1)+"s"; b.setAttribute("aria-label","Jouer avec "+p.nom); c.append(b); });
+  plus(e,barreOutils(accueil),texte("div","bandeau",consigne),c);
+}
+/* ---------- dessins originaux ---------- */
+const astronaute=(peau,cheveux,combi)=>`<g class="vivant"><rect x="55" y="128" width="90" height="70" rx="32" fill="${combi}"/><path d="M62 145l-34 24M138 145l34-30" stroke="${combi}" stroke-width="24" stroke-linecap="round"/><path d="M78 192v20M122 192v20" stroke="${combi}" stroke-width="28" stroke-linecap="round"/><rect x="80" y="150" width="40" height="26" rx="7" fill="#ff6a13"/><circle cx="91" cy="163" r="5" fill="#ffe14d"/><circle cx="109" cy="163" r="5" fill="#6ff3ff"/><circle cx="100" cy="76" r="66" fill="${combi}" stroke="#7b5cd6" stroke-width="7"/><ellipse cx="100" cy="80" rx="49" ry="45" fill="${peau}"/><path d="M54 66q18-46 80-22q16 10 16 30q-34 2-48-24q-16 24-48 16z" fill="${cheveux}"/>${yeux(82,120,82,11)}<path d="M82 102q18 20 38 0z" fill="#8a1c3b"/><circle cx="66" cy="100" r="8" fill="#ff8787" opacity=".7"/><circle cx="136" cy="100" r="8" fill="#ff8787" opacity=".7"/></g>`;
+const PERSOS=[
+  { nom:"Léo",  couleur:"#e8590c", svg:astronaute("#ffcf9e","#7a3f15","#f4f6ff") },
+  { nom:"Nina", couleur:"#c2255c", svg:astronaute("#a86b3c","#2b1606","#ffd6e7") },
+  { nom:"Zib",  couleur:"#2b8a3e", svg:`<g class="vivant"><path d="M70 40L52 10M130 40l18-30" stroke="#37b24d" stroke-width="9" stroke-linecap="round"/><circle cx="52" cy="10" r="11" fill="#ffd43b"/><circle cx="148" cy="10" r="11" fill="#ffd43b"/><ellipse cx="100" cy="165" rx="46" ry="42" fill="#51cf66"/><path d="M60 150l-34 18M140 150l34-18" stroke="#51cf66" stroke-width="18" stroke-linecap="round"/><path d="M80 200v14M120 200v14" stroke="#2b8a3e" stroke-width="22" stroke-linecap="round"/><ellipse cx="100" cy="92" rx="74" ry="60" fill="#69db7c"/>${yeux(70,130,82,18)}<circle class="oeil" cx="100" cy="52" r="12" fill="#1d1208"/><path d="M70 115q30 30 60 0z" fill="#8a1c3b"/><path d="M85 116h10v9h-10zM105 116h10v9h-10z" fill="#fff"/></g>` },
+  { nom:"Miaou", couleur:"#5f3dc4", svg:`<g class="vivant"><path d="M140 170q46 4 36-46" fill="none" stroke="#9775fa" stroke-width="16" stroke-linecap="round"/><ellipse cx="100" cy="165" rx="45" ry="44" fill="#9775fa"/><ellipse cx="100" cy="172" rx="25" ry="28" fill="#f3f0ff"/><ellipse cx="74" cy="207" rx="22" ry="12" fill="#f3f0ff"/><ellipse cx="126" cy="207" rx="22" ry="12" fill="#f3f0ff"/><path d="M42 70L40 12l45 32zM158 70l2-58l-45 32z" fill="#9775fa"/><ellipse cx="100" cy="88" rx="66" ry="56" fill="#b197fc"/>${yeux(76,124,80,15)}<path d="M92 104h16l-8 9z" fill="#e64980"/><path d="M100 113q-3 14-16 8m16-8q3 14 16 8M58 104l-34-6M58 114l-34 8M142 104l34-6M142 114l34 8" fill="none" stroke="#3b2a7a" stroke-width="4" stroke-linecap="round"/></g>` }
+];
+const ROBOT={ svg:`<g class="vivant"><path d="M100 36V14" stroke="#c9d3ff" stroke-width="8"/><circle cx="100" cy="12" r="11" fill="#ff4f9a"/><rect x="36" y="34" width="128" height="94" rx="34" fill="#74c0fc" stroke="#1864ab" stroke-width="7"/><rect x="52" y="52" width="96" height="58" rx="24" fill="#10183f"/><circle class="oeil" cx="78" cy="76" r="12" fill="#6ff3ff"/><circle class="oeil" cx="122" cy="76" r="12" fill="#6ff3ff"/><path d="M80 94q20 12 40 0" fill="none" stroke="#6ff3ff" stroke-width="6" stroke-linecap="round"/><rect x="52" y="132" width="96" height="62" rx="22" fill="#74c0fc" stroke="#1864ab" stroke-width="7"/><circle cx="100" cy="162" r="15" fill="#ffd43b"/><path d="M52 145l-32 30M148 145l32 30" stroke="#74c0fc" stroke-width="18" stroke-linecap="round"/><path d="M76 196v18M124 196v18" stroke="#1864ab" stroke-width="22" stroke-linecap="round"/></g>` };
+const ETOILE=`<svg viewBox="0 0 100 100" class="pose" aria-hidden="true"><path d="M50 3l14 29 32 4-24 22 7 33-29-17-29 17 7-33L4 36l32-4z" fill="#ffe14d" stroke="#e8590c" stroke-width="5" stroke-linejoin="round"/><circle cx="40" cy="48" r="5.5" fill="#3a2208"/><circle cx="60" cy="48" r="5.5" fill="#3a2208"/><path d="M37 60q13 14 26 0" fill="none" stroke="#3a2208" stroke-width="5" stroke-linecap="round"/></svg>`;
+const BOULON=`<svg viewBox="0 0 100 100" class="pose" aria-hidden="true"><path d="M50 24V8" stroke="#1864ab" stroke-width="6"/><circle cx="50" cy="9" r="7" fill="#ff4f9a"/><rect x="12" y="22" width="76" height="66" rx="22" fill="#74c0fc" stroke="#1864ab" stroke-width="5"/><circle cx="35" cy="50" r="10" fill="#10183f"/><circle cx="65" cy="50" r="10" fill="#10183f"/><path d="M33 72h34" stroke="#10183f" stroke-width="8" stroke-linecap="round"/></svg>`;
+
+function decor(){
+  const points=Array.from({length:60},(_,i)=>`<circle class="scintille" cx="${(i*211)%1280}" cy="${(i*97)%520}" r="${2+(i%4)}" fill="#fff" style="animation-delay:-${(i%7)*.3}s"/>`).join("");
+  const planete=(x,y,r,c,c2,anneau,d)=>`<g transform="translate(${x} ${y})"><g class="planete" style="animation-delay:-${d}s"><circle r="${r}" fill="${c}"/><circle cx="${-r*.35}" cy="${-r*.35}" r="${r*.22}" fill="${c2}"/><circle cx="${r*.35}" cy="${r*.3}" r="${r*.3}" fill="${c2}"/>${anneau?`<ellipse rx="${r*1.7}" ry="${r*.4}" fill="none" stroke="#ffd43b" stroke-width="12" transform="rotate(-16)"/>`:""}</g></g>`;
+  return `<svg class="fond" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+   <defs><linearGradient id="mo-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1d8f"/><stop offset=".55" stop-color="#7b3fd1"/><stop offset="1" stop-color="#ff7ab8"/></linearGradient></defs>
+   <rect width="1280" height="720" fill="url(#mo-ciel)"/>${points}
+   ${planete(1130,150,70,"#ff8a5c","#ffc59e",true,0)}${planete(150,130,52,"#38d9a9","#96f2d7",false,2)}${planete(850,70,28,"#4dabf7","#a5d8ff",false,1)}
+   <g class="fusee"><path d="M0-60q34 34 24 92h-48q-10-58 24-92z" fill="#fff"/><circle cy="-14" r="13" fill="#4dabf7" stroke="#3b2a7a" stroke-width="5"/><path d="M-24 8l-20 34h22zM24 8l20 34H22z" fill="#ff4f9a"/><path d="M-14 34q14 46 28 0z" fill="#ffd43b"/></g>
+   <path d="M0 610q240-80 520-20t760-30V720H0z" fill="#b197fc"/><path d="M0 660q320-60 640 0t640-20V720H0z" fill="#845ef7"/>
+   <ellipse cx="190" cy="672" rx="60" ry="14" fill="#6741d9"/><ellipse cx="1000" cy="690" rx="90" ry="16" fill="#6741d9"/><ellipse cx="620" cy="650" rx="36" ry="9" fill="#9775fa"/></svg>`;
+}
+
+/* ---------- écrans ---------- */
+let etat=null, heros=PERSOS[0];
+function accueil(){
+  etat=null; const e=ecran(decor());
+  plus(e,titre());
+  const g=el("div","abs",dessin(heros)); g.style.cssText="width:250px;left:12%;bottom:20px;animation:mo-tombe .8s .5s both";
+  const d=el("div","abs",dessin(ROBOT)); d.style.cssText="width:250px;right:12%;bottom:20px;animation:mo-tombe .8s .65s both";
+  const c=el("div","centre"); c.style.bottom="270px";
+  const b=el("div","centre"); b.style.bottom="90px"; b.append(bouton("gros bat","JOUER",()=>{ SONS.oui(); choisirPerso(decor(),"Choisis ton héros !",PERSOS,p=>{ heros=p; demarrer([]); },accueil); }));
+  const barre=barreOutils(accueil); plus(e,g,d,b,barre);
+}
+function demarrer(prioritaires){
+  const reste=melanger(EXERCICES.questions.filter(q=>!prioritaires.includes(q)));
+  etat={ grille:Array(9).fill(null), pile:[...prioritaires,...reste], rates:[], questions:0, premier:0, fini:false, attente:false };
+  plateau();
+}
+function plateau(){
+  const e=ecran(decor());
+  const barre=barreOutils(accueil); etat.compte=texte("div","puce fin",""); barre.append(etat.compte);
+  const moi=el("div","joueur gauche actif"), bot=el("div","joueur droite");
+  moi.innerHTML=dessin(heros); bot.innerHTML=dessin(ROBOT);
+  etat.moiBulle=texte("div","bulle","Choisis une case !"); etat.botBulle=texte("div","bulle","Bip ! Je suis prêt.");
+  moi.append(etat.moiBulle); bot.append(etat.botBulle); etat.moi=moi; etat.bot=bot;
+  const grille=el("div","grille"), fonds=["#ff6b6b","#4dabf7","#da77f2"];
+  etat.cases=etat.grille.map((_,i)=>{ const b=bouton("case","",()=>question(i)); b.style.setProperty("--f",fonds[(i+Math.floor(i/3))%3]); b.style.animationDelay=(i*.06)+"s"; grille.append(b); return b; });
+  plus(e,barre,moi,grille,bot); dessiner();
+}
+function dessiner(){
+  etat.cases.forEach((b,i)=>{
+    const v=etat.grille[i];
+    if(b.dataset.v!==String(v)){ b.dataset.v=String(v); b.innerHTML=v==="moi"?ETOILE:v==="bot"?BOULON:'<span class="q">?</span>'; }
+    b.disabled=!!v||etat.fini||etat.attente;
+    b.setAttribute("aria-label","Case "+(i+1)+(v==="moi"?" : ton étoile":v==="bot"?" : le robot":" : libre"));
+  });
+  etat.compte.textContent=etat.grille.filter(Boolean).length+" / 9";
+}
+const LIGNES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const gagnante=qui=>LIGNES.find(l=>l.every(i=>etat.grille[i]===qui));
+const majuscule=(t,debut)=>debut?t.charAt(0).toUpperCase()+t.slice(1):t;
+const remplir=q=>{ let k=0; return q.phrase.replace(/___/g,(m,pos)=>majuscule(q.reponses[k++],pos===0)); };
+const explication=q=>q.reponses.map((r,i)=>(i?"2e":"1er")+" trou : « "+r+" », "+(r==="a"?"on peut dire « avait ».":"on ne peut pas dire « avait ».")).join(" ");
+
+function question(i){
+  if(etat.grille[i]||etat.fini||etat.attente) return;
+  if(!etat.pile.length) etat.pile=melanger(EXERCICES.questions);
+  const q=etat.pile.shift(); etat.questions++; etat.attente=true; dessiner();
+  let essais=0, fini=false; const jeton=partie;
+  SONS.clic();
+  const w=fenetre("Défi n° "+etat.questions);
+  const phrase=el("div","phrase"), morceaux=q.phrase.split("___"), trous=[];
+  morceaux.forEach((m,k)=>{ phrase.append(m); if(k<morceaux.length-1){ const t=el("span","trou","&nbsp;"); trous.push(t); phrase.append(t); } });
+  const reps=el("div","reps"), mot=texte("div","mot","Complète les deux trous."); mot.setAttribute("role","status");
+  const bonne=q.reponses.join(" … "), remplis=()=>trous.forEach((t,k)=>t.textContent=majuscule(q.reponses[k],k===0&&q.phrase.startsWith("___")));
+  const fonds=["#7048e8","#e64980","#1c7ed6","#12a06a"];
+  melanger(["a … a","a … à","à … a","à … à"]).forEach((c,k)=>{
+    const b=bouton("rep",c,()=>{
+      if(fini) return;
+      essais++;
+      if(c===bonne){
+        fini=true; b.classList.add("juste"); remplis(); SONS.oui(); confettis(40);
+        if(essais===1) etat.premier++; else etat.rates.push(q);
+        mot.textContent="Bravo, la case est à toi ! "+explication(q); terminer("moi");
+      } else {
+        b.classList.add("faux"); b.disabled=true; SONS.non();
+        if(essais<2) mot.textContent="Presque ! Remplace chaque trou par « avait ».";
+        else { fini=true; etat.rates.push(q); [...reps.children].find(x=>x.textContent===bonne).classList.add("juste"); remplis(); mot.textContent="Bip prend la case. "+explication(q); terminer("bot"); }
+      }
+    });
+    b.style.setProperty("--f",fonds[k]); b.style.animationDelay=(k*.2)+"s"; reps.append(b);
+  });
+  function terminer(qui){
+    [...reps.children].forEach(x=>x.disabled=true);
+    const s=bouton("gros","Continuer",()=>{ w.fermer(); if(jeton===partie) poser(i,qui); });
+    w.f.append(s); s.focus();
+  }
+  plus(w.f,phrase,reps,mot);
+}
+function poser(i,qui){
+  etat.grille[i]=qui; etat.attente=qui==="moi";
+  etat.moiBulle.textContent=qui==="moi"?"Une étoile de plus !":"Je ferai mieux !";
+  etat.moi.classList.toggle("content",qui==="moi");
+  if(qui==="bot"){ SONS.robot(); etat.botBulle.textContent="Bip ! Case gagnée !"; }
+  dessiner();
+  if(verifierFin()) return;
+  if(qui==="moi") tourRobot();
+}
+function tourRobot(){
+  const jeton=partie;
+  etat.moi.classList.remove("actif"); etat.bot.classList.add("actif"); etat.botBulle.textContent="Je réfléchis…";
+  setTimeout(()=>{
+    if(jeton!==partie) return;
+    const libres=etat.grille.map((v,i)=>v?null:i).filter(v=>v!==null);
+    const coup=qui=>libres.find(i=>{ etat.grille[i]=qui; const g=gagnante(qui); etat.grille[i]=null; return g; });
+    let i=coup("bot");
+    if(i===undefined && Math.random()<.5) i=coup("moi");
+    if(i===undefined) i=libres[Math.floor(Math.random()*libres.length)];
+    etat.grille[i]="bot"; SONS.robot(); etat.botBulle.textContent="Bip bop ! À toi."; etat.attente=false;
+    etat.bot.classList.remove("actif"); etat.moi.classList.add("actif"); etat.moi.classList.remove("content"); etat.moiBulle.textContent="Choisis une case !";
+    dessiner(); verifierFin();
+  },900);
+}
+function verifierFin(){
+  const g=gagnante("moi")?"moi":gagnante("bot")?"bot":etat.grille.every(Boolean)?"nul":null;
+  if(!g) return false;
+  etat.fini=true; etat.attente=false; dessiner();
+  if(g!=="nul") gagnante(g).forEach(i=>etat.cases[i].classList.add("gagne"));
+  etat.moiBulle.textContent=g==="moi"?"Victoire !":g==="bot"?"Revanche !":"Égalité !";
+  etat.botBulle.textContent=g==="moi"?"Bip… bien joué !":g==="bot"?"Bip ! J'ai gagné.":"Bip ! Match nul.";
+  if(g==="moi"){ SONS.gagne(); confettis(120); etat.moi.classList.add("content"); }
+  const jeton=partie;
+  setTimeout(()=>{ if(jeton===partie) bilan(g); },2200);
+  return true;
+}
+function bilan(g){
+  const { rates, questions:n, premier }=etat, taux=n?premier/n:0;
+  const e=ecran(decor()); if(g==="moi") confettis(100);
+  const t=el("h1","titre"); t.style.top="24px"; t.append(texte("span","",g==="moi"?"Victoire !":g==="bot"?"Bip gagne !":"Égalité !"));
+  const c=el("div","centre"); c.style.cssText="top:170px;bottom:30px;flex-direction:column;flex-wrap:nowrap;gap:26px";
+  plus(c, etoiles(taux>=.8?3:taux>=.5?2:1),
+    texte("div","puce","Badge : "+(taux>=.8?"Commandant des accents":taux>=.5?"Pilote des homophones":"Apprenti astronaute")),
+    texte("div","puce",premier+" / "+n+" du premier coup"));
+  const r=el("div","rangee");
+  if(rates.length) r.append(bouton("gros bleu","Mes erreurs",()=>{
+    const w=fenetre("À revoir"), liste=el("div","defile");
+    rates.forEach(q=>{ const li=el("div","ligne"); plus(li,texte("b","",remplir(q)),el("br"),texte("span","",explication(q))); liste.append(li); });
+    plus(w.f,liste,plus(el("div","rangee"),bouton("gros rose","Refaire",()=>demarrer(rates)),bouton("gros","Fermer",w.fermer)));
+  }));
+  r.append(bouton("gros bat","Rejouer",()=>demarrer([])));
+  c.append(r); plus(e,barreOutils(accueil),t,c);
+}
+accueil();
+})();
+</script>
+</body>
+</html>

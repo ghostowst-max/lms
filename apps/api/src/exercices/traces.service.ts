@@ -10,11 +10,16 @@ import { z } from 'zod';
 import {
   contenuExerciceSchema,
   EnregistrerTraceInput,
+  HistoriqueExercice,
+  historiqueDevoirSchema,
+  historiqueExerciceSchema,
   parametreVarianteSchema,
+  reponseExerciceSchema,
   ResultatCorrection,
 } from '@lms/shared';
 import { AuthUser } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import type { TenantClient } from '../prisma/tenant';
 import { corriger } from './correction';
 import { ExercicesService, graineVariante } from './exercices.service';
 import { genererValeurs, substituer } from './variantes';
@@ -116,6 +121,192 @@ export class TracesService {
       resultat,
       tentative,
       explication: version.explication,
+    };
+  }
+
+  async historique(
+    user: AuthUser,
+    exerciceId: string,
+    q: z.infer<typeof historiqueExerciceSchema>,
+  ): Promise<HistoriqueExercice> {
+    const exercice = await this.exercices.detail(user, exerciceId);
+    const db = this.prisma.tenant(user.etablissementId);
+    const commun: Prisma.TraceApprentissageWhereInput = {
+      exerciceId,
+      ...(q.contexte === 'DEVOIR' ? { devoirId: { not: null } } : {}),
+      ...(q.contexte === 'LECON' ? { leconId: { not: null } } : {}),
+      ...(q.contexte === 'ENTRAINEMENT' ? { devoirId: null, leconId: null } : {}),
+    };
+    if (user.role === 'ENSEIGNANT') {
+      const affecte = { enseignantId: user.id, deletedAt: null };
+      const classes = await db.classe.findMany({
+        where: { affectations: { some: affecte } },
+        select: {
+          id: true,
+          affectations: { where: affecte, select: { matiereId: true } },
+        },
+      });
+      // Une trace de leçon doit correspondre à la même classe que l'inscription
+      // de l'élève et l'affectation de l'enseignant à la matière du cours.
+      commun.OR = classes.flatMap((classe): Prisma.TraceApprentissageWhereInput[] => {
+        const matieres = classe.affectations.map((a) => a.matiereId);
+        const membre = {
+          inscriptions: { some: { classeId: classe.id, active: true, deletedAt: null } },
+        };
+        return [
+          { devoir: { classeId: classe.id, matiereId: { in: matieres }, deletedAt: null } },
+          {
+            devoirId: null,
+            eleve: membre,
+            lecon: {
+              deletedAt: null,
+              cours: {
+                deletedAt: null,
+                matiereId: { in: matieres },
+                classes: { some: { classeId: classe.id } },
+              },
+            },
+          },
+          ...(matieres.includes(exercice.matiereId)
+            ? [{ devoirId: null, leconId: null, eleve: membre }]
+            : []),
+        ];
+      });
+    }
+    return this.listerTentatives(db, commun, q);
+  }
+
+  historiqueDevoir(user: AuthUser, devoirId: string, q: z.infer<typeof historiqueDevoirSchema>) {
+    return this.listerTentatives(
+      this.prisma.tenant(user.etablissementId),
+      { devoirId, exerciceId: q.exerciceId },
+      q,
+    );
+  }
+
+  private async listerTentatives(
+    db: TenantClient,
+    perimetre: Prisma.TraceApprentissageWhereInput,
+    q: z.infer<typeof historiqueExerciceSchema>,
+  ): Promise<HistoriqueExercice> {
+    const commun: Prisma.TraceApprentissageWhereInput = {
+      ...perimetre,
+      repondueLe: {
+        gte: q.depuis ? new Date(q.depuis) : undefined,
+        lt: q.avant ? new Date(q.avant) : undefined,
+      },
+      AND: q.q?.split(/\s+/).map((mot) => ({
+        eleve: {
+          deletedAt: null,
+          OR: [
+            { prenom: { contains: mot, mode: 'insensitive' } },
+            { nom: { contains: mot, mode: 'insensitive' } },
+          ],
+        },
+      })),
+    };
+    const evalue = { resultat: 'EN_ATTENTE' as const, evaluations: { some: {} } };
+    const filtre: Prisma.TraceApprentissageWhereInput =
+      q.resultat === 'EVALUE'
+        ? evalue
+        : q.resultat === 'EN_ATTENTE'
+          ? { resultat: 'EN_ATTENTE', evaluations: { none: {} } }
+          : q.resultat === 'ERREURS'
+            ? { resultat: { in: ['PARTIEL', 'INCORRECT'] } }
+            : { resultat: q.resultat };
+    const [groupes, nbEvalues, lignes] = await db.$transaction(
+      [
+        db.traceApprentissage.groupBy({ by: ['resultat'], where: commun, _count: { _all: true } }),
+        db.traceApprentissage.count({ where: { ...commun, ...evalue } }),
+        db.traceApprentissage.findMany({
+          where: { ...commun, ...filtre },
+          orderBy: [{ repondueLe: 'desc' }, { id: 'desc' }],
+          skip: (q.page - 1) * q.limit,
+          take: q.limit,
+          include: {
+            eleve: { select: { prenom: true, nom: true, deletedAt: true } },
+            exercice: { select: { id: true, titre: true } },
+            devoir: {
+              select: {
+                id: true,
+                titre: true,
+                classe: { select: { nom: true } },
+                items: { select: { exerciceId: true, points: true } },
+              },
+            },
+            lecon: { select: { id: true, titre: true, coursId: true } },
+            exerciceVersion: {
+              select: {
+                id: true,
+                numero: true,
+                contenu: true,
+                enonce: true,
+                parametres: true,
+                dureeMaxSec: true,
+              },
+            },
+            evaluations: {
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+              take: 1,
+              select: { points: true, commentaire: true },
+            },
+          },
+        }),
+      ],
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+    const bilan = { CORRECT: 0, PARTIEL: 0, INCORRECT: 0, EN_ATTENTE: 0, EVALUE: nbEvalues };
+    for (const groupe of groupes) bilan[groupe.resultat] = groupe._count._all;
+    bilan.EN_ATTENTE -= nbEvalues;
+    const total =
+      q.resultat === 'ERREURS'
+        ? bilan.INCORRECT + bilan.PARTIEL
+        : q.resultat
+          ? bilan[q.resultat]
+          : Object.values(bilan).reduce((a, b) => a + b, 0);
+    return {
+      total,
+      bilan,
+      items: lignes.map((l) => {
+        const v = l.exerciceVersion;
+        const reponse = reponseExerciceSchema.safeParse(l.reponse);
+        const contenu = contenuExerciceSchema.safeParse(v.contenu);
+        const parametres = z.array(parametreVarianteSchema).safeParse(v.parametres ?? []);
+        const valeurs = genererValeurs(
+          parametres.data ?? [],
+          graineVariante(l.eleveId, v.id, l.tentative),
+        );
+        const sujet = contenu.success ? substituer(contenu.data, valeurs) : null;
+        const evaluation = l.evaluations[0];
+        const { prenom, nom, deletedAt } = l.eleve;
+        return {
+          id: l.id,
+          exercice: l.exercice,
+          eleve: deletedAt ? null : { prenom, nom },
+          resultat: l.resultat === 'EN_ATTENTE' && evaluation ? 'EVALUE' : l.resultat,
+          score: l.resultat === 'EN_ATTENTE' ? null : l.score,
+          reponse: reponse.data ?? null,
+          correction:
+            sujet && reponse.success ? (corriger(sujet, reponse.data).details ?? null) : null,
+          sujet: { numero: v.numero, enonce: substituer(v.enonce, valeurs), contenu: sujet },
+          tentative: l.tentative,
+          dureeMs: l.dureeMs,
+          indicesUtilises: l.indicesUtilises,
+          repondueLe: l.repondueLe.toISOString(),
+          horsDelai: v.dureeMaxSec !== null && l.dureeMs > v.dureeMaxSec * 1000 + 2000,
+          evaluation: evaluation
+            ? {
+                ...evaluation,
+                sur:
+                  l.devoir?.items.find((item) => item.exerciceId === l.exerciceId)?.points ?? null,
+              }
+            : null,
+          devoir: l.devoir
+            ? { id: l.devoir.id, titre: l.devoir.titre, classe: l.devoir.classe.nom }
+            : null,
+          lecon: l.lecon,
+        };
+      }),
     };
   }
 

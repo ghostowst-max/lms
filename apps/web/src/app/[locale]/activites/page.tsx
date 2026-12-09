@@ -6,7 +6,7 @@ import { LienActiviteResume } from '@lms/shared';
 import { AppShell, RequireAuth } from '@/components/app-shell';
 import { PanneauLien } from '@/components/partage-activite';
 import { ReponsesActivite } from '@/components/reponses-activite';
-import { Button, Modal, PageHeader, useToast } from '@/components/ui';
+import { Button, Input, Modal, PageHeader, Select, useToast } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -22,6 +22,16 @@ function Content() {
   const liens = useLoad<LienActiviteResume[]>('/liens-activites');
   const [partage, setPartage] = useState<LienActiviteResume | null>(null);
   const [suivi, setSuivi] = useState<string | null>(null);
+  const [recherche, setRecherche] = useState('');
+  const [filtreClasse, setFiltreClasse] = useState('');
+  const classesDesLiens = [
+    ...new Map((liens.data ?? []).map((l) => [l.classe.id, l.classe.nom])).entries(),
+  ];
+  const visibles = (liens.data ?? []).filter(
+    (l) =>
+      (!filtreClasse || l.classe.id === filtreClasse) &&
+      l.titre.toLowerCase().includes(recherche.trim().toLowerCase()),
+  );
 
   async function desactiver(l: LienActiviteResume) {
     try {
@@ -48,9 +58,36 @@ function Content() {
         }
       />
       {liens.error && <p role="alert">{c('genericError')}</p>}
+      {liens.data && liens.data.length > 0 && (
+        <div className="mb-4 grid items-end gap-x-4 sm:grid-cols-2">
+          <Input
+            label={t('search')}
+            type="search"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+          />
+          {classesDesLiens.length > 1 && (
+            <Select
+              label={c('class')}
+              value={filtreClasse}
+              onChange={(e) => setFiltreClasse(e.target.value)}
+            >
+              <option value="">{t('allClasses')}</option>
+              {classesDesLiens.map(([id, nom]) => (
+                <option key={id} value={id}>
+                  {nom}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
+      )}
       {liens.data?.length === 0 && <p className="card p-5 text-muted">{t('empty')}</p>}
+      {liens.data && liens.data.length > 0 && visibles.length === 0 && (
+        <p className="card p-5 text-muted">{t('noMatch')}</p>
+      )}
       <ul className="grid gap-4">
-        {(liens.data ?? []).map((l) => (
+        {visibles.map((l) => (
           <li key={l.id} className="card p-5">
             <div className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">

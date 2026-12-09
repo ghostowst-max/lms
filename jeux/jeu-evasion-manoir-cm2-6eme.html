@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Évasion du manoir : a, as, à (CM2-6e)</title>
+</head>
+<body data-jeu-seul>
+<style>
+#jeu-manoir{position:relative; display:block; width:100%; height:480px; overflow:hidden; background:var(--bord); color:#3a2208; font-family:'Baloo 2','Comic Sans MS','Trebuchet MS',sans-serif; font-size:30px; line-height:1.25; text-align:center; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
+#jeu-manoir.plein{position:fixed; inset:0; height:100%; z-index:2147483000}
+#jeu-manoir:fullscreen{width:100%; height:100%}
+#jeu-manoir *{box-sizing:border-box; margin:0; padding:0}
+#jeu-manoir .scene{position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center; overflow:hidden}
+#jeu-manoir.portrait .scene{width:720px; height:1280px}
+#jeu-manoir .fond{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+#jeu-manoir .ecran{position:absolute; inset:0}
+#jeu-manoir button{all:unset; box-sizing:border-box; display:inline-block; cursor:pointer; text-align:center}
+#jeu-manoir button:disabled{cursor:default}
+#jeu-manoir button:focus-visible{outline:7px solid #fff; outline-offset:5px}
+#jeu-manoir .abs{position:absolute}
+#jeu-manoir .centre{position:absolute; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:28px; flex-wrap:wrap}
+#jeu-manoir .gros{font-size:42px; font-weight:800; color:#fff; padding:12px 50px 18px; border-radius:60px; background:linear-gradient(#ffb11f,#ff6a13); box-shadow:0 10px 0 #b53d00,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #b53d00; line-height:1.1}
+#jeu-manoir .gros:not(:disabled):hover{filter:brightness(1.08)}
+#jeu-manoir .gros:not(:disabled):active{transform:translateY(7px); box-shadow:0 3px 0 #b53d00}
+#jeu-manoir .gros:disabled{filter:grayscale(1); opacity:.55}
+#jeu-manoir .gros.bleu{background:linear-gradient(#5fd0ff,#1c7fe0); box-shadow:0 10px 0 #0c4c93,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #0c4c93}
+#jeu-manoir .gros.rose{background:linear-gradient(#ff7ab8,#e8336d); box-shadow:0 10px 0 #96123f,0 16px 26px rgba(0,0,0,.3); text-shadow:0 3px 0 #96123f}
+#jeu-manoir .bat{animation:ma-bat 1.3s ease-in-out infinite} @keyframes ma-bat{50%{scale:1.08}}
+#jeu-manoir .titre{position:absolute; left:0; right:0; top:46px; font-weight:900; line-height:1; z-index:2}
+#jeu-manoir .titre span{display:block; font-size:112px; font-weight:900; color:#ffe14d; -webkit-text-stroke:15px var(--trait); paint-order:stroke fill; filter:drop-shadow(0 12px 0 rgba(0,0,0,.22)); animation:ma-tombe .8s cubic-bezier(.2,1.7,.4,1) both}
+#jeu-manoir .titre span+span{color:#fff; animation-delay:.18s}
+#jeu-manoir .titre em{display:inline-block; margin-top:12px; font-style:normal; font-size:48px; background:#e8336d; color:#fff; padding:2px 40px 10px; border-radius:50px; border:6px solid #fff; rotate:-3deg; animation:ma-tombe .8s .4s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes ma-tombe{from{transform:translateY(-460px) scale(.6)}}
+@keyframes ma-entre{from{transform:scale(0) rotate(-25deg)}}
+#jeu-manoir .bandeau{position:absolute; top:112px; left:50%; translate:-50% 0; white-space:nowrap; font-size:50px; font-weight:800; background:#fff3c4; padding:4px 50px 12px; border-radius:30px; border:8px solid #9a5a14; box-shadow:0 10px 0 rgba(0,0,0,.2); z-index:2}
+#jeu-manoir .perso{width:250px; height:340px; border-radius:36px; background:linear-gradient(#fff,#ffe9a8); border:9px solid var(--c); box-shadow:0 14px 0 rgba(0,0,0,.22); display:flex; flex-direction:column; align-items:center; justify-content:center; animation:ma-entre .6s cubic-bezier(.2,1.6,.4,1) both}
+#jeu-manoir .perso:hover,#jeu-manoir .perso:focus-visible{translate:0 -18px; rotate:-3deg}
+#jeu-manoir .perso svg{width:210px; height:236px}
+#jeu-manoir .perso b{font-size:42px; color:var(--c)}
+#jeu-manoir .barre{position:absolute; left:22px; right:22px; top:18px; display:flex; align-items:center; gap:16px; z-index:4}
+#jeu-manoir .barre .fin{margin-left:auto}
+#jeu-manoir .rond{width:76px; height:76px; flex:none; border-radius:50%; background:#fff3c4; border:6px solid #9a5a14; box-shadow:0 7px 0 rgba(0,0,0,.22); display:flex; align-items:center; justify-content:center}
+#jeu-manoir .rond svg{width:40px; height:40px; fill:none; stroke:#3a2208; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+#jeu-manoir .puce{font-size:34px; font-weight:800; background:#fff3c4; border:6px solid #9a5a14; border-radius:40px; padding:2px 24px 8px; box-shadow:0 7px 0 rgba(0,0,0,.2); white-space:nowrap}
+#jeu-manoir .voile{position:absolute; inset:0; background:rgba(25,8,55,.68); z-index:10; display:flex; align-items:center; justify-content:center; animation:ma-fondu .25s both}
+@keyframes ma-fondu{from{opacity:0}}
+#jeu-manoir .fenetre{position:relative; width:1100px; max-height:660px; margin-top:24px; padding:48px 36px 30px; border-radius:46px; background:radial-gradient(circle at 50% 20%,#fffbe6,#ffe3a1); border:13px solid #9a5a14; box-shadow:0 20px 0 rgba(0,0,0,.3); display:flex; flex-direction:column; align-items:center; gap:18px; animation:ma-entre .5s cubic-bezier(.2,1.4,.4,1) both}
+#jeu-manoir.portrait .fenetre{width:690px; max-height:1200px; padding:54px 18px 26px}
+#jeu-manoir .ruban{position:absolute; top:-42px; left:50%; translate:-50% 0; white-space:nowrap; font-size:38px; font-weight:800; color:#fff; background:#e8336d; border:6px solid #fff; border-radius:40px; padding:0 40px 8px}
+#jeu-manoir .defile{width:100%; overflow:auto; min-height:0; touch-action:pan-y; text-align:left; display:flex; flex-direction:column; gap:14px; padding:4px 10px}
+#jeu-manoir .ligne{background:#fff; border-radius:20px; padding:12px 20px; border-left:14px solid #f59f00; font-size:27px}
+#jeu-manoir .rangee{display:flex; justify-content:center; align-items:center; gap:30px; flex-wrap:wrap; flex:none; padding-bottom:10px}
+#jeu-manoir .confetti{position:absolute; width:18px; height:28px; border-radius:5px; z-index:20; pointer-events:none}
+#jeu-manoir .oeil{transform-box:fill-box; transform-origin:center; animation:ma-cligne 4s infinite}
+@keyframes ma-cligne{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+#jeu-manoir .vivant{transform-box:fill-box; transform-origin:50% 100%; animation:ma-respire 1.8s ease-in-out infinite}
+@keyframes ma-respire{50%{transform:scale(1.04,.95)}}
+#jeu-manoir .content .vivant{animation:ma-saute .5s ease-in-out infinite}
+@keyframes ma-saute{50%{transform:translateY(-14px) scale(.96,1.06)}}
+#jeu-manoir .flotte{animation:ma-flotte 3s ease-in-out infinite alternate}
+@keyframes ma-flotte{to{transform:translateY(-22px) rotate(4deg)}}
+#jeu-manoir .etoiles{font-size:140px; line-height:1}
+#jeu-manoir .etoiles span{display:inline-block; color:#ffd000; -webkit-text-stroke:8px #8a5200; animation:ma-entre .7s cubic-bezier(.2,1.8,.4,1) both}
+#jeu-manoir .etoiles span.vide{color:#b9b4c9}
+#jeu-manoir.portrait .titre{top:110px}
+#jeu-manoir.portrait .titre span{font-size:96px}
+#jeu-manoir.portrait .perso{width:300px; height:370px}
+#jeu-manoir.portrait .bandeau{font-size:42px; top:120px}
+#jeu-manoir.portrait .centre.choix-perso{gap:30px; padding:0 20px}
+#jeu-manoir{--bord:#2c1250; --trait:#5a1d7a}
+#jeu-manoir .vol{animation:ma-vol 15s linear infinite}
+@keyframes ma-vol{0%{transform:translate(-100px,160px)}25%{transform:translate(300px,90px)}50%{transform:translate(660px,200px)}75%{transform:translate(1000px,110px)}100%{transform:translate(1400px,170px)}}
+#jeu-manoir .aile{transform-box:fill-box; transform-origin:center; animation:ma-aile .3s ease-in-out infinite alternate}
+@keyframes ma-aile{to{transform:scaleY(.4)}}
+#jeu-manoir .flamme{transform-box:fill-box; transform-origin:50% 100%; animation:ma-flamme .35s ease-in-out infinite alternate}
+@keyframes ma-flamme{to{transform:scale(.82,1.14) rotate(5deg)}}
+#jeu-manoir .modes{gap:44px}
+#jeu-manoir .mode{width:360px; padding:14px 22px 22px; border-radius:44px; color:#fff; background:linear-gradient(#5fd0ff,#1c7fe0); border:8px solid #fff; box-shadow:0 14px 0 #0c4c93; animation:ma-entre .6s .5s cubic-bezier(.2,1.5,.4,1) both}
+#jeu-manoir .mode+.mode{background:linear-gradient(#ff7ab8,#e8336d); box-shadow:0 14px 0 #96123f; animation-delay:.65s}
+#jeu-manoir .mode:hover{translate:0 -10px}
+#jeu-manoir .mode b{display:block; font-size:46px; text-shadow:0 4px 0 rgba(0,0,0,.25)}
+#jeu-manoir .mode span{display:block; font-size:25px; font-weight:700}
+#jeu-manoir .histoire{font-size:30px; font-weight:700; background:#fff3c4; border:7px solid #9a5a14; border-radius:30px; padding:8px 26px 14px; max-width:1100px}
+#jeu-manoir .objet{position:absolute; width:250px; height:244px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:44px; background:radial-gradient(circle at 50% 35%,#fff,#ffe9a8); border:8px solid var(--c); box-shadow:0 13px 0 rgba(0,0,0,.28); animation:ma-entre .6s cubic-bezier(.2,1.6,.4,1) both}
+#jeu-manoir .objet svg{width:170px; height:170px}
+#jeu-manoir .objet:not(:disabled) svg{animation:ma-appelle 1.8s ease-in-out infinite}
+@keyframes ma-appelle{50%{transform:scale(1.09) rotate(-4deg)}}
+#jeu-manoir .objet:not(:disabled):hover{scale:1.07}
+#jeu-manoir .objet span{font-size:32px; font-weight:800}
+#jeu-manoir .objet:disabled{background:#e6e0f2}
+#jeu-manoir .objet .chiffre{position:absolute; top:-18px; right:-18px; width:86px; height:86px; border-radius:50%; background:var(--c); border:7px solid #fff; font-size:50px; font-style:normal; font-weight:900; color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; box-shadow:0 8px 0 rgba(0,0,0,.25); animation:ma-entre .7s cubic-bezier(.2,2,.4,1) both}
+#jeu-manoir .o0{left:46px; top:124px} #jeu-manoir .o1{right:46px; top:124px} #jeu-manoir .o2{left:46px; top:420px} #jeu-manoir .o3{right:46px; top:420px}
+#jeu-manoir .porte{position:absolute; left:440px; top:130px; width:400px; height:490px; border-radius:200px 200px 16px 16px; background:repeating-linear-gradient(90deg,#c2681f 0 62px,#a9561a 62px 70px); border:16px solid #6b3208; box-shadow:0 16px 0 rgba(0,0,0,.28),inset 0 0 40px rgba(0,0,0,.3); display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:20px; padding-bottom:34px}
+#jeu-manoir .porte p{font-size:31px; font-weight:800; background:#fff3c4; border-radius:26px; padding:4px 20px 10px; max-width:340px}
+#jeu-manoir .porte.ouvre{animation:ma-ouvre 1.2s ease-in forwards} @keyframes ma-ouvre{to{transform:perspective(900px) rotateY(82deg); filter:brightness(2.2)}}
+#jeu-manoir .cases{display:flex; gap:12px; justify-content:center}
+#jeu-manoir .casec{width:74px; height:90px; border-radius:18px; border:8px solid var(--c); background:#fff; font-size:50px; font-weight:900; display:flex; align-items:center; justify-content:center}
+#jeu-manoir .heros{position:absolute; left:296px; bottom:6px; width:150px}
+#jeu-manoir .heros svg,#jeu-manoir .boo svg{width:100%; height:auto; display:block}
+#jeu-manoir .boo{position:absolute; right:306px; bottom:30px; width:120px; pointer-events:none}
+#jeu-manoir .chrono{width:100%; height:26px; flex:none; border-radius:16px; background:#e3c98d; border:5px solid #9a5a14; overflow:hidden}
+#jeu-manoir .chrono i{display:block; height:100%; background:#2f9e44; transform-origin:left}
+#jeu-manoir .chrono.presse i{background:#e03131}
+#jeu-manoir .question{font-size:36px; font-weight:800}
+#jeu-manoir .options{display:grid; grid-template-columns:1fr 1fr; gap:20px; width:100%}
+#jeu-manoir .option{display:flex; align-items:center; justify-content:center; min-height:92px; font-size:29px; font-weight:800; padding:8px 18px; border-radius:30px; background:#fff; border:7px solid var(--c); box-shadow:0 9px 0 rgba(0,0,0,.2)}
+#jeu-manoir .option.choisi{background:#e5dbff; border-color:#5f3dc4; scale:1.03}
+#jeu-manoir .option.choisi::before{content:"✓"; margin-right:14px; color:#5f3dc4}
+#jeu-manoir .option.juste{background:#b2f2bb; border-color:#2b8a3e; animation:ma-bat .7s ease-in-out 2}
+#jeu-manoir .option.faux{background:#ffc9c9; border-color:#e03131; animation:ma-secoue .5s}
+@keyframes ma-secoue{20%,60%{translate:-20px 0}40%,80%{translate:20px 0}}
+#jeu-manoir .saisie{min-width:420px; min-height:84px; font-size:54px; font-weight:900; background:#fff; border:8px solid #5f3dc4; border-radius:26px; padding:0 30px 8px}
+#jeu-manoir .clavier{display:flex; flex-direction:column; gap:10px; align-items:center}
+#jeu-manoir .clavier div{display:flex; gap:9px}
+#jeu-manoir .touche{min-width:80px; height:68px; display:flex; align-items:center; justify-content:center; font-size:36px; font-weight:800; padding:0 12px; border-radius:18px; background:#fff; border:4px solid #7048e8; box-shadow:0 6px 0 #4a2fa0}
+#jeu-manoir .touche:active{translate:0 4px; box-shadow:0 2px 0 #4a2fa0}
+#jeu-manoir .retour{font-size:27px; font-weight:800}
+#jeu-manoir .retour:empty{display:none}
+#jeu-manoir .pave{display:grid; grid-template-columns:repeat(3,130px); gap:16px}
+#jeu-manoir .pave .touche{height:92px; font-size:46px}
+#jeu-manoir .comp{background:#fff; border-radius:20px; padding:10px 20px 16px; font-size:28px; display:grid; grid-template-columns:1fr auto; gap:6px}
+#jeu-manoir .comp .jauge{grid-column:1/-1; height:20px; border-radius:12px; background:#e5dbff; overflow:hidden}
+#jeu-manoir .comp .jauge i{display:block; height:100%; background:#37b24d}
+#jeu-manoir textarea{width:100%; min-height:220px; font:24px monospace; border-radius:16px; padding:12px; user-select:text; -webkit-user-select:text}
+#jeu-manoir.portrait .modes{flex-direction:column}
+#jeu-manoir.portrait .histoire{max-width:660px}
+#jeu-manoir.portrait .o0{left:60px; top:140px} #jeu-manoir.portrait .o1{right:60px; top:140px} #jeu-manoir.portrait .o2{left:60px; top:970px} #jeu-manoir.portrait .o3{right:60px; top:970px}
+#jeu-manoir.portrait .porte{left:160px; top:430px}
+#jeu-manoir.portrait .heros{left:8px; bottom:340px; width:140px}
+#jeu-manoir.portrait .boo{right:14px; bottom:560px; width:110px}
+#jeu-manoir.portrait .options{grid-template-columns:1fr}
+#jeu-manoir.portrait .question{font-size:34px}
+#jeu-manoir.portrait .clavier div{gap:5px}
+#jeu-manoir.portrait .touche{min-width:58px; height:72px; font-size:32px; padding:0 6px}
+#jeu-manoir.portrait .pave .touche{min-width:130px; height:96px; font-size:46px}
+</style>
+<div id="jeu-manoir"><div class="scene"></div></div>
+<script>
+(function(){
+"use strict";
+/* ===== CONTENU : modifiez uniquement ce bloc.
+   Énigme à choix : { choix:[...], bonne:"texte exact" } ; énigme à écrire : { accepte:[...] } ===== */
+const EXERCICES = {
+  titre: ["Évasion", "du manoir"],
+  sousTitre: "a, as ou à ?",
+  histoire: "Minuit sonne. Te voilà enfermé dans le manoir ! Fouille chaque salle, résous les énigmes et trouve le code des portes.",
+  tempsDefi: 60,
+  salles: [
+    { nom: "Le hall", enigmes: [
+      { objet: "tableau", nom: "Le portrait", competence: "Distinguer a / à / as",
+        question: "Le portrait murmure : « Une seule de ces phrases est correctement écrite. » Laquelle ?",
+        choix: ["Le majordome a ouvert la porte à minuit.", "Le majordome à ouvert la porte à minuit.", "Le majordome a ouvert la porte a minuit.", "Le majordome à ouvert la porte a minuit.", "Le majordome as ouvert la porte à minuit."],
+        bonne: "Le majordome a ouvert la porte à minuit.", indice: "Remplace chaque a / à par « avait ».",
+        explication: "« a ouvert » est le verbe avoir (avait ouvert). « à minuit » est une préposition (on ne peut pas dire « avait minuit »)." },
+      { objet: "horloge", nom: "L'horloge", competence: "Conjuguer avoir au présent",
+        question: "Un billet est coincé dans l'horloge. Écris le mot manquant : « Tu ___ trouvé la clé sous le tapis. »",
+        accepte: ["as"], indice: "Quel est le sujet ? Conjugue le verbe avoir.",
+        explication: "Avec le sujet « tu », le verbe avoir au présent s'écrit « as » (tu avais trouvé)." },
+      { objet: "vase", nom: "Le vase", competence: "Distinguer a / à / as",
+        question: "Dans quelle phrase le mot manquant est-il « à » ?",
+        choix: ["Le gardien ___ peur du noir.", "Il ___ allumé la lampe.", "Elle monte ___ l'étage.", "On ___ entendu un bruit.", "La maison ___ deux tours."],
+        bonne: "Elle monte ___ l'étage.", indice: "Cherche la phrase où « avait » ne fonctionne pas.",
+        explication: "On ne peut pas dire « Elle monte avait l'étage » : c'est la préposition « à »." },
+      { objet: "malle", nom: "La malle", competence: "Distinguer a / à / as",
+        question: "Complète l'étiquette de la malle : « La comtesse ___ une lettre ___ écrire. »",
+        choix: ["a … à", "à … a", "a … a", "à … à", "as … à"], bonne: "a … à",
+        indice: "Teste « avait » dans chaque trou.",
+        explication: "« La comtesse avait une lettre » : verbe avoir. « à écrire » : préposition suivie d'un infinitif." }
+    ]},
+    { nom: "La bibliothèque", enigmes: [
+      { objet: "etagere", nom: "L'étagère", competence: "Justifier par la substitution",
+        question: "Prouve que « a » est un verbe : récris-le à l'imparfait. « Il a un grimoire. » devient « Il ___ un grimoire. »",
+        accepte: ["avait"], indice: "Imparfait du verbe avoir, 3e personne du singulier.",
+        explication: "« a » peut être remplacé par « avait » : c'est bien le verbe avoir." },
+      { objet: "globe", nom: "Le globe", competence: "Distinguer a / à / as",
+        question: "Combien de « à » (avec accent) faut-il ? « Il ___ commencé ___ lire ___ la lueur d'une bougie. »",
+        choix: ["Aucun", "Un seul", "Deux", "Trois", "On ne peut pas savoir"], bonne: "Deux",
+        indice: "Le premier trou accompagne un participe passé.",
+        explication: "« Il a commencé à lire à la lueur d'une bougie. » : un verbe avoir, puis deux prépositions." },
+      { objet: "grimoire", nom: "Le grimoire", competence: "Infinitif ou participe passé",
+        question: "Complète la page : « Le détective a commencé à ___ (fouiller) la pièce. »",
+        choix: ["fouiller", "fouillé", "fouillez", "fouillait", "fouillée"], bonne: "fouiller",
+        indice: "Quelle forme suit la préposition « à » ?",
+        explication: "Après la préposition « à », le verbe se met à l'infinitif : « à fouiller »." },
+      { objet: "bougie", nom: "La bougie", competence: "Reconnaître l'auxiliaire",
+        question: "Dans quelle phrase « a » est-il l'auxiliaire d'un passé composé ?",
+        choix: ["Il a un vieux coffre.", "Elle a découvert un passage.", "Il pense à son enquête.", "Le coffre a trois serrures.", "C'est une lampe à huile."],
+        bonne: "Elle a découvert un passage.", indice: "Un auxiliaire est suivi d'un participe passé.",
+        explication: "« a découvert » : auxiliaire avoir + participe passé. Ailleurs, « a » indique la possession ou il s'agit de « à »." }
+    ]},
+    { nom: "Le laboratoire", enigmes: [
+      { objet: "fioles", nom: "Les fioles", competence: "Relire une phrase complète",
+        question: "Quelle phrase ne contient aucune erreur ?",
+        choix: ["Le savant a mélangé deux liquides à base de plantes.", "Le savant a mélangé deux liquides a base de plantes.", "Le savant à mélangé deux liquides à base de plantes.", "Le savant a mélanger deux liquides à base de plantes.", "Le savant a mélangés deux liquides à base de plantes.", "Le savant as mélangé deux liquides à base de plantes."],
+        bonne: "Le savant a mélangé deux liquides à base de plantes.", indice: "Vérifie l'auxiliaire, le participe passé, puis la préposition.",
+        explication: "« a mélangé » (le complément d'objet est après le verbe : pas d'accord) et « à base de » (préposition)." },
+      { objet: "ardoise", nom: "L'ardoise", competence: "Distinguer a / à / as",
+        question: "Le même mot manque deux fois. Écris-le : « Grâce ___ cette formule, il réussit ___ ouvrir le coffre. »",
+        accepte: ["à"], indice: "Attention à l'accent.",
+        explication: "« Grâce à » et « réussir à » : préposition « à », avec un accent grave." },
+      { objet: "engrenage", nom: "La machine", competence: "Infinitif ou participe passé",
+        question: "Complète le cadran : « La potion qu'il a ___ (préparer) bout ___ petit feu. »",
+        choix: ["préparée … à", "préparé … à", "préparée … a", "préparer … à", "préparé … a", "préparés … à"], bonne: "préparée … à",
+        indice: "Où est placé le complément d'objet direct ? « à petit feu » est une expression.",
+        explication: "Le COD « qu' » (la potion, féminin) est placé avant : « préparée ». « à petit feu » : préposition." },
+      { objet: "coffre", nom: "Le coffre", competence: "Justifier par la substitution",
+        question: "Dans quelle phrase peut-on remplacer le mot en MAJUSCULE par « avait » ?",
+        choix: ["Il est parti À pied.", "La machine À vapeur fume.", "Personne n'A vu la sortie.", "Je reviendrai À huit heures.", "Il apprend À lire les runes."],
+        bonne: "Personne n'A vu la sortie.", indice: "Lis chaque phrase à voix basse avec « avait ».",
+        explication: "« Personne n'avait vu la sortie » est correct : c'est le verbe avoir." }
+    ]}
+  ]
+};
+const ID="jeu-manoir";
+/* ---------- outils communs ---------- */
+const racine=document.getElementById(ID), scene=racine.querySelector(".scene");
+racine.EXERCICES=EXERCICES;
+/* Seul dans la page (ou dans une iframe) : plein cadre. Collé dans une page du LMS : bloc 16/9. */
+const seul=document.body.hasAttribute("data-jeu-seul");
+let muet=false, partie=0;
+const melanger=t=>{ const a=t.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+function texte(tag,cls,t){ const e=el(tag,cls); e.textContent=t; return e; }
+function bouton(cls,t,f){ const b=texte("button",cls,t); b.type="button"; b.addEventListener("click",f); return b; }
+const plus=(p,...c)=>{ p.append(...c); return p; };
+
+if(seul){ racine.classList.add("plein"); document.body.style.margin="0"; document.documentElement.style.overflow="hidden"; }
+function ajuster(){
+  const entier=seul||document.fullscreenElement===racine;
+  let l=racine.clientWidth, h;
+  if(entier){ racine.style.height=""; h=racine.clientHeight; }
+  else { h=Math.min(l<600?l*16/9:l*9/16, innerHeight||720); racine.style.height=h+"px"; }
+  if(!l||!h) return;
+  const p=h>l*1.05; racine.classList.toggle("portrait",p);
+  scene.style.transform=`translate(-50%,-50%) scale(${Math.min(l/(p?720:1280), h/(p?1280:720))})`;
+}
+addEventListener("resize",ajuster); document.addEventListener("fullscreenchange",ajuster);
+if(window.ResizeObserver) new ResizeObserver(ajuster).observe(racine);
+ajuster();
+
+let ctx;
+function note(f,debut,duree,type,vol){
+  if(muet) return;
+  try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain(), t=ctx.currentTime+debut; o.type=type||"triangle"; o.frequency.value=f;
+    g.gain.setValueAtTime(vol||.12,t); g.gain.exponentialRampToValueAtTime(.001,t+duree); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+duree);
+  }catch(e){}
+}
+const SONS={ clic:()=>note(600,0,.08), oui:()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.09,.25)),
+  non:()=>{ note(240,0,.2,"sawtooth",.07); note(180,.18,.3,"sawtooth",.07); },
+  gagne:()=>[523,523,523,659,784,659,784,1047].forEach((f,i)=>note(f,i*.13,.3)),
+  robot:()=>[900,500,1100,700].forEach((f,i)=>note(f,i*.08,.07,"square",.05)),
+  porte:()=>{ for(let i=0;i<10;i++) note(120+i*18,i*.09,.13,"sawtooth",.05); }, tic:()=>note(1200,0,.05,"square",.04) };
+
+function boutonRond(chemin,nom,f){ const b=bouton("rond","",f); b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${chemin}</svg>`; b.setAttribute("aria-label",nom); return b; }
+function barreOutils(accueil){
+  const barre=el("div","barre");
+  const HP='<path d="M4 9v6h4l5 4V5L8 9H4z"/>', dessin=()=>HP+(muet?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8a6 6 0 0 1 0 8M19 5.5a10 10 0 0 1 0 13"/>');
+  const son=boutonRond(dessin(),"Couper ou remettre le son",()=>{ muet=!muet; son.firstChild.innerHTML=dessin(); });
+  plus(barre, boutonRond('<path d="M3 11l9-8l9 8M6 10v10h12V10"/>',"Retour à l'accueil",accueil), son);
+  if(document.fullscreenEnabled) barre.append(boutonRond('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',"Plein écran",()=>{
+    if(document.fullscreenElement) document.exitFullscreen(); else racine.requestFullscreen().catch(()=>{});
+  }));
+  return barre;
+}
+function ecran(fond){ partie++; scene.innerHTML=fond; const e=el("div","ecran"); scene.append(e); return e; }
+function titre(){ const t=el("h1","titre"); EXERCICES.titre.forEach(l=>t.append(texte("span","",l))); t.append(texte("em","",EXERCICES.sousTitre)); return t; }
+function fenetre(ruban){
+  const voile=el("div","voile"), f=el("div","fenetre"); f.setAttribute("role","dialog"); f.setAttribute("aria-label",ruban);
+  f.append(texte("div","ruban",ruban)); voile.append(f); scene.append(voile);
+  return { voile, f, fermer:()=>voile.remove() };
+}
+function etoiles(n){
+  const d=el("div","etoiles"); d.setAttribute("role","img"); d.setAttribute("aria-label",n+" étoiles sur 3");
+  for(let i=0;i<3;i++){ const s=texte("span",i<n?"":"vide","★"); s.style.animationDelay=(.3+i*.25)+"s"; d.append(s); }
+  return d;
+}
+function confettis(n){
+  const p=racine.classList.contains("portrait"), l=p?720:1280, h=p?1280:720, c=["#ff4d6d","#ffd43b","#4dabf7","#51cf66","#da77f2","#ff922b"];
+  for(let i=0;i<n;i++){ const d=el("div","confetti"); d.style.cssText=`left:${Math.random()*l}px;top:-40px;background:${c[i%6]}`; scene.append(d);
+    d.animate([{transform:"translate(0,0)"},{transform:`translate(${(Math.random()-.5)*260}px,${h+80}px) rotate(${Math.random()*900}deg)`}],{duration:1400+Math.random()*1500,delay:Math.random()*350,easing:"cubic-bezier(.25,.4,.6,1)",fill:"backwards"});
+    setTimeout(()=>d.remove(),3400); }
+}
+const yeux=(x1,x2,y,r)=>[x1,x2].map(x=>`<g class="oeil"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+1}" cy="${y+2}" r="${r*.6}" fill="#1d1208"/><circle cx="${x+4}" cy="${y-2}" r="${r*.22}" fill="#fff"/></g>`).join("");
+const dessin=p=>`<svg viewBox="0 0 200 225" aria-hidden="true">${p.svg}</svg>`;
+function choisirPerso(fond,consigne,persos,suite,accueil){
+  const e=ecran(fond);
+  const c=el("div","centre choix-perso"); c.style.cssText="top:0;bottom:0;padding-top:100px";
+  persos.forEach((p,i)=>{ const b=bouton("perso","",()=>{ SONS.oui(); suite(p); }); b.innerHTML=dessin(p); b.append(texte("b","",p.nom)); b.style.setProperty("--c",p.couleur); b.style.animationDelay=(i*.1)+"s"; b.setAttribute("aria-label","Jouer avec "+p.nom); c.append(b); });
+  plus(e,barreOutils(accueil),texte("div","bandeau",consigne),c);
+}
+const COULEURS=["#f03e3e","#1c7ed6","#2f9e44","#f08c00"], NOMS_COULEURS=["rouge","bleu","vert","orange"];
+/* ---------- détectives (dessins originaux) ---------- */
+const chapeau='<path d="M52 44q6-40 48-40t48 40z" fill="#8a5a2b"/><path d="M30 46h140q-8 14-70 14t-70-14z" fill="#6b4320"/><path d="M55 36h90" stroke="#f03e3e" stroke-width="9"/>';
+const corps=(poil,ventre)=>`<ellipse cx="100" cy="165" rx="46" ry="46" fill="${poil}"/><path d="M60 145q40 30 80 0l12 56H48z" fill="#c9a06a"/><path d="M100 158v42" stroke="#7a5a30" stroke-width="5"/><ellipse cx="100" cy="150" rx="22" ry="14" fill="${ventre}"/><ellipse cx="74" cy="208" rx="22" ry="12" fill="${poil}"/><ellipse cx="126" cy="208" rx="22" ry="12" fill="${poil}"/>`;
+const PERSOS=[
+  { nom:"Rufus", couleur:"#e8590c", svg:`<g class="vivant"><path d="M140 180q54 0 38-56q-4 30-34 30z" fill="#ff922b"/>${corps("#ff922b","#fff4e6")}<path d="M40 70L34 18l44 28zM160 70l6-52l-44 28z" fill="#ff922b"/><ellipse cx="100" cy="92" rx="64" ry="52" fill="#ff922b"/><path d="M38 100q30 8 62-12q32 20 62 12q-18 42-62 44q-44-2-62-44z" fill="#fff4e6"/>${yeux(76,124,86,13)}<ellipse cx="100" cy="114" rx="12" ry="8" fill="#3a2208"/><path d="M84 126q16 14 32 0" fill="none" stroke="#3a2208" stroke-width="5" stroke-linecap="round"/>${chapeau}</g>` },
+  { nom:"Plume", couleur:"#7048e8", svg:`<g class="vivant">${corps("#845ef7","#d0bfff")}<path d="M58 130q-34 24-12 62q18-24 20-52zM142 130q34 24 12 62q-18-24-20-52z" fill="#6741d9"/><ellipse cx="100" cy="90" rx="66" ry="56" fill="#845ef7"/><circle cx="74" cy="86" r="30" fill="#f3f0ff"/><circle cx="126" cy="86" r="30" fill="#f3f0ff"/>${yeux(74,126,86,18)}<path d="M88 106h24l-12 20z" fill="#ffa94d"/>${chapeau}</g>` },
+  { nom:"Ombre", couleur:"#343a40", svg:`<g class="vivant"><path d="M140 178q46 6 36-56" fill="none" stroke="#343a40" stroke-width="16" stroke-linecap="round"/>${corps("#343a40","#adb5bd")}<path d="M40 74L38 16l46 32zM160 74l2-58l-46 32z" fill="#343a40"/><ellipse cx="100" cy="94" rx="64" ry="52" fill="#495057"/>${yeux(76,124,88,15)}<path d="M92 108h16l-8 9z" fill="#ff8787"/><path d="M100 117q-3 13-15 8m15-8q3 13 15 8M60 108l-34-6M60 118l-34 8M140 108l34-6M140 118l34 8" fill="none" stroke="#dee2e6" stroke-width="4" stroke-linecap="round"/>${chapeau}</g>` },
+  { nom:"Câline", couleur:"#c2255c", svg:`<g class="vivant">${corps("#faa2c1","#fff0f6")}<path d="M66 56q-30-58-4-54q22 8 24 52zM134 56q30-58 4-54q-22 8-24 52z" fill="#faa2c1"/><ellipse cx="100" cy="94" rx="60" ry="52" fill="#fcc2d7"/>${yeux(78,122,88,13)}<ellipse cx="100" cy="110" rx="9" ry="6" fill="#e64980"/><path d="M82 120q18 18 36 0" fill="none" stroke="#862e4d" stroke-width="5" stroke-linecap="round"/><path d="M93 128h14v11H93z" fill="#fff" stroke="#862e4d" stroke-width="2"/>${chapeau}</g>` }
+];
+const BOO='<svg viewBox="0 0 100 120" class="flotte" aria-hidden="true"><path d="M8 112V50a42 42 0 0 1 84 0v62l-14-13l-14 15l-14-15l-14 15l-14-15z" fill="#fff" stroke="#9775fa" stroke-width="5"/><g class="oeil"><circle cx="36" cy="48" r="8" fill="#222"/></g><g class="oeil"><circle cx="64" cy="48" r="8" fill="#222"/></g><path d="M36 68q14 18 28 0z" fill="#862e4d"/><circle cx="24" cy="64" r="7" fill="#ffa8a8"/><circle cx="76" cy="64" r="7" fill="#ffa8a8"/></svg>';
+/* ---------- objets ---------- */
+const svg=c=>`<svg viewBox="0 0 120 120" aria-hidden="true">${c}</svg>`;
+const OBJETS={
+  tableau:svg('<rect x="18" y="6" width="84" height="108" rx="6" fill="#f2b632"/><rect x="28" y="16" width="64" height="88" fill="#4dabf7"/><path d="M36 104q2-38 24-38t24 38z" fill="#5f3dc4"/><circle cx="60" cy="50" r="19" fill="#ffd8b0"/><path d="M40 48q0-26 20-26t20 26q-10-14-20-14t-20 14z" fill="#f1f3f5"/><circle cx="53" cy="50" r="3.5"/><circle cx="67" cy="50" r="3.5"/><path d="M52 60q8 7 16 0" stroke="#7a3b2a" stroke-width="3" fill="none"/>'),
+  horloge:svg('<rect x="32" y="4" width="56" height="112" rx="10" fill="#d9480f"/><circle cx="60" cy="38" r="22" fill="#fff9db" stroke="#ffd43b" stroke-width="6"/><path d="M60 38V23M60 38l-9-9" stroke="#221100" stroke-width="4" stroke-linecap="round"/><rect x="44" y="68" width="32" height="40" rx="6" fill="#5c2504"/><path d="M60 68v24" stroke="#ffd43b" stroke-width="3"/><circle cx="60" cy="96" r="9" fill="#ffd43b"/>'),
+  vase:svg('<path d="M46 26h28l-4 18q30 18 22 46q-6 24-32 24t-32-24q-8-28 22-46z" fill="#339af0"/><path d="M32 74q28 14 56 0M30 90q30 14 60 0" stroke="#fff" stroke-width="5" fill="none"/><rect x="42" y="18" width="36" height="10" rx="5" fill="#1864ab"/><path d="M60 18Q52 2 38 8M60 18q6-18 24-10" stroke="#2f9e44" stroke-width="5" fill="none"/><circle cx="35" cy="10" r="10" fill="#ff6b6b"/><circle cx="87" cy="10" r="10" fill="#ffa94d"/>'),
+  malle:svg('<rect x="10" y="50" width="100" height="60" rx="8" fill="#c2681f"/><path d="M10 56q0-34 50-34t50 34z" fill="#e8892f"/><path d="M32 26v84M88 26v84M10 58h100" stroke="#ffd43b" stroke-width="8"/><rect x="50" y="52" width="20" height="24" rx="4" fill="#fff3bf"/><circle cx="60" cy="62" r="4"/>'),
+  etagere:svg('<rect x="12" y="8" width="96" height="106" rx="4" fill="#c2681f"/><path d="M18 16h84v40H18zM18 64h84v44H18z" fill="#5c2c0c"/><path d="M26 56V22h12v34zM60 108V68h12v40zM74 56l8-32l12 3l-8 30z" fill="#ff6b6b"/><path d="M40 56V28h10v28zM24 108V70h14v38zM88 108V72h10v36z" fill="#38d9a9"/><path d="M52 56V18h14v38zM76 108V80h10v28zM40 108V76h10v32z" fill="#ffd43b"/>'),
+  globe:svg('<circle cx="60" cy="52" r="38" fill="#4dabf7"/><path d="M34 36q14-16 30-8q-2 14-16 14q-4 14-14-6zM62 58q18-6 26 6q-8 22-20 18q2-12-6-24z" fill="#51cf66"/><path d="M92 22a46 46 0 0 1-58 72" stroke="#f08c00" stroke-width="7" fill="none"/><path d="M60 94v14M38 112h44" stroke="#c2681f" stroke-width="10" stroke-linecap="round"/>'),
+  grimoire:svg('<path d="M60 30Q34 14 8 24v74q26-10 52 6q26-16 52-6V24q-26-10-52 6z" fill="#ae3ec9"/><path d="M60 36Q38 24 16 30v60q22-6 44 6q22-12 44-6V30q-22-6-44 6z" fill="#fff9db"/><path d="M60 36v60" stroke="#d9a441" stroke-width="3"/><path d="M24 44l28 6M24 56l28 6M24 68l24 5M68 50l28-6M68 62l28-6" stroke="#a8803a" stroke-width="3"/><path d="M82 64l5 10l11 1l-9 7l3 11l-10-6l-10 6l3-11l-9-7l11-1z" fill="#ffd43b" stroke="#e8590c" stroke-width="2"/>'),
+  bougie:svg('<path class="flamme" d="M60 4q20 24 0 40q-20-16 0-40z" fill="#ff922b"/><path d="M60 20q9 14 0 20q-9-6 0-20z" fill="#fff3a0"/><rect x="47" y="42" width="26" height="52" rx="5" fill="#fff0f6"/><path d="M47 48q9 14 11 2q8 22 15 4" fill="#fcc2d7"/><ellipse cx="60" cy="98" rx="40" ry="11" fill="#ffd43b"/><path d="M98 96q16-12 2-18" stroke="#ffd43b" stroke-width="7" fill="none"/><path d="M44 106h32v10H44z" fill="#e8a317"/>'),
+  fioles:svg('<path d="M34 14h20v34l22 46q5 18-14 18H26q-19 0-14-18l22-46z" fill="#d0ebff" stroke="#1971c2" stroke-width="3"/><path d="M24 70h40l12 28q3 12-10 12H22q-13 0-10-12z" fill="#51cf66"/><circle cx="36" cy="86" r="6" fill="#d3f9d8"/><circle cx="52" cy="76" r="4" fill="#d3f9d8"/><rect x="30" y="8" width="28" height="9" rx="3" fill="#c2681f"/><path d="M82 40h14v62q-7 14-14 0z" fill="#d0ebff"/><path d="M82 66h14v36q-7 14-14 0z" fill="#f06595"/>'),
+  ardoise:svg('<rect x="8" y="14" width="104" height="80" rx="8" fill="#e8892f"/><rect x="17" y="23" width="86" height="62" fill="#2b8a5e"/><path d="M26 40h26M26 54h40M58 40l8-8l8 16l8-8h12M28 74q8-14 16 0t16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M30 94l-10 22M90 94l10 22" stroke="#c2681f" stroke-width="8"/>'),
+  engrenage:svg('<rect x="10" y="26" width="100" height="86" rx="14" fill="#748ffc"/><circle cx="44" cy="68" r="24" fill="none" stroke="#ffd43b" stroke-width="12" stroke-dasharray="9 6"/><circle cx="44" cy="68" r="9" fill="#364fc7"/><circle cx="86" cy="56" r="16" fill="#fff9db" stroke="#364fc7" stroke-width="4"/><path d="M86 56l8-8" stroke="#e03131" stroke-width="4"/><circle cx="78" cy="92" r="7" fill="#ff6b6b"/><circle cx="96" cy="92" r="7" fill="#51cf66"/><path d="M30 26V8h26v18" fill="none" stroke="#364fc7" stroke-width="9"/>'),
+  coffre:svg('<rect x="14" y="14" width="92" height="96" rx="12" fill="#5c7cfa"/><rect x="24" y="24" width="72" height="76" rx="6" fill="#91a7ff"/><circle cx="56" cy="62" r="22" fill="#f1f3f5" stroke="#364fc7" stroke-width="5"/><path d="M56 44v10M56 70v10M38 62h10M64 62h10" stroke="#364fc7" stroke-width="5"/><path d="M84 46v32" stroke="#ffd43b" stroke-width="9" stroke-linecap="round"/><path d="M24 110v8M96 110v8" stroke="#364fc7" stroke-width="10"/>')
+};
+/* ---------- décors : une couleur par salle ---------- */
+function decor(s){
+  const [mur,motif,sol,sol2]=[["#b197fc","#9775fa","#e8590c","#f08c2e"],["#63e6be","#38d9a9","#a9561a","#c2681f"],["#74c0fc","#4dabf7","#5f3dc4","#7950f2"]][s];
+  const pois=Array.from({length:70},(_,i)=>`<circle cx="${(i%10)*140+(Math.floor(i/10)%2)*70+30}" cy="${Math.floor(i/10)*84+30}" r="12" fill="${motif}"/>`).join("");
+  const dalles=Array.from({length:18},(_,i)=>`<path d="M${i*80-80} 600h80l${(i-8)*14} 120h-100z" fill="${i%2?sol:sol2}"/>`).join("");
+  const chauve=(d)=>`<g class="vol" style="animation-delay:-${d}s"><path class="aile" d="M0 0q-8-12-14 0q-14-18-30-6q14 3 13 24q9-12 18-3q6-6 13 9q7-15 13-9q9-9 18 3q-1-21 13-24q-16-12-30 6q-6-12-14 0z" fill="#3b1d6e"/></g>`;
+  const bougeoir=x=>`<g transform="translate(${x} 96)"><path class="flamme" d="M0-44q18 22 0 36q-18-14 0-36z" fill="#ff922b"/><rect x="-9" y="-10" width="18" height="40" rx="4" fill="#fff"/><path d="M-26 30h52l-14 18h-24z" fill="#ffd43b"/></g>`;
+  return `<svg class="fond" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+   <rect width="1280" height="720" fill="${mur}"/>${pois}${bougeoir(368)}${bougeoir(912)}
+   <rect y="586" width="1280" height="20" fill="#fff3c4"/>${dalles}${chauve(0)}${chauve(8)}</svg>`;
+}
+function manoir(){
+  const fen=(x,y,d)=>`<rect class="flamme" style="animation-duration:${d}s" x="${x}" y="${y}" width="34" height="48" rx="16" fill="#ffe066"/>`;
+  const etoile=Array.from({length:50},(_,i)=>`<circle class="oeil" style="animation-delay:-${i%5}s" cx="${(i*197)%1280}" cy="${(i*89)%420}" r="${2+i%3}" fill="#fff"/>`).join("");
+  const maison=x=>`<g transform="translate(${x} 330)"><path d="M0 330V110h60V40l40-50l40 50v50h60V110h40v220z" fill="#3b1d6e"/><path d="M56 40l44-62l44 62zM-8 112l34-30l34 30zM196 112l24-30l30 30z" fill="#e8336d"/>${fen(84,70,.9)}${fen(20,150,1.3)}${fen(180,150,1.1)}${fen(20,230,.8)}${fen(180,230,1.5)}<path d="M76 330v-80q24-34 48 0v80z" fill="#ffa94d"/></g>`;
+  return `<svg class="fond" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+   <defs><linearGradient id="ma-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4527a0"/><stop offset=".6" stop-color="#9c4dcc"/><stop offset="1" stop-color="#ff8a65"/></linearGradient></defs>
+   <rect width="1280" height="720" fill="url(#ma-ciel)"/>${etoile}<circle cx="1120" cy="130" r="74" fill="#fff3bf"/><circle cx="1095" cy="110" r="16" fill="#ffe066"/><circle cx="1145" cy="155" r="22" fill="#ffe066"/>
+   ${maison(40)}${maison(1010)}<path d="M0 640q320-60 640-10t640-10V720H0z" fill="#2b8a3e"/></svg>`;
+}
+
+let etat=null, heros=PERSOS[0], minuteur=null;
+function arreter(){ clearInterval(minuteur); minuteur=null; }
+function accueil(){
+  arreter(); etat=null; const e=ecran(manoir());
+  const modes=el("div","centre modes"); modes.style.bottom="46px";
+  [["entrainement","Entraînement","Essais illimités, indices gratuits"],["defi","Défi","Chrono, 3 vies, un seul essai"]].forEach(([m,nom,desc])=>{
+    const b=bouton("mode","",()=>{ SONS.porte(); choisirPerso(manoir(),"Choisis ton détective !",PERSOS,p=>{ heros=p; demarrer(m); },accueil); });
+    plus(b,texte("b","",nom),texte("span","",desc)); modes.append(b);
+  });
+  const h=el("div","centre"); h.style.top="370px"; h.append(texte("div","histoire",EXERCICES.histoire));
+  plus(e,titre(),h,modes,barreOutils(accueil));
+}
+function demarrer(mode){ etat={ mode, salle:0, vies:3, bonus:0, debut:Date.now(), res:new Map(), essais:new Map() }; entrer(0); }
+function entrer(s){
+  etat.salle=s;
+  const E=EXERCICES.salles[s].enigmes;
+  etat.chiffres=E.map(()=>1+Math.floor(Math.random()*9));
+  etat.ordre=melanger([...E.keys()]);
+  etat.faits=new Set();
+  E.forEach(x=>{ etat.res.delete(x); etat.essais.delete(x); });
+  salle();
+}
+const score=()=>{ let t=etat.bonus; etat.res.forEach(r=>t+=r.points); return Math.max(0,t); };
+function salle(){
+  arreter();
+  const S=EXERCICES.salles[etat.salle], e=ecran(decor(etat.salle));
+  const barre=barreOutils(accueil);
+  barre.append(texte("div","puce",(etat.salle+1)+"/"+EXERCICES.salles.length+" "+S.nom));
+  const fin=texte("div","puce fin","★ "+score()); barre.append(fin);
+  if(etat.mode==="defi"){ const v=texte("div","puce","♥".repeat(etat.vies)+"♡".repeat(3-etat.vies)); v.style.color="#e03131"; v.setAttribute("aria-label",etat.vies+" vies"); v.dataset.vies=etat.vies; barre.append(v); }
+  e.append(barre);
+  S.enigmes.forEach((x,i)=>{
+    const b=bouton("objet o"+i,"",()=>enigme(i)); b.style.setProperty("--c",COULEURS[i]); b.style.animationDelay=(i*.1)+"s"; b.innerHTML=OBJETS[x.objet]; b.append(texte("span","",x.nom));
+    if(etat.faits.has(i)){ b.append(texte("i","chiffre",etat.chiffres[i])); b.disabled=true; b.setAttribute("aria-label",x.nom+" : résolu, chiffre "+etat.chiffres[i]+", "+NOMS_COULEURS[i]); }
+    e.append(b);
+  });
+  const tout=etat.faits.size===S.enigmes.length;
+  const porte=el("div","porte"), cases=el("div","cases");
+  etat.ordre.forEach(i=>{ const c=el("div","casec"); c.style.setProperty("--c",COULEURS[i]); cases.append(c); });
+  const code=bouton("gros"+(tout?" bat":""),"Entrer le code",()=>pave(porte)); code.disabled=!tout;
+  plus(porte,texte("p","",tout?"Suis les couleurs !":"Fouille les 4 objets : "+etat.faits.size+" / 4"),cases,code);
+  plus(e,porte,el("div","heros",dessin(heros)),el("div","boo",BOO));
+}
+function pave(porte){
+  const w=fenetre("Le code secret"), cases=el("div","cases"), saisi=[];
+  const champs=etat.ordre.map(i=>{ const c=el("div","casec"); c.style.setProperty("--c",COULEURS[i]); cases.append(c); return c; });
+  const msg=texte("div","retour","Tape les chiffres dans l'ordre des couleurs."); msg.setAttribute("role","status");
+  const maj=()=>champs.forEach((c,k)=>c.textContent=saisi[k]||"");
+  const grille=el("div","pave");
+  [1,2,3,4,5,6,7,8,9].forEach(n=>grille.append(bouton("touche",String(n),()=>{ if(saisi.length<4){ saisi.push(String(n)); SONS.clic(); maj(); } })));
+  const r=plus(el("div","rangee"),
+    bouton("gros bleu","Effacer",()=>{ saisi.pop(); maj(); }),
+    bouton("gros","Ouvrir",()=>{
+      if(saisi.length===4 && etat.ordre.every((i,k)=>saisi[k]===String(etat.chiffres[i]))){ w.fermer(); ouvrirPorte(porte); }
+      else { SONS.non(); msg.textContent="La serrure résiste : suis les couleurs."; saisi.length=0; maj(); }
+    }),
+    bouton("gros rose","Fermer",w.fermer));
+  plus(w.f,cases,msg,grille,r);
+}
+function ouvrirPorte(porte){
+  const S=EXERCICES.salles[etat.salle], jeton=partie;
+  const reussies=S.enigmes.filter(x=>etat.res.get(x).premier).length;
+  if(reussies/S.enigmes.length<.6){
+    const w=fenetre("Porte scellée");
+    plus(w.f,texte("div","question",reussies+" énigme(s) sur 4 réussie(s) du premier coup. Il en faut 3 pour passer au niveau suivant."),bouton("gros","Recommencer la salle",()=>entrer(etat.salle)));
+    return;
+  }
+  SONS.porte(); porte.classList.add("ouvre"); confettis(50);
+  setTimeout(()=>{ if(jeton!==partie) return; if(etat.salle+1<EXERCICES.salles.length) entrer(etat.salle+1); else bilan(true); },1300);
+}
+
+/* ---------- une énigme ---------- */
+const normaliser=t=>t.trim().toLowerCase().replace(/\s+/g," ");
+function enigme(i,revision){
+  arreter(); SONS.clic();
+  const x=revision?revision.x:EXERCICES.salles[etat.salle].enigmes[i];
+  const defi=!revision && etat.mode==="defi";
+  let erreurs=(!revision && etat.essais.get(x))||0, indice=false, fini=false, choisi=null, ecrit="", ecoule=0, chrono=null; const jeton=partie;
+  const w=fenetre(x.nom);
+  const retour=el("div","retour"); retour.setAttribute("role","status");
+  const valider=bouton("gros","Valider",()=>verifier(false)); valider.disabled=true;
+  const aide=bouton("gros bleu",defi?"Indice (−1)":"Indice",()=>{ indice=true; aide.disabled=true; retour.textContent="Indice : "+x.indice; });
+  let zone, options=null, clavier=null, affichage=null;
+  if(x.choix){
+    zone=options=el("div","options");
+    melanger(x.choix).forEach((c,k)=>{ const b=bouton("option",c,()=>{ if(fini) return; SONS.clic(); choisi=c; [...options.children].forEach(o=>{ o.classList.toggle("choisi",o===b); o.classList.remove("faux"); }); valider.disabled=false; }); b.style.setProperty("--c",COULEURS[k%4]); options.append(b); });
+  } else {
+    affichage=texte("div","saisie","");
+    affichage.setAttribute("aria-label","Ta réponse");
+    clavier=el("div","clavier");
+    const taper=l=>{ if(fini) return; ecrit=l==="⌫"?ecrit.slice(0,-1):(ecrit+l).slice(0,14); affichage.textContent=ecrit; valider.disabled=!ecrit.trim(); };
+    ["azertyuiop","qsdfghjklm","wxcvbnàé⌫"].forEach(rang=>{ const d=el("div"); [...rang].forEach(l=>{ const t=bouton("touche",l,()=>{ SONS.clic(); taper(l); }); if(l==="⌫") t.setAttribute("aria-label","Effacer"); d.append(t); }); clavier.append(d); });
+    w.voile.tabIndex=-1;
+    w.voile.addEventListener("keydown",ev=>{ if(ev.key==="Backspace"){ ev.preventDefault(); taper("⌫"); } else if(ev.key==="Enter"){ if(ev.target.classList.contains("touche")||ev.target===w.voile){ ev.preventDefault(); if(!valider.disabled && !fini) verifier(false); } } else if(/^[a-zàâéèêîôûç]$/i.test(ev.key)) taper(ev.key.toLowerCase()); });
+    zone=el("div"); zone.style.cssText="display:flex;flex-direction:column;align-items:center;gap:16px"; plus(zone,affichage,clavier);
+  }
+  const actions=plus(el("div","rangee"),valider,aide);
+  if(!defi && !revision) actions.append(bouton("gros rose","Fermer",w.fermer));
+
+  function verifier(tempsEcoule){
+    if(fini) return;
+    const juste=!tempsEcoule && (x.choix ? choisi===x.bonne : x.accepte.some(a=>normaliser(a)===normaliser(ecrit)));
+    if(!juste){
+      erreurs++; SONS.non(); if(!revision) etat.essais.set(x,erreurs);
+      if(!defi && !revision){
+        if(options){ const b=[...options.children].find(o=>o.textContent===choisi); b.classList.remove("choisi"); b.classList.add("faux"); }
+        retour.textContent="Pas encore ! "+(x.accepte?"Vérifie l'orthographe et les accents.":"Essaie une autre réponse.");
+        valider.disabled=true; return;
+      }
+    } else { SONS.oui(); confettis(40); }
+    fini=true; arreter();
+    if(options) [...options.children].forEach(b=>{ b.disabled=true; if(b.textContent===x.bonne) b.classList.add("juste"); else if(b.textContent===choisi && !juste) b.classList.add("faux"); });
+    else clavier.remove();
+    let rapide=false;
+    if(!revision){
+      etat.res.set(x,{ premier:juste && erreurs===0, points:(juste?(erreurs===0?2:1):0)-(defi&&indice?1:0) });
+      if(defi && juste && ecoule<20){ etat.bonus++; rapide=true; }
+      if(defi && !juste) etat.vies--;
+      etat.faits.add(i);
+    } else if(juste) revision.ok();
+    const attendu=x.choix?"":"Réponse : « "+x.accepte[0]+" ». ";
+    retour.textContent=(juste?"Bravo"+(rapide?" (bonus rapidité +1)":"")+" ! ":(tempsEcoule?"Temps écoulé. ":"Erreur. ")+attendu)+x.explication;
+    actions.innerHTML="";
+    const perdu=defi && etat.vies<=0;
+    const suite=bouton("gros bat",revision?"Suivant":perdu?"Voir le bilan":"Prendre le chiffre",()=>{ w.fermer(); if(jeton!==partie) return; if(revision) revision.suite(); else if(perdu) bilan(false); else salle(); });
+    actions.append(suite); suite.focus();
+  }
+  if(defi){ chrono=el("div","chrono","<i></i>"); chrono.setAttribute("role","timer"); w.f.append(chrono); }
+  plus(w.f,texte("div","question",x.question),zone,retour,actions);
+  if(clavier) w.voile.focus(); else options.firstChild.focus();
+  if(defi){
+    const t0=Date.now(); let sec=-1;
+    minuteur=setInterval(()=>{
+      if(jeton!==partie || !w.voile.isConnected){ arreter(); return; }
+      ecoule=(Date.now()-t0)/1000; const reste=Math.max(0,EXERCICES.tempsDefi-ecoule);
+      chrono.firstChild.style.transform=`scaleX(${reste/EXERCICES.tempsDefi})`; chrono.classList.toggle("presse",reste<=10);
+      chrono.setAttribute("aria-label",Math.ceil(reste)+" secondes restantes");
+      if(reste<=10 && Math.ceil(reste)!==sec){ sec=Math.ceil(reste); SONS.tic(); }
+      if(reste<=0) verifier(true);
+    },200);
+  }
+}
+
+/* ---------- bilan ---------- */
+function bilan(libre){
+  arreter();
+  const duree=etat.duree||Math.round((Date.now()-etat.debut)/1000); etat.duree=duree; etat.libre=libre;
+  const toutes=EXERCICES.salles.flatMap(s=>s.enigmes);
+  const total=score(), max=toutes.length*2, pct=Math.min(100,Math.round(total/max*100));
+  const temps=Math.floor(duree/60)+" min "+String(duree%60).padStart(2,"0")+" s";
+  const table={};
+  toutes.forEach(x=>{ const t=table[x.competence]||(table[x.competence]=[0,0]); t[1]++; const r=etat.res.get(x); if(r&&r.premier) t[0]++; });
+  const rates=toutes.filter(x=>etat.res.get(x) && !etat.res.get(x).premier);
+  const resume="Évasion du manoir (a, as, à)\nMode : "+(etat.mode==="defi"?"Défi":"Entraînement")+"\nRésultat : "+(libre?"évasion réussie":"évasion manquée")+"\nScore : "+total+" / "+max+" ("+pct+" %)\nTemps : "+temps+"\n"+Object.entries(table).map(([n,[ok,t]])=>"- "+n+" : "+ok+" / "+t).join("\n");
+
+  const e=ecran(manoir());
+  const t=el("h1","titre"); t.style.top="20px"; t.append(texte("span","",libre?"Libres !":"Piégés…"));
+  const c=el("div","centre"); c.style.cssText="top:150px;bottom:20px;flex-direction:column;flex-wrap:nowrap;gap:24px";
+  const stats=plus(el("div","rangee"),texte("div","puce",total+" / "+max),texte("div","puce",pct+" %"),texte("div","puce",temps));
+  const voir=(ruban,remplir)=>{ const w=fenetre(ruban), liste=el("div","defile"); remplir(liste); plus(w.f,liste,bouton("gros","Fermer",w.fermer)); };
+  const r1=plus(el("div","rangee"),
+    bouton("gros bleu","Compétences",()=>voir("Mes compétences",l=>Object.entries(table).forEach(([nom,[ok,n]])=>{ const d=el("div","comp"), j=el("div","jauge","<i></i>"); j.firstChild.style.width=(ok/n*100)+"%"; plus(d,texte("span","",nom),texte("b","",ok+" / "+n),j); l.append(d); }))),
+    bouton("gros bleu","Correction",()=>voir("Correction",l=>toutes.forEach(x=>{ const r=etat.res.get(x); if(!r) return; const d=el("div","ligne"); d.style.borderColor=r.premier?"#37b24d":"#e03131"; plus(d,texte("b","",(r.premier?"✓ ":"✗ ")+x.question),el("br"),texte("span","","Réponse : "+(x.bonne||x.accepte[0]).replace(/\.$/,"")+". "+x.explication)); l.append(d); }))));
+  const copier=bouton("gros bleu","Copier mon résultat",()=>{
+    const secours=()=>voir("Mon résultat",l=>{ const z=el("textarea"); z.value=resume; z.readOnly=true; l.append(z); z.select(); });
+    if(navigator.clipboard) navigator.clipboard.writeText(resume).then(()=>copier.textContent="Résultat copié !",secours); else secours();
+  });
+  r1.append(copier);
+  const r2=el("div","rangee");
+  if(rates.length) r2.append(bouton("gros rose","Refaire mes erreurs ("+rates.length+")",()=>reviser(rates)));
+  r2.append(bouton("gros bat","Rejouer",accueil));
+  const p=el("div",libre?"content":"",dessin(heros)); p.style.cssText="width:150px;flex:none;line-height:0";
+  plus(c,etoiles(pct>=80?3:pct>=50?2:1),stats,r1,r2,p);
+  plus(e,t,c,barreOutils(accueil));
+  if(libre){ SONS.gagne(); confettis(110); }
+}
+function reviser(liste){
+  let k=0, ok=0;
+  const suivante=()=>{
+    if(k>=liste.length){ const w=fenetre("Révision terminée"); plus(w.f,texte("div","question",ok+" / "+liste.length+" erreur(s) corrigée(s)."),bouton("gros","Retour au bilan",()=>bilan(etat.libre))); return; }
+    enigme(0,{ x:liste[k++], ok:()=>ok++, suite:suivante });
+  };
+  suivante();
+}
+accueil();
+})();
+</script>
+</body>
+</html>

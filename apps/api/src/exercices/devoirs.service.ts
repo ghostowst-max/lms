@@ -23,6 +23,10 @@ type Modifier = z.infer<typeof modifierDevoirSchema>;
 type Evaluation = z.infer<typeof evaluationManuelleSchema>;
 
 const arrondi = (n: number): number => Math.round(n * 100) / 100;
+const META_DEVOIR = {
+  matiere: { select: { nom: true, code: true } },
+  classe: { select: { nom: true, niveau: { select: { id: true, nom: true } } } },
+} satisfies Prisma.DevoirInclude;
 
 interface LigneDetail {
   exerciceId: string;
@@ -169,13 +173,16 @@ export class DevoirsService {
     const rows = await db.devoir.findMany({
       where,
       orderBy: { fermeLe: 'desc' },
-      include: { items: { select: { points: true } } },
+      include: { ...META_DEVOIR, items: { select: { points: true } } },
     });
     return rows.map((d) => ({
       id: d.id,
       titre: d.titre,
+      consigne: d.consigne,
       classeId: d.classeId,
+      classe: d.classe,
       matiereId: d.matiereId,
+      matiere: d.matiere,
       ouvreLe: d.ouvreLe,
       fermeLe: d.fermeLe,
       nbExercices: d.items.length,
@@ -184,10 +191,10 @@ export class DevoirsService {
   }
 
   /** Charge un devoir visible par l'utilisateur (élève : inscrit et devoir ouvert). */
-  private async visible(user: AuthUser, id: string) {
+  async visible(user: AuthUser, id: string) {
     const d = await this.db(user).devoir.findFirst({
       where: { id },
-      include: { items: { orderBy: { ordre: 'asc' } } },
+      include: { ...META_DEVOIR, items: { orderBy: { ordre: 'asc' } } },
     });
     if (!d) throw new NotFoundException('Devoir introuvable');
     if (user.role === 'ELEVE') {
@@ -219,7 +226,9 @@ export class DevoirsService {
       titre: d.titre,
       consigne: d.consigne,
       classeId: d.classeId,
+      classe: d.classe,
       matiereId: d.matiereId,
+      matiere: d.matiere,
       ouvreLe: d.ouvreLe,
       fermeLe: d.fermeLe,
       ouvert: new Date() >= d.ouvreLe && new Date() <= d.fermeLe,
@@ -234,6 +243,13 @@ export class DevoirsService {
     if (user.role !== 'ELEVE') return base;
     const [moi] = await this.calculer(user, d, [user.id]);
     return { ...base, mesResultats: moi ?? null };
+  }
+
+  async exerciceStudio(user: AuthUser, devoirId: string, exerciceId: string) {
+    const devoir = await this.visible(user, devoirId);
+    const item = devoir.items.find((i) => i.exerciceId === exerciceId);
+    if (!item) throw new NotFoundException('Exercice introuvable dans ce devoir');
+    return { devoirId, versionId: item.exerciceVersionId };
   }
 
   // ---------------------------------------------------------------------------

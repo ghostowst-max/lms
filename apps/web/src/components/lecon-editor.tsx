@@ -12,11 +12,12 @@ import TableRow from '@tiptap/extension-table-row';
 import TableCell from '@tiptap/extension-table-cell';
 import TableHeader from '@tiptap/extension-table-header';
 import { idYoutube, lienSur, MediaInfo, NoeudDoc } from '@lms/shared';
-import { Alert, Button, Input, Select, Textarea } from './ui';
+import { Alert, Button, Icon, ICON_PATHS, Input, Select, Textarea } from './ui';
 import { formuleHtml } from './rich-content';
 import { api, ApiError, apiEnvoi } from '@/lib/api';
 import { ExerciceRow } from '@/lib/exercices';
 import { useLoad } from '@/lib/use-load';
+import { Link as NavigationLink } from '@/i18n/navigation';
 
 /** Formule LaTeX en bloc (rendue par KaTeX, y compris dans l'éditeur). */
 const MathNode = Node.create({
@@ -231,6 +232,7 @@ export function LeconEditor({
   cours?: string;
 }) {
   const t = useTranslations('cours.editor');
+  const st = useTranslations('cours.studio');
   const [etat, setEtat] = useState<Etat>('saved');
   const [panneau, setPanneau] = useState<Panneau>(null);
   const [latex, setLatex] = useState('');
@@ -303,13 +305,14 @@ export function LeconEditor({
     }
     enCours.current = true;
     setEtat('saving');
+    const documentEnvoye = editor.state.doc;
     try {
       const r = await api<{ revision: number }>(`/lecons/${leconId}/contenu`, {
         method: 'PUT',
         body: { contenu: editor.getJSON(), revision: rev.current },
       });
       rev.current = r.revision;
-      setEtat('saved');
+      setEtat(editor.state.doc.eq(documentEnvoye) ? 'saved' : 'unsaved');
       setErreur(null);
       onSaved?.();
     } catch (e) {
@@ -521,6 +524,28 @@ export function LeconEditor({
 
   return (
     <div>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        {etat === 'saved' ? (
+          <NavigationLink
+            href={`/cours/${coursId}/studio/lecons/${leconId}`}
+            className="btn btn-primary"
+            target="_blank"
+            rel="noopener"
+            aria-label={st('openLesson')}
+          >
+            <Icon d={ICON_PATHS.play} size={18} />
+            {st('open')}
+          </NavigationLink>
+        ) : (
+          <>
+            <Button disabled>
+              <Icon d={ICON_PATHS.play} size={18} />
+              {st('open')}
+            </Button>
+            <p className="text-sm text-muted">{st('waitForSave')}</p>
+          </>
+        )}
+      </div>
       <div className="card overflow-hidden">
         <Barre editor={editor} ouvrir={ouvrir} panneau={panneau} />
         {panneau === 'ia' && (

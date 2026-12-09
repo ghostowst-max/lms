@@ -4,9 +4,11 @@ import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Alert, Badge, Button, Icon, ICON_PATHS, Input, Select, useToast } from './ui';
 import { EditableTitle } from './editable-title';
+import { SuppressionContenu } from './suppression-contenu';
 import { JeuxCours } from './jeux';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
 import { TON_STATUT_COURS } from '@/lib/cours';
 import { Ref } from '@/lib/exercices';
 import { useLoad } from '@/lib/use-load';
@@ -38,8 +40,10 @@ export interface CoursDetail {
   droit: string;
   peutGerer: boolean;
   peutEcrire: boolean;
+  peutAjouter?: boolean;
+  auteurId?: string;
   classeIds: string[];
-  partages: { enseignantId: string; droit: 'LECTURE' | 'EDITION'; nom: string }[];
+  partages: { enseignantId: string; droit: 'LECTURE' | 'AJOUT' | 'EDITION'; nom: string }[];
   modules: Module[];
 }
 
@@ -138,6 +142,7 @@ export function CoursManager({ id }: { id: string }) {
   const c = useTranslations('common');
   const toast = useToast();
   const router = useRouter();
+  const { user } = useAuth();
   const { data, reload, error } = useLoad<CoursDetail>(`/cours/${id}`);
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
@@ -167,18 +172,29 @@ export function CoursManager({ id }: { id: string }) {
           </div>
           {data.description && <p className="mt-1.5 max-w-2xl text-muted">{data.description}</p>}
         </div>
-        <Button
-          variant="secondary"
-          onClick={() =>
-            run(async () => {
-              const copie = await api<{ id: string }>(`/cours/${id}/dupliquer`, { method: 'POST' });
-              router.push(`/cours/${copie.id}`);
-            }, t('duplicated'))
-          }
-        >
-          <Icon d={ICON_PATHS.copy} size={18} />
-          {t('duplicate')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={`/cours/${id}`} className="btn btn-primary">
+            <Icon d={ICON_PATHS.play} size={18} />
+            {t('studio.viewAsStudent')}
+          </Link>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              run(async () => {
+                const copie = await api<{ id: string }>(`/cours/${id}/dupliquer`, {
+                  method: 'POST',
+                });
+                router.push(`/cours/${copie.id}/edition`);
+              }, t('duplicated'))
+            }
+          >
+            <Icon d={ICON_PATHS.copy} size={18} />
+            {t('duplicate')}
+          </Button>
+          {data.peutGerer && (
+            <SuppressionContenu type="cours" id={id} titre={data.titre} retour="/cours" />
+          )}
+        </div>
       </header>
 
       <div className={`grid gap-6 ${data.peutGerer ? 'xl:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
@@ -345,7 +361,7 @@ export function CoursManager({ id }: { id: string }) {
         {data.peutGerer && (
           <aside className="flex flex-col gap-6">
             <Publication cours={data} onChange={reload} />
-            <Partage cours={data} onChange={reload} />
+            {user?.role === 'ADMINISTRATEUR' && <Partage cours={data} onChange={reload} />}
           </aside>
         )}
       </div>
@@ -439,7 +455,7 @@ function Publication({ cours, onChange }: { cours: CoursDetail; onChange: () => 
   );
 }
 
-function Partage({ cours, onChange }: { cours: CoursDetail; onChange: () => void }) {
+export function Partage({ cours, onChange }: { cours: CoursDetail; onChange: () => void }) {
   const t = useTranslations('cours.share');
   const c = useTranslations('common');
   const toast = useToast();
@@ -466,7 +482,7 @@ function Partage({ cours, onChange }: { cours: CoursDetail; onChange: () => void
     }
   }
 
-  const liste = enseignants.data ?? [];
+  const liste = (enseignants.data ?? []).filter((e) => e.id !== cours.auteurId);
   return (
     <section aria-labelledby="partage" className="card p-5 sm:p-6">
       <h2 id="partage" className="mb-4 flex items-center gap-2.5 text-lg">
@@ -484,6 +500,7 @@ function Partage({ cours, onChange }: { cours: CoursDetail; onChange: () => void
           >
             <option value="">{t('noAccess')}</option>
             <option value="LECTURE">{t('read')}</option>
+            <option value="AJOUT">{t('add')}</option>
             <option value="EDITION">{t('edit')}</option>
           </Select>
         ))}

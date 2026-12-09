@@ -1,4 +1,23 @@
 {
+  "suppression": {
+    "cours": {
+      "action": "Delete course",
+      "confirmation": "Remove “{titre}” from the library and the student area?",
+      "succes": "Course deleted."
+    },
+    "exercices": {
+      "action": "Delete exercise",
+      "confirmation": "Remove “{titre}” from the exercise library?",
+      "succes": "Exercise deleted.",
+      "utilise": "This exercise is used in an assignment or a course unit. Remove it from those items before deleting it."
+    },
+    "devoirs": {
+      "action": "Delete assignment",
+      "confirmation": "Delete “{titre}”? Students will lose access to the assignment and grades will no longer be available from its page.",
+      "succes": "Assignment deleted."
+    },
+    "enCours": "Deleting…"
+  },
   "common": {
     "appName": "Education Time",
     "skipToContent": "Skip to main content",
@@ -261,7 +280,9 @@
       "genreNone": "Not set",
       "genreF": "Girl",
       "genreM": "Boy",
-      "genreSaved": "Avatar saved."
+      "genreSaved": "Avatar saved.",
+      "teacherAccess": "Teacher access",
+      "teacherAccessHint": "Choose what each teacher can do in this course: only view it, add activities and exercises to it, or edit it fully."
     },
     "ia": {
       "title": "Artificial intelligence",
@@ -294,6 +315,207 @@
     }
   },
   "exercices": {
+    "emplacement": {
+      "title": "Course placement",
+      "course": "Course",
+      "section": "Section",
+      "subsection": "Subsection",
+      "unit": "Unit",
+      "choose": "Select…",
+      "none": "Standalone exercise",
+      "noCourses": "No editable course is available for this exercise.",
+      "noUnits": "This course has no units. Add one from the course page.",
+      "incomplete": "Select the section, subsection and unit.",
+      "attach": "Link to a unit",
+      "attached": "Exercise added to the unit draft.",
+      "noneLinked": "This exercise is not linked to a unit."
+    },
+    "generation": {
+      "intro": "Choose a unit and a template, then review the exercise drafted by AI.",
+      "creationMethod": "Creation method",
+      "withAi": "Create with AI",
+      "manual": "Write manually",
+      "choose": "Exercise templates",
+      "subject": "Focus topic (optional)",
+      "instructions": "Additional instructions (optional)",
+      "preview": "Preview",
+      "previewFor": "Preview the “{name}” template",
+      "previewNote": "Try the template with its sample questions.",
+      "useModel": "Choose this template",
+      "generate": "Generate exercise",
+      "working": "Generating…",
+      "invalid": "The AI draft does not match the template. Please try again.",
+      "noAssignment": "No level is available for this subject.",
+      "review": "Review the draft",
+      "reviewNote": "Check the instructions and answer key before saving. You can edit the draft.",
+      "change": "Change settings",
+      "save": "Save draft",
+      "cardsHint": "Select a card, then match it with a card from the other set.",
+      "linkHint": "Choose an item, then connect it to its match in the other column.",
+      "cardsFirst": "First set of cards",
+      "cardsSecond": "Second set of cards",
+      "dragHint": "Drag each item to the correct area or use the lists below.",
+      "models": {
+        "choix-unique": {
+          "name": "Single choice",
+          "hint": "One correct answer among several options."
+        },
+        "choix-multiple": {
+          "name": "Multiple choice",
+          "hint": "More than one answer may be correct."
+        },
+        "relier-fleches": {
+          "name": "Match with arrows",
+          "hint": "Match words, definitions or items."
+        },
+        "glisser-deposer": {
+          "name": "Drag and drop",
+          "hint": "Place items in the correct categories."
+        },
+        "de-cartes": {
+          "name": "Card matching",
+          "hint": "Pair cards from the two sets."
+        },
+        "reformuler-phrases": {
+          "name": "Rephrase sentences",
+          "hint": "Put words or chunks of text in order."
+        },
+        "expression-ecrite": {
+          "name": "Writing task",
+          "hint": "Write a response that is assessed using criteria."
+        },
+        "quiz": {
+          "name": "Quiz",
+          "hint": "Single choice, multiple choice and true/false, several questions."
+        },
+        "classer": {
+          "name": "Sort",
+          "hint": "Sort items into 2 to 4 categories."
+        },
+        "ordre": {
+          "name": "Put in order",
+          "hint": "Timeline, steps, sentence or numbers to order."
+        },
+        "associer": {
+          "name": "Match",
+          "hint": "Connect with lines or find the pairs (memory)."
+        },
+        "trous": {
+          "name": "Fill in the blanks",
+          "hint": "Words to place from a bank or to type."
+        },
+        "peche-aux-mots": {
+          "name": "Word fishing",
+          "hint": "Catch the right fish to complete the sentence (CE2 – CM1)."
+        },
+        "course-jungle": {
+          "name": "Jungle race",
+          "hint": "Animal race: complete each sentence (CE2 – CM1)."
+        },
+        "combat-dinos": {
+          "name": "Dino battle",
+          "hint": "Dinosaur duel on multiplication tables (CE2 – CM1)."
+        },
+        "morpion-galactique": {
+          "name": "Galactic tic-tac-toe",
+          "hint": "Line up 3 stars by completing two-gap sentences (CE2 – CM1)."
+        },
+        "evasion-manoir": {
+          "name": "Mansion escape",
+          "hint": "Escape game with 3 rooms of riddles (CM2 – 6th)."
+        }
+      },
+      "levelFilter": "Model level",
+      "allLevels": "All levels",
+      "levels": {
+        "CP-CE1": "CP – CE1",
+        "CE2-CM1": "CE2 – CM1",
+        "CM2-6E": "CM2 – 6th"
+      },
+      "activityReview": "Activity suggested by the AI",
+      "activityNote": "The game is the chosen model; the AI only filled in its data. Play it to check it before creating it.",
+      "createActivity": "Create the activity",
+      "activityCreated": "Activity created and added to the unit.",
+      "palette": "Colour palette",
+      "palettes": {
+        "original": "Original",
+        "ocean": "Ocean",
+        "foret": "Forest",
+        "coucher": "Sunset",
+        "lavande": "Lavender",
+        "bonbon": "Candy",
+        "ardoise": "Slate (calm)",
+        "menthe": "Mint"
+      }
+    },
+    "library": {
+      "intro": "Find and filter exercises, then open them to review their answer keys and student responses.",
+      "tagsPlaceholder": "Separate with commas",
+      "availability": "Availability",
+      "notPractice": "Outside free practice",
+      "mine": "My exercises only",
+      "details": "Details",
+      "detailsFor": "Details for “{title}”",
+      "noResults": "No exercises match the filters.",
+      "pageEmpty": "This page is empty. Go back to the previous page.",
+      "advanced": "Advanced search (filters)"
+    },
+    "detail": {
+      "exercise": "Exercise",
+      "notFound": "Exercise unavailable.",
+      "attempts": "Student responses",
+      "settings": "Information",
+      "answerKey": "Answer key",
+      "version": "Version {n}",
+      "enabled": "Yes",
+      "disabled": "No",
+      "unlimited": "Unlimited",
+      "created": "Created",
+      "updated": "Updated",
+      "skills": "Skills",
+      "parameter": "{name} from {min} to {max}",
+      "integer": "integer",
+      "decimal": "decimal",
+      "filterAttempts": "Filter responses",
+      "scope": "Each row represents one attempt you have access to.",
+      "findStudent": "Search for a student",
+      "verdict": "Result",
+      "errorsOnly": "Incorrect and partial answers",
+      "context": "Context",
+      "answeredFrom": "Answered from",
+      "answeredUntil": "Answered through",
+      "attemptCount": "{count, plural, one {# attempt} other {# attempts}}",
+      "noMatchingAttempts": "No attempts match the filters.",
+      "noAttempts": "There are no student responses you can access for this exercise.",
+      "formerStudent": "Anonymized student",
+      "duration": "{seconds} s",
+      "hintsUsed": "{count, plural, one {# hint used} other {# hints used}}",
+      "timeExceeded": "Time limit exceeded.",
+      "responseUnavailable": "Details for this response are unavailable.",
+      "manualGrade": "Manual grading",
+      "unknownChoice": "Unknown choice",
+      "selected": "Selected",
+      "unselected": "Unselected",
+      "answer": "Answer",
+      "numericExpected": "{value} (tolerance {tolerance})",
+      "emptyValue": "—",
+      "comparison": "Student response and answer key",
+      "element": "Item",
+      "submitted": "Student response",
+      "expected": "Expected answer",
+      "results": {
+        "CORRECT": "Correct",
+        "PARTIEL": "Partial",
+        "INCORRECT": "Incorrect",
+        "EN_ATTENTE": "Pending",
+        "EVALUE": "Graded"
+      },
+      "contexts": {
+        "DEVOIR": "Assignment",
+        "LECON": "Lesson",
+        "ENTRAINEMENT": "Free practice"
+      }
+    },
     "title": "Exercise bank",
     "new": "New exercise",
     "newTitle": "New exercise",
@@ -432,9 +654,47 @@
       "aiNote": "Explanation suggested by the AI: if in doubt, ask your teacher.",
       "aiQuota": "You have used all your AI help for today. Come back tomorrow!",
       "aiError": "The AI could not answer. Try again in a moment."
+    },
+    "parcours": {
+      "chooseSubject": "1. Choose a subject",
+      "chooseSubjectHint": "Your exercises are organised by subject, then by course unit.",
+      "subjects": "Subjects",
+      "path": "Path",
+      "chooseUnit": "2. Choose a unit of {subject}",
+      "chooseUnitHint": "Open a course, then click a unit to see its exercises.",
+      "allOfSubject": "See all exercises of this subject",
+      "noCourses": "No course in this subject yet.",
+      "noUnits": "This course has no unit yet."
     }
   },
   "devoirs": {
+    "library": {
+      "class": "Class",
+      "intro": "Find your class assignments and open their responses and results.",
+      "placeholder": "Title, instructions, class or subject…",
+      "from": "Due from",
+      "until": "Due through",
+      "details": "Details",
+      "detailsFor": "Details for “{title}”",
+      "count": "{count, plural, one {# exercise} other {# exercises}} · {points, number} pts",
+      "sorts": {
+        "proches": "Deadline, earliest first",
+        "recents": "Deadline, latest first",
+        "titre": "Title (A–Z)"
+      },
+      "overview": "Assignment overview",
+      "rubric": "Exercises and points",
+      "points": "{points, number} pts",
+      "findStudent": "Search for a student",
+      "submission": "Submission status",
+      "allSubmissions": "All statuses",
+      "submissions": {
+        "complet": "Submitted",
+        "partiel": "Partly submitted",
+        "absent": "Not submitted",
+        "correction": "Awaiting grading"
+      }
+    },
     "title": "Assignments",
     "myTitle": "My assignments",
     "new": "New assignment",
@@ -512,6 +772,91 @@
     "aiFooterStudent": "Review suggested by the AI from your answers. If in doubt, ask your teacher."
   },
   "cours": {
+    "studentSubjects": {
+      "title": "My subjects",
+      "intro": "Choose a subject to see its courses.",
+      "view": "View courses",
+      "viewFor": "View courses for {subject}",
+      "back": "Back to my subjects",
+      "MATH": "Mathematics",
+      "AR": "Arabic",
+      "FR": "French",
+      "INFO": "Computer science",
+      "SCI": "Science",
+      "HG": "History and geography",
+      "EN": "English",
+      "ARTS": "Visual arts",
+      "other": "Other courses",
+      "count": "{count, plural, =0 {No courses} one {# course} other {# courses}}",
+      "empty": "There are no published courses in this subject yet."
+    },
+    "library": {
+      "title": "Courses and activities",
+      "intro": "Find your courses and the activities available to your classes.",
+      "introCourses": "Browse the courses you have access to.",
+      "filters": "Library filters",
+      "unit": "Unit",
+      "allUnits": "All units",
+      "type": "Content type",
+      "search": "Search",
+      "placeholder": "Title, description, subject or class…",
+      "all": "All",
+      "from": "Updated from",
+      "until": "Updated through",
+      "invalidDates": "The end date must be on or after the start date.",
+      "sort": "Sort by",
+      "reset": "Reset filters",
+      "results": "Results",
+      "count": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "empty": "Your library is empty.",
+      "noResults": "No results match these filters.",
+      "courseError": "Courses could not be loaded.",
+      "activityError": "Activities could not be loaded.",
+      "pagination": "Result pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}",
+      "range": "{start}–{end} of {total}",
+      "lessons": "{count, plural, one {# lesson} other {# lessons}}",
+      "updated": "Updated {date}",
+      "openStudio": "Studio — preview “{title}”",
+      "types": {
+        "tous": "All",
+        "cours": "Courses",
+        "activite": "Activities"
+      },
+      "labels": {
+        "cours": "Course",
+        "activite": "Activity"
+      },
+      "statuses": {
+        "ACTIVE": "Activity available",
+        "PLANIFIE": "Scheduled"
+      },
+      "sorts": {
+        "recent": "Recently updated",
+        "ancien": "Oldest update first",
+        "titre": "Title (A–Z)"
+      }
+    },
+    "studio": {
+      "backToDetail": "Back to details",
+      "backToAssignment": "Back to assignment preview",
+      "preview": {
+        "exercice": "Try the exercise in the student view. Studio answers are simulations.",
+        "devoir": "Preview the assignment as it appears during its opening period. Studio answers are simulations."
+      },
+      "open": "Studio",
+      "openLesson": "Studio – open the student preview in a new tab",
+      "title": "Studio · Student preview",
+      "description": "Preview the draft and try the exercises. Studio attempts stay out of student results.",
+      "backToEditor": "Back to the editor",
+      "backToLesson": "Back to the lesson",
+      "empty": "Add a lesson to the course to see it in Studio.",
+      "waitForSave": "Studio will be available once the draft is saved.",
+      "viewAsStudent": "Student view",
+      "backToPreview": "Back to student view"
+    },
     "title": "Courses",
     "myTitle": "My courses",
     "new": "New course",
@@ -581,9 +926,10 @@
       "title": "Sharing with teachers",
       "none": "No other teacher.",
       "noAccess": "No access",
-      "read": "Read",
-      "edit": "Read and edit",
-      "saved": "Sharing saved."
+      "read": "Read only (cannot change anything)",
+      "edit": "Edit the whole course",
+      "saved": "Sharing saved.",
+      "add": "Add activities and exercises"
     },
     "skills": {
       "title": "Targeted skills",
@@ -731,7 +1077,26 @@
         "errOther": "Upload failed. Check the connection and try again."
       }
     },
-    "newAi": "✨ Create a course with AI"
+    "newAi": "Create with AI",
+    "parcours": {
+      "intro": "Pick a subject, then open a course: you see it like your students. The Studio button opens the editing console.",
+      "chooseSubject": "Choose a subject",
+      "chooseSubjectHint": "Your courses are organised by subject.",
+      "allCourses": "See all courses",
+      "newCourse": "Create a course"
+    },
+    "tableau": {
+      "subtitle": "Your courses, organised by subject. Click a course to see it like your students; Studio to edit it.",
+      "statCourses": "{count, plural, one {# course} other {# courses}}",
+      "statPublished": "{count} published",
+      "statDrafts": "{count, plural, one {# draft} other {# drafts}}",
+      "subjects": "Subjects",
+      "allSubjects": "All subjects",
+      "search": "Search a course…",
+      "status": "Status",
+      "allStatuses": "All",
+      "noResult": "No course matches your search."
+    }
   },
   "superAdmin": {
     "title": "Platform console",
@@ -814,7 +1179,9 @@
     "main": "Main navigation",
     "dashboard": "Dashboard",
     "courses": "Courses",
-    "myCourses": "My courses",
+    "mySubjects": "My subjects",
+    "hideMenu": "Hide menu",
+    "showMenu": "Show menu",
     "exercises": "Exercises",
     "homework": "Assignments",
     "myHomework": "My assignments",
@@ -2152,6 +2519,33 @@
       "few": "at least {n} needed in “{champ}”.",
       "many": "no more than {n} in “{champ}”.",
       "number": "“{champ}” must be a valid whole number."
-    }
+    },
+    "modelsTitle": "Game templates",
+    "modelsIntro": "Pick the class, then give a ready-made game: the link and QR code are created right away.",
+    "giveModel": "Give to the class",
+    "search": "Search an activity",
+    "allClasses": "All classes",
+    "noMatch": "No activity matches.",
+    "models": {
+      "chenille-gourmande": "The alphabet, letter order and spelling.",
+      "moustache-le-pecheur": "Catch the right letters, syllables and words.",
+      "rainette-la-grenouille": "Order numbers and count by 1s, 2s, 5s and 10s.",
+      "zap-la-fusee": "Mental maths: additions, subtractions, complements to 10 and doubles.",
+      "marmottes-et-horloges": "Telling the time: o’clock, half past, quarter past and quarter to.",
+      "hibou-magicien": "Memory: match numbers and quantities, capitals and lowercase, pictures and words."
+    },
+    "howTitle": "How do you want to create the activity?",
+    "how": {
+      "modele": "A ready-made game template",
+      "composer": "I compose my own game",
+      "ia": "Have the AI create it"
+    },
+    "errAi": "The AI is not available right now.",
+    "errSubject": "Describe the activity topic (at least 3 characters).",
+    "aiHelp": "The AI writes the questions, pairs or sequences, then picks the game that fits. You can try it before giving it to students.",
+    "aiSubject": "Activity topic",
+    "aiNotions": "Concepts to practise, one per line (optional)",
+    "createAi": "Create with the AI and get the QR code",
+    "createModel": "Give this game and get the QR code"
   }
 }

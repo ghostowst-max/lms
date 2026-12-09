@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Alert, Icon, ICON_PATHS } from './ui';
 import { IconeUnite, sansNumero, UniteArbre } from './courseware';
-import { EnTeteMatiere, Jauge, styleMatiere } from './enfant';
+import { Jauge, PhotoCours, styleMatiere } from './enfant';
 import { JeuxCours } from './jeux';
 import { ArbreEleve } from './lecon-reader';
 import { Link } from '@/i18n/navigation';
@@ -18,12 +18,14 @@ const etatDe = (l: UniteArbre): Etat =>
  * Plan d'un cours publié pour l'élève, façon Open edX : bandeau, progression, puis le plan en
  * accordéons — Section > Sous-section > Unités (icône du type, état, « Reprendre ici »).
  */
-export function CoursEleve({ id }: { id: string }) {
+export function CoursEleve({ id, studio = false }: { id: string; studio?: boolean }) {
+  const coursPath = `/cours/${id}${studio ? '/studio' : ''}`;
+  const st = useTranslations('cours.studio');
   const t = useTranslations('cours.reader');
   const types = useTranslations('cours.reader.types');
   const e = useTranslations('enfant');
   const c = useTranslations('common');
-  const { data, error } = useLoad<ArbreEleve>(`/cours/${id}/lecture`);
+  const { data, error } = useLoad<ArbreEleve>(studio ? coursPath : `${coursPath}/lecture`);
   const [ouvertes, setOuvertes] = useState<Set<string>>(new Set());
 
   // Ouvre par défaut la section qui contient l'unité à reprendre.
@@ -55,8 +57,13 @@ export function CoursEleve({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="card overflow-hidden">
-        <EnTeteMatiere style={s} className="h-32 sm:h-40" />
+      <header className="card overflow-hidden md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <PhotoCours
+          titre={data.titre}
+          matiere={data.matiere}
+          matiereCode={data.matiereCode}
+          className="aspect-[2/1] md:aspect-auto md:min-h-48"
+        />
         <div className="flex flex-col gap-4 p-6 sm:p-8">
           <span className="flex flex-wrap gap-2">
             {data.matiere && (
@@ -86,7 +93,7 @@ export function CoursEleve({ id }: { id: string }) {
           </div>
           {reprise && (
             <p>
-              <Link href={`/cours/${id}/lecons/${reprise.id}`} className="btn btn-primary text-lg">
+              <Link href={`${coursPath}/lecons/${reprise.id}`} className="btn btn-primary text-lg">
                 <Icon d={ICON_PATHS.play} size={20} />
                 {faites === 0 && reprise.position === 0
                   ? t('start')
@@ -97,7 +104,7 @@ export function CoursEleve({ id }: { id: string }) {
         </div>
       </header>
 
-      <JeuxCours coursId={id} editable={false} />
+      <JeuxCours coursId={id} editable={false} studio={studio} />
 
       <section aria-labelledby="plan-cours" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -117,6 +124,7 @@ export function CoursEleve({ id }: { id: string }) {
           )}
         </div>
 
+        {studio && plat.length === 0 && <p className="card p-5 text-muted">{st('empty')}</p>}
         <nav aria-label={t('outline')} className="flex flex-col gap-4">
           {data.modules.map((m, i) => {
             const unites = m.chapitres.flatMap((ch) => ch.lecons);
@@ -204,7 +212,7 @@ export function CoursEleve({ id }: { id: string }) {
                             return (
                               <li key={l.id}>
                                 <Link
-                                  href={`/cours/${id}/lecons/${l.id}`}
+                                  href={`${coursPath}/lecons/${l.id}`}
                                   className={`group flex min-h-14 items-center gap-3 rounded-2xl border-2 bg-surface px-3 py-2 shadow-[0_3px_0_var(--relief)] transition-transform hover:-translate-y-0.5 hover:border-primary ${
                                     ici ? 'border-primary' : 'border-border'
                                   }`}

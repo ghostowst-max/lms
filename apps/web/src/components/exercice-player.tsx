@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Alert, Button, Icon, ICON_PATHS, Input, Select } from './ui';
 import { Mascot } from './mascot';
+import { CadreExerciceModele } from './cadre-exercice-modele';
 import { api, ApiError } from '@/lib/api';
 import { TexteGras } from './maitrise';
 import { Jeu, ResultatTrace, segmenterTrous } from '@/lib/exercices';
@@ -32,7 +33,7 @@ function initiale(jeu: Jeu): Rep {
     case 'GLISSER_DEPOSER':
       return { type: jeu.type, placements: {} };
     case 'CLASSEMENT':
-      return { type: jeu.type, ordre: asItems(c['elements']).map((e) => e.id) };
+      return { type: jeu.type, ordre: jeu.modele ? [] : asItems(c['elements']).map((e) => e.id) };
     case 'REPONSE_COURTE':
     case 'OUVERTE':
       return { type: jeu.type, texte: '' };
@@ -46,25 +47,32 @@ export function ExercicePlayer({
   devoirId,
   leconId,
   onDone,
+  studioPath,
 }: {
   exerciceId: string;
   devoirId?: string;
   leconId?: string;
   onDone?: () => void;
+  studioPath?: string;
 }) {
   const t = useTranslations('exercices.player');
+  const g = useTranslations('exercices.generation');
   const e = useTranslations('enfant');
   const c = useTranslations('common');
-  const [jeu, setJeu] = useState<Jeu | null>(null);
+  const [jeu, setJeu] = useState<(Jeu & { indicesStudio?: string[] }) | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rep, setRep] = useState<Rep>({});
-  const [resultat, setResultat] = useState<ResultatTrace | null>(null);
+  const [resultat, setResultat] = useState<Pick<
+    ResultatTrace,
+    'resultat' | 'tentative' | 'explication'
+  > | null>(null);
   // Identifiant de la trace = reponseId envoyé (clé primaire côté serveur) : pour l'aide de l'IA.
   const [traceId, setTraceId] = useState<string | null>(null);
   const [indices, setIndices] = useState<string[]>([]);
   const [envoi, setEnvoi] = useState(false);
   const [reste, setReste] = useState<number | null>(null);
   const debut = useRef(0);
+  const expirationEnvoyee = useRef(false);
   // Un identifiant par tentative : un renvoi apres coupure reseau reste sans effet (idempotence).
   const reponseId = useRef('');
   const qs = devoirId ? `?devoirId=${devoirId}` : leconId ? `?leconId=${leconId}` : '';
@@ -73,18 +81,22 @@ export function ExercicePlayer({
     setJeu(null);
     setResultat(null);
     setIndices([]);
+    setTraceId(null);
     setErreur(null);
     try {
-      const j = await api<Jeu>(`/exercices/${exerciceId}/jouer${qs}`);
+      const j = await api<Jeu & { indicesStudio?: string[] }>(
+        studioPath ?? `/exercices/${exerciceId}/jouer${qs}`,
+      );
       setJeu(j);
       setRep(initiale(j));
       reponseId.current = crypto.randomUUID();
       debut.current = performance.now();
+      expirationEnvoyee.current = false;
       setReste(j.dureeMaxSec);
     } catch (e) {
       setErreur(e instanceof ApiError && e.status === 403 ? t('unavailable') : c('genericError'));
     }
-  }, [exerciceId, qs, t, c]);
+  }, [exerciceId, qs, studioPath, t, c]);
 
   useEffect(() => {
     void charger();
@@ -95,6 +107,18 @@ export function ExercicePlayer({
       if (!jeu || envoi || resultat) return;
       setEnvoi(true);
       try {
+        const dureeMs = Math.round(performance.now() - debut.current);
+        if (studioPath) {
+          const r = await api<Pick<ResultatTrace, 'resultat' | 'tentative' | 'explication'>>(
+            studioPath,
+            {
+              method: 'POST',
+              body: { exerciceVersionId: jeu.exerciceVersionId, reponse: donnees, dureeMs },
+            },
+          );
+          setResultat(r);
+          return r.resultat.statut;
+        }
         const r = await api<ResultatTrace>('/traces', {
           method: 'POST',
           body: {
@@ -104,7 +128,7 @@ export function ExercicePlayer({
             devoirId: jeu.devoirId ?? undefined,
             leconId: jeu.leconId ?? undefined,
             reponse: donnees,
-            dureeMs: Math.round(performance.now() - debut.current),
+            dureeMs,
             indicesUtilises: indices.length,
             repondueLe: new Date().toISOString(),
           },
@@ -112,13 +136,14 @@ export function ExercicePlayer({
         setTraceId(reponseId.current);
         setResultat(r);
         onDone?.();
+        return r.resultat.statut;
       } catch {
         setErreur(c('genericError'));
       } finally {
         setEnvoi(false);
       }
     },
-    [jeu, envoi, resultat, indices.length, onDone, c],
+    [jeu, envoi, resultat, indices.length, onDone, studioPath, c],
   );
 
   // Minuteur : envoi automatique à l'échéance.
@@ -127,15 +152,25 @@ export function ExercicePlayer({
   useEffect(() => {
     if (reste === null || resultat || !jeu) return;
     if (reste <= 0) {
-      void envoyer(repRef.current);
+      if (!envoi && !expirationEnvoyee.current) {
+        expirationEnvoyee.current = true;
+        void envoyer(repRef.current);
+      }
       return;
     }
     const id = setTimeout(() => setReste((r) => (r === null ? r : r - 1)), 1000);
     return () => clearTimeout(id);
-  }, [reste, resultat, jeu, envoyer]);
+  }, [reste, resultat, jeu, envoi, envoyer]);
 
   async function indiceSuivant() {
     if (!jeu) return;
+    if (studioPath) {
+      setIndices((l) => {
+        const indice = jeu.indicesStudio?.[l.length];
+        return indice === undefined ? l : [...l, indice];
+      });
+      return;
+    }
     try {
       const r = await api<{ texte: string }>(
         `/exercices/${jeu.exerciceId}/indices/${indices.length + 1}${qs}`,
@@ -157,6 +192,7 @@ export function ExercicePlayer({
   const co = jeu.contenu;
   const set = (patch: Rep) => setRep((r) => ({ ...r, ...patch }));
   const fige = !!resultat;
+  const modele = jeu.modele;
   const statut = resultat?.resultat.statut ?? 'INCORRECT';
   /** Carte de résultat : couleurs « en relief » et humeur de la mascotte selon le statut. */
   const ton = {
@@ -171,27 +207,35 @@ export function ExercicePlayer({
       onSubmit={submit}
       aria-labelledby="ex-titre"
       data-testid="player"
+      data-modele={modele}
       className="card overflow-hidden"
     >
       <div
-        className="bandeau-enfant relative flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8"
+        className={`relative flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8 ${modele ? '' : 'bandeau-enfant'}`}
         style={{ borderRadius: 0, boxShadow: 'none' }}
       >
-        <svg
-          viewBox="0 0 600 120"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full"
-        >
-          <circle cx="570" cy="10" r="70" fill="var(--hero-blob-1)" />
-          <circle cx="20" cy="120" r="45" fill="var(--hero-blob-2)" />
-          <circle cx="470" cy="95" r="8" fill="#ffd43b" />
-        </svg>
+        {!modele && (
+          <svg
+            viewBox="0 0 600 120"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <circle cx="570" cy="10" r="70" fill="var(--hero-blob-1)" />
+            <circle cx="20" cy="120" r="45" fill="var(--hero-blob-2)" />
+            <circle cx="470" cy="95" r="8" fill="#ffd43b" />
+          </svg>
+        )}
         <h1 id="ex-titre" className="relative text-[clamp(1.5rem,2.6vw,2rem)] leading-tight">
           {jeu.titre}
         </h1>
         <div className="relative flex flex-wrap items-center gap-2">
-          <span className="inline-flex min-h-7 items-center rounded-full bg-white px-3 text-sm font-bold text-primary-soft-fg">
+          {jeu.modele && (
+            <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-[#51289d]">
+              {g(`models.${jeu.modele}.name`)}
+            </span>
+          )}
+          <span className="inline-flex min-h-7 items-center rounded-full bg-white px-3 text-sm font-bold text-[#51289d]">
             {t('attempt', { n: jeu.tentative })}
             {jeu.tentativesMax ? ` / ${jeu.tentativesMax}` : ''}
           </span>
@@ -216,225 +260,246 @@ export function ExercicePlayer({
       <div className="px-5 py-6 sm:px-8 sm:py-8">
         {erreur && <Alert kind="error">{erreur}</Alert>}
 
-        <p className="mb-3 flex items-center gap-3 font-bold text-muted">
-          <Mascot size={48} mood="happy" />
-          {e('exRead')}
-        </p>
+        {modele && (
+          <CadreExerciceModele
+            key={reponseId.current}
+            jeu={jeu}
+            termine={fige}
+            onBrouillon={setRep}
+            onReponse={envoyer}
+          />
+        )}
+        {!modele && (
+          <>
+            <p className="mb-3 flex items-center gap-3 font-bold text-muted">
+              <Mascot size={48} mood="happy" />
+              {e('exRead')}
+            </p>
 
-        <fieldset disabled={fige || envoi} className="border-0 p-0">
-          <legend
-            className="mb-6 w-full whitespace-pre-wrap rounded-3xl border-2 border-border bg-surface-2 px-5 py-4 font-display text-xl font-semibold leading-relaxed text-text shadow-[0_4px_0_var(--relief)] sm:text-2xl"
-            data-testid="enonce"
-          >
-            {jeu.enonce}
-          </legend>
+            <fieldset disabled={fige || envoi} className="border-0 p-0">
+              <legend
+                className="mb-6 w-full whitespace-pre-wrap rounded-3xl border-2 border-border bg-surface-2 px-5 py-4 font-display text-xl font-semibold leading-relaxed text-text shadow-[0_4px_0_var(--relief)] sm:text-2xl"
+                data-testid="enonce"
+              >
+                {jeu.enonce}
+              </legend>
 
-          {jeu.type === 'QCM_UNIQUE' && (
-            <div className="grid gap-2.5">
-              {asItems(co['options']).map((o, i) => (
-                <label key={o.id} className="choice">
-                  <input
-                    type="radio"
-                    name="choix"
-                    checked={rep['choix'] === o.id}
-                    onChange={() => set({ choix: o.id })}
-                  />
-                  <Lettre i={i} />
-                  {o.texte}
-                </label>
-              ))}
-            </div>
-          )}
+              {jeu.type === 'QCM_UNIQUE' && (
+                <div className="grid gap-2.5">
+                  {asItems(co['options']).map((o, i) => (
+                    <label key={o.id} className="choice">
+                      <input
+                        type="radio"
+                        name="choix"
+                        checked={rep['choix'] === o.id}
+                        onChange={() => set({ choix: o.id })}
+                      />
+                      <Lettre i={i} />
+                      {o.texte}
+                    </label>
+                  ))}
+                </div>
+              )}
 
-          {jeu.type === 'QCM_MULTIPLE' && (
-            <div className="grid gap-2.5">
-              {asItems(co['options']).map((o, i) => {
-                const choix = rep['choix'] as string[];
-                return (
-                  <label key={o.id} className="choice">
-                    <input
-                      type="checkbox"
-                      checked={choix.includes(o.id)}
-                      onChange={() =>
+              {jeu.type === 'QCM_MULTIPLE' && (
+                <div className="grid gap-2.5">
+                  {asItems(co['options']).map((o, i) => {
+                    const choix = rep['choix'] as string[];
+                    return (
+                      <label key={o.id} className="choice">
+                        <input
+                          type="checkbox"
+                          checked={choix.includes(o.id)}
+                          onChange={() =>
+                            set({
+                              choix: choix.includes(o.id)
+                                ? choix.filter((x) => x !== o.id)
+                                : [...choix, o.id],
+                            })
+                          }
+                        />
+                        <Lettre i={i} />
+                        {o.texte}
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+
+              {jeu.type === 'VRAI_FAUX' && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {[true, false].map((v) => (
+                    <label key={String(v)} className="choice">
+                      <input
+                        type="radio"
+                        name="vf"
+                        checked={rep['valeur'] === v}
+                        onChange={() => set({ valeur: v })}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"
+                        style={{ background: v ? '#16a34a' : '#e5484d' }}
+                      >
+                        <Icon d={v ? ICON_PATHS.check : 'M6 6l12 12M18 6L6 18'} size={18} />
+                      </span>
+                      {v ? t('true') : t('false')}
+                    </label>
+                  ))}
+                </div>
+              )}
+
+              {jeu.type === 'TEXTE_A_TROUS' && (
+                <p className="text-xl font-semibold leading-[3.6rem] text-text">
+                  {segmenterTrous(String(co['texte'] ?? '')).map((s, i) =>
+                    s.trou ? (
+                      <input
+                        key={i}
+                        aria-label={t('gap', { id: s.trou })}
+                        className="field mx-1 inline-block w-40"
+                        value={(rep['trous'] as Record<string, string>)[s.trou] ?? ''}
+                        onChange={(e) =>
+                          set({
+                            trous: {
+                              ...(rep['trous'] as object),
+                              [s.trou as string]: e.target.value,
+                            },
+                          })
+                        }
+                      />
+                    ) : (
+                      <span key={i}>{s.texte}</span>
+                    ),
+                  )}
+                </p>
+              )}
+
+              {jeu.type === 'ASSOCIATION' &&
+                asItems(co['gauche']).map((g) => (
+                  <Select
+                    key={g.id}
+                    label={g.texte}
+                    value={(rep['liens'] as Record<string, string>)[g.id] ?? ''}
+                    onChange={(e) =>
+                      set({ liens: { ...(rep['liens'] as object), [g.id]: e.target.value } })
+                    }
+                  >
+                    <option value="">{t('choose')}</option>
+                    {asItems(co['droite']).map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.texte}
+                      </option>
+                    ))}
+                  </Select>
+                ))}
+
+              {/* Alternative clavier au glisser-déposer : chaque élément se place via une liste. */}
+              {jeu.type === 'GLISSER_DEPOSER' && (
+                <div>
+                  {asItems(co['elements']).map((el) => (
+                    <Select
+                      key={el.id}
+                      label={t('placeItem', { item: el.texte })}
+                      value={(rep['placements'] as Record<string, string>)[el.id] ?? ''}
+                      onChange={(e) =>
                         set({
-                          choix: choix.includes(o.id)
-                            ? choix.filter((x) => x !== o.id)
-                            : [...choix, o.id],
+                          placements: { ...(rep['placements'] as object), [el.id]: e.target.value },
                         })
                       }
-                    />
-                    <Lettre i={i} />
-                    {o.texte}
-                  </label>
-                );
-              })}
-            </div>
-          )}
-
-          {jeu.type === 'VRAI_FAUX' && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[true, false].map((v) => (
-                <label key={String(v)} className="choice">
-                  <input
-                    type="radio"
-                    name="vf"
-                    checked={rep['valeur'] === v}
-                    onChange={() => set({ valeur: v })}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"
-                    style={{ background: v ? '#16a34a' : '#e5484d' }}
-                  >
-                    <Icon d={v ? ICON_PATHS.check : 'M6 6l12 12M18 6L6 18'} size={18} />
-                  </span>
-                  {v ? t('true') : t('false')}
-                </label>
-              ))}
-            </div>
-          )}
-
-          {jeu.type === 'TEXTE_A_TROUS' && (
-            <p className="text-xl font-semibold leading-[3.6rem] text-text">
-              {segmenterTrous(String(co['texte'] ?? '')).map((s, i) =>
-                s.trou ? (
-                  <input
-                    key={i}
-                    aria-label={t('gap', { id: s.trou })}
-                    className="field mx-1 inline-block w-40"
-                    value={(rep['trous'] as Record<string, string>)[s.trou] ?? ''}
-                    onChange={(e) =>
-                      set({
-                        trous: { ...(rep['trous'] as object), [s.trou as string]: e.target.value },
-                      })
-                    }
-                  />
-                ) : (
-                  <span key={i}>{s.texte}</span>
-                ),
+                    >
+                      <option value="">{t('choose')}</option>
+                      {asItems(co['zones']).map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {z.texte}
+                        </option>
+                      ))}
+                    </Select>
+                  ))}
+                </div>
               )}
-            </p>
-          )}
 
-          {jeu.type === 'ASSOCIATION' &&
-            asItems(co['gauche']).map((g) => (
-              <Select
-                key={g.id}
-                label={g.texte}
-                value={(rep['liens'] as Record<string, string>)[g.id] ?? ''}
-                onChange={(e) =>
-                  set({ liens: { ...(rep['liens'] as object), [g.id]: e.target.value } })
-                }
-              >
-                <option value="">{t('choose')}</option>
-                {asItems(co['droite']).map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.texte}
-                  </option>
-                ))}
-              </Select>
-            ))}
+              {jeu.type === 'CLASSEMENT' && (
+                <ol className="flex flex-col gap-2" aria-label={t('rankingList')}>
+                  {(rep['ordre'] as string[]).map((id, i, arr) => {
+                    const el = asItems(co['elements']).find((x) => x.id === id);
+                    const bouger = (d: number) => {
+                      const n = [...arr];
+                      const [x] = n.splice(i, 1);
+                      n.splice(i + d, 0, x as string);
+                      set({ ordre: n });
+                    };
+                    return (
+                      <li
+                        key={id}
+                        className="flex items-center gap-3 rounded-xl border-[1.5px] border-border bg-surface px-3 py-2"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-sm font-bold text-primary-soft-fg"
+                        >
+                          {i + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 font-medium text-text">{el?.texte}</span>
+                        <button
+                          type="button"
+                          className="btn btn-icon h-9 min-h-9 w-9"
+                          disabled={i === 0}
+                          aria-label={t('moveUp', { item: el?.texte ?? '' })}
+                          onClick={() => bouger(-1)}
+                        >
+                          <Icon d={ICON_PATHS.up} size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-icon h-9 min-h-9 w-9"
+                          disabled={i === arr.length - 1}
+                          aria-label={t('moveDown', { item: el?.texte ?? '' })}
+                          onClick={() => bouger(1)}
+                        >
+                          <Icon d={ICON_PATHS.down} size={18} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
 
-          {/* Alternative clavier au glisser-déposer : chaque élément se place via une liste. */}
-          {jeu.type === 'GLISSER_DEPOSER' &&
-            asItems(co['elements']).map((el) => (
-              <Select
-                key={el.id}
-                label={t('placeItem', { item: el.texte })}
-                value={(rep['placements'] as Record<string, string>)[el.id] ?? ''}
-                onChange={(e) =>
-                  set({ placements: { ...(rep['placements'] as object), [el.id]: e.target.value } })
-                }
-              >
-                <option value="">{t('choose')}</option>
-                {asItems(co['zones']).map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {z.texte}
-                  </option>
-                ))}
-              </Select>
-            ))}
+              {jeu.type === 'REPONSE_COURTE' && (
+                <Input
+                  label={t('yourAnswer')}
+                  value={String(rep['texte'] ?? '')}
+                  inputMode={co['numerique'] ? 'decimal' : 'text'}
+                  onChange={(e) => set({ texte: e.target.value })}
+                />
+              )}
 
-          {jeu.type === 'CLASSEMENT' && (
-            <ol className="flex flex-col gap-2" aria-label={t('rankingList')}>
-              {(rep['ordre'] as string[]).map((id, i, arr) => {
-                const el = asItems(co['elements']).find((x) => x.id === id);
-                const bouger = (d: number) => {
-                  const n = [...arr];
-                  const [x] = n.splice(i, 1);
-                  n.splice(i + d, 0, x as string);
-                  set({ ordre: n });
-                };
-                return (
-                  <li
-                    key={id}
-                    className="flex items-center gap-3 rounded-xl border-[1.5px] border-border bg-surface px-3 py-2"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-sm font-bold text-primary-soft-fg"
-                    >
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0 flex-1 font-medium text-text">{el?.texte}</span>
-                    <button
-                      type="button"
-                      className="btn btn-icon h-9 min-h-9 w-9"
-                      disabled={i === 0}
-                      aria-label={t('moveUp', { item: el?.texte ?? '' })}
-                      onClick={() => bouger(-1)}
-                    >
-                      <Icon d={ICON_PATHS.up} size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-icon h-9 min-h-9 w-9"
-                      disabled={i === arr.length - 1}
-                      aria-label={t('moveDown', { item: el?.texte ?? '' })}
-                      onClick={() => bouger(1)}
-                    >
-                      <Icon d={ICON_PATHS.down} size={18} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+              {jeu.type === 'OUVERTE' && (
+                <div>
+                  <label htmlFor="ouverte" className="mb-1.5 block text-sm font-semibold text-text">
+                    {t('yourAnswer')}
+                  </label>
+                  <textarea
+                    id="ouverte"
+                    className="field min-h-40"
+                    value={String(rep['texte'] ?? '')}
+                    onChange={(e) => set({ texte: e.target.value })}
+                  />
+                </div>
+              )}
 
-          {jeu.type === 'REPONSE_COURTE' && (
-            <Input
-              label={t('yourAnswer')}
-              value={String(rep['texte'] ?? '')}
-              inputMode={co['numerique'] ? 'decimal' : 'text'}
-              onChange={(e) => set({ texte: e.target.value })}
-            />
-          )}
-
-          {jeu.type === 'OUVERTE' && (
-            <div>
-              <label htmlFor="ouverte" className="mb-1.5 block text-sm font-semibold text-text">
-                {t('yourAnswer')}
-              </label>
-              <textarea
-                id="ouverte"
-                className="field min-h-40"
-                value={String(rep['texte'] ?? '')}
-                onChange={(e) => set({ texte: e.target.value })}
-              />
-            </div>
-          )}
-
-          {jeu.type === 'MATHS' && (
-            <Input
-              label={t('yourFormula')}
-              hint={t('formulaHint')}
-              autoComplete="off"
-              spellCheck={false}
-              value={String(rep['formule'] ?? '')}
-              onChange={(e) => set({ formule: e.target.value })}
-            />
-          )}
-        </fieldset>
+              {jeu.type === 'MATHS' && (
+                <Input
+                  label={t('yourFormula')}
+                  hint={t('formulaHint')}
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={String(rep['formule'] ?? '')}
+                  onChange={(e) => set({ formule: e.target.value })}
+                />
+              )}
+            </fieldset>
+          </>
+        )}
 
         {indices.length > 0 && (
           <section
@@ -462,10 +527,12 @@ export function ExercicePlayer({
 
         {!fige && (
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button type="submit" disabled={envoi} className="w-full text-lg sm:w-auto">
-              <Icon d={ICON_PATHS.check} size={20} />
-              {t('submit')}
-            </Button>
+            {!modele && (
+              <Button type="submit" disabled={envoi} className="w-full text-lg sm:w-auto">
+                <Icon d={ICON_PATHS.check} size={20} />
+                {t('submit')}
+              </Button>
+            )}
             {indices.length < jeu.nbIndices && (
               <Button
                 variant="secondary"
@@ -539,7 +606,9 @@ export function ExercicePlayer({
                 </p>
               )}
               {traceId && statut !== 'CORRECT' && <AideIa traceId={traceId} statut={statut} />}
-              {jeu.tentativesMax === null || resultat.tentative < jeu.tentativesMax ? (
+              {studioPath ||
+              jeu.tentativesMax === null ||
+              resultat.tentative < jeu.tentativesMax ? (
                 <Button
                   variant={statut === 'CORRECT' ? 'secondary' : 'primary'}
                   className="mt-5 w-full text-lg sm:w-auto"

@@ -1,4 +1,4 @@
-import type { ContenuExercice, ParametreVariante } from '@lms/shared';
+import { TYPE_PAR_MODELE, type ContenuExercice, type ParametreVariante } from '@lms/shared';
 import { idsTrous } from './correction';
 import { parse, ExpressionError } from './math-expr';
 import { genererValeurs, substituer } from './variantes';
@@ -11,6 +11,8 @@ const doublons = (ids: string[]): boolean => new Set(ids).size !== ids.length;
  */
 export function verifierContenu(c: ContenuExercice, parametres: ParametreVariante[]): string[] {
   const e: string[] = [];
+  if ('modele' in c && c.modele && TYPE_PAR_MODELE[c.modele] !== c.type)
+    e.push('Le modèle ne correspond pas au type de l’exercice');
   switch (c.type) {
     case 'QCM_UNIQUE': {
       const ids = c.options.map((o) => o.id);

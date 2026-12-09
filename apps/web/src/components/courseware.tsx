@@ -73,11 +73,11 @@ export function IconeUnite({
 
 /** Plan latéral d'un cours (page d'une unité) : sections dépliables, unité courante en évidence. */
 export function PlanLateral({
-  coursId,
+  coursPath,
   sections,
   courante,
 }: {
-  coursId: string;
+  coursPath: string;
   sections: SectionArbre[];
   courante: string;
 }) {
@@ -131,7 +131,7 @@ export function PlanLateral({
                       return (
                         <li key={u.id}>
                           <Link
-                            href={`/cours/${coursId}/lecons/${u.id}`}
+                            href={`${coursPath}/lecons/${u.id}`}
                             aria-current={actif ? 'page' : undefined}
                             className={`flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition-colors ${
                               actif
@@ -171,14 +171,14 @@ export function PlanLateral({
  * (icône du type, coche si terminée, unité courante soulignée), suivant.
  */
 export function BarreSequence({
-  coursId,
+  coursPath,
   sousSection,
   courante,
   precedente,
   suivante,
   couleur,
 }: {
-  coursId: string;
+  coursPath: string;
   sousSection: SousSectionArbre;
   courante: string;
   precedente?: UniteArbre;
@@ -190,7 +190,7 @@ export function BarreSequence({
   const fleche = (sens: 'back' | 'arrow', u: UniteArbre | undefined, label: string) =>
     u ? (
       <Link
-        href={`/cours/${coursId}/lecons/${u.id}`}
+        href={`${coursPath}/lecons/${u.id}`}
         className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-body hover:bg-surface-2 hover:text-text"
       >
         {sens === 'back' && <Icon d={ICON_PATHS.back} size={18} className="rtl:-scale-x-100" />}
@@ -221,7 +221,7 @@ export function BarreSequence({
           return (
             <li key={u.id} className="flex">
               <Link
-                href={`/cours/${coursId}/lecons/${u.id}`}
+                href={`${coursPath}/lecons/${u.id}`}
                 aria-current={actif ? 'page' : undefined}
                 title={`${types(type)} — ${u.titre}`}
                 className={`relative flex min-h-12 min-w-12 flex-col items-center justify-center rounded-xl border-b-4 px-3 transition-colors ${

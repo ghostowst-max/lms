@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { jeuCoursIaSchema } from './ia';
 
 /**
  * Activités composées par l'enseignant : données d'un jeu « glisser-déposer »
@@ -129,6 +130,57 @@ export const lierActiviteSchema = z.object({
 });
 export type LierActivite = z.infer<typeof lierActiviteSchema>;
 
+/** Modèles de jeux « Let's play » (apps/api/prisma/jeux/<fichier>.html) donnables tels quels à une classe. */
+export const MODELES_JEUX = [
+  { fichier: 'chenille-gourmande', titre: 'La Chenille Gourmande', matiere: 'FR' },
+  {
+    fichier: 'moustache-le-pecheur',
+    titre: 'Moustache, le chat pêcheur de mots',
+    matiere: 'FR',
+  },
+  {
+    fichier: 'rainette-la-grenouille',
+    titre: 'Rainette et la Mare aux Nombres',
+    matiere: 'MATH',
+  },
+  { fichier: 'zap-la-fusee', titre: 'Zap et la Fusée des Calculs', matiere: 'MATH' },
+  {
+    fichier: 'marmottes-et-horloges',
+    titre: 'Coucou les Marmottes !',
+    matiere: 'MATH',
+  },
+  {
+    fichier: 'hibou-magicien',
+    titre: 'Les Cartes du Hibou Magicien',
+    matiere: 'MATH',
+  },
+] as const;
+export type FichierModeleJeu = (typeof MODELES_JEUX)[number]['fichier'];
+export const FICHIERS_MODELES_JEUX = MODELES_JEUX.map((m) => m.fichier) as [
+  FichierModeleJeu,
+  ...FichierModeleJeu[],
+];
+
+/** Donner à une classe un modèle de jeu du dossier « jeux ». */
+export const lierModeleSchema = z.object({
+  modele: z.enum(FICHIERS_MODELES_JEUX),
+  classeId: z.string().uuid(),
+  matiereId: z.string().uuid(),
+  consigne: consigneLien,
+});
+export type LierModele = z.infer<typeof lierModeleSchema>;
+
+/** Activité créée par l'IA (gabarits du dossier jeux-ia, l'IA ne fournit que des données) puis donnée à une classe. */
+export const activiteIaSchema = z.object({
+  classeId: z.string().uuid(),
+  matiereId: z.string().uuid(),
+  sujet: z.string().trim().min(3).max(300),
+  notions: z.array(z.string().trim().min(1).max(120)).max(6).default([]),
+  gabarit: jeuCoursIaSchema.shape.gabarit.default('auto'),
+  consigne: consigneLien,
+});
+export type ActiviteIa = z.infer<typeof activiteIaSchema>;
+
 export const envoyerLienSchema = z.object({
   message: z.string().trim().max(500).optional(),
 });
@@ -144,6 +196,9 @@ export interface LienActiviteResume {
   titre: string;
   consigne: string | null;
   classe: { id: string; nom: string };
+  niveau: { id: string; nom: string };
+  matiere: { id: string; nom: string; code: string };
   envoyeLe: string | null;
   createdAt: string;
+  updatedAt: string;
 }

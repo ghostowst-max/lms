@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La course dans la jungle : a ou à</title>
+<script>
+/* ===== CONTENU : modifiez uniquement ce bloc. « ___ » = le trou ===== */
+const EXERCICES = {
+  titre: ["La course", "dans la jungle"],
+  sousTitre: "a ou à ?",
+  choix: ["a", "à"],
+  astuce: "Essaie avec « avait » !",
+  questions: [
+    { phrase: "Le singe ___ une banane.",     reponse: "a" },
+    { phrase: "Je vais ___ la rivière.",      reponse: "à" },
+    { phrase: "Le lion ___ faim.",            reponse: "a" },
+    { phrase: "Il grimpe ___ l'arbre.",       reponse: "à" },
+    { phrase: "Zoé ___ un perroquet.",        reponse: "a" },
+    { phrase: "Tom joue ___ la balle.",       reponse: "à" },
+    { phrase: "La girafe ___ un long cou.",   reponse: "a" },
+    { phrase: "Je donne une noix ___ Coco.",  reponse: "à" },
+    { phrase: "Elle ___ sept ans.",           reponse: "a" },
+    { phrase: "Nous partons ___ midi.",       reponse: "à" }
+  ]
+};
+</script>
+<style>
+html,body{margin:0; height:100%; overflow:hidden; background:#0d3b2a}
+#jeu{position:fixed; inset:0; font-family:'Baloo 2','Comic Sans MS','Trebuchet MS',sans-serif; color:#3a2208; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent}
+#jeu *{box-sizing:border-box}
+#scene{position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center; overflow:hidden; background:#7fd6f2}
+#scene > .fond{position:absolute; inset:0; width:100%; height:100%}
+.ecran{position:absolute; inset:0}
+button{font:inherit; color:inherit; cursor:pointer; border:0; padding:0; background:none}
+button:focus-visible{outline:8px solid #fff; outline-offset:6px}
+
+.gros{font-size:54px; font-weight:800; color:#fff; padding:14px 70px 20px; border-radius:60px; background:linear-gradient(#ffb11f,#ff6a13);
+  box-shadow:0 10px 0 #b53d00,0 18px 28px rgba(0,0,0,.3); text-shadow:0 3px 0 #b53d00; transition:transform .12s}
+.gros:hover{transform:translateY(-4px) scale(1.04)} .gros:active{transform:translateY(7px); box-shadow:0 3px 0 #b53d00}
+.bat{animation:bat 1.3s ease-in-out infinite} @keyframes bat{50%{scale:1.09}}
+
+/* titre */
+.titre{position:absolute; left:0; right:0; top:64px; text-align:center; font-weight:900; line-height:.98}
+.titre span{display:block; font-size:112px; color:#ffe14d; -webkit-text-stroke:14px #6b2f00; paint-order:stroke fill; filter:drop-shadow(0 12px 0 rgba(0,0,0,.22)); animation:tombe .8s cubic-bezier(.2,1.7,.4,1) both}
+.titre span+span{animation-delay:.18s; color:#fff}
+.titre em{display:inline-block; margin-top:14px; font-style:normal; font-size:52px; background:#e8336d; color:#fff; padding:4px 40px 10px; border-radius:50px; border:6px solid #fff; rotate:-3deg; animation:tombe .8s .4s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes tombe{from{transform:translateY(-420px) scale(.6)}}
+.centre{position:absolute; left:0; right:0; display:flex; justify-content:center; gap:28px; flex-wrap:wrap}
+
+/* choix du personnage */
+.bandeau{position:absolute; top:34px; left:50%; translate:-50% 0; white-space:nowrap; font-size:54px; font-weight:800; background:#fff3c4; padding:8px 54px 14px; border-radius:30px; border:8px solid #9a5a14; box-shadow:0 10px 0 rgba(0,0,0,.2)}
+.perso{width:250px; height:340px; border-radius:36px; background:linear-gradient(#fff,#ffe9a8); border:9px solid var(--c); box-shadow:0 14px 0 rgba(0,0,0,.22); display:flex; flex-direction:column; align-items:center; justify-content:center; transition:transform .2s; animation:entre .6s cubic-bezier(.2,1.6,.4,1) both}
+.perso:hover,.perso:focus-visible{transform:translateY(-18px) rotate(-3deg) scale(1.05)}
+.perso svg{width:210px; height:230px}
+.perso b{font-size:46px; color:var(--c)}
+@keyframes entre{from{transform:scale(0) rotate(-30deg)}}
+
+/* plateau */
+.plateau{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+.pion{position:absolute; width:130px; height:145px; margin:-132px 0 0 -65px; z-index:4; pointer-events:none; filter:drop-shadow(0 10px 5px rgba(0,0,0,.3))}
+.pion svg{width:100%; height:100%}
+.barre{position:absolute; left:24px; top:22px; display:flex; gap:16px; z-index:5}
+.puce{font-size:40px; font-weight:800; background:#fff3c4; border:6px solid #9a5a14; border-radius:40px; padding:2px 26px 6px; box-shadow:0 7px 0 rgba(0,0,0,.2)}
+.puce i{font-style:normal; color:#f59f00; -webkit-text-stroke:2px #8a5200}
+.rond{width:76px; height:76px; border-radius:50%; background:#fff3c4; border:6px solid #9a5a14; box-shadow:0 7px 0 rgba(0,0,0,.2); display:flex; align-items:center; justify-content:center}
+.rond svg{width:42px; height:42px; fill:none; stroke:#3a2208; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+.coin{position:absolute; right:40px; bottom:34px; display:flex; flex-direction:column; align-items:center; gap:26px; z-index:5}
+.de-zone{width:150px; height:150px; perspective:700px}
+.de{width:150px; height:150px; position:relative; transform-style:preserve-3d; transition:transform 1.1s cubic-bezier(.2,.8,.2,1.15)}
+.face{position:absolute; inset:0; border-radius:28px; background:linear-gradient(135deg,#fff,#ffe6a0); border:6px solid #c9730c; display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); padding:14px}
+.face i{width:30px; height:30px; border-radius:50%; background:#e8336d; place-self:center}
+
+/* défi */
+.voile{position:absolute; inset:0; background:rgba(8,40,25,.62); z-index:10; display:flex; align-items:center; justify-content:center; animation:fondu .25s both}
+@keyframes fondu{from{opacity:0}}
+.defi{position:relative; width:1000px; padding:60px 40px 40px; text-align:center; border-radius:48px; background:radial-gradient(circle at 50% 30%,#fffbe6,#ffe3a1); border:14px solid #9a5a14; box-shadow:0 22px 0 rgba(0,0,0,.3); animation:entre .55s cubic-bezier(.2,1.45,.4,1) both}
+.defi .guide{position:absolute; left:-80px; bottom:-40px; width:230px; height:250px}
+.defi .guide svg{width:100%; height:100%}
+.defi .ruban{position:absolute; top:-40px; left:50%; translate:-50% 0; white-space:nowrap; font-size:42px; font-weight:800; color:#fff; background:#e8336d; border:6px solid #fff; border-radius:40px; padding:0 44px 8px}
+.defi .phrase{font-size:68px; font-weight:800; margin:10px 0 36px; line-height:1.35}
+.trou{display:inline-block; min-width:110px; border-bottom:12px dashed #e8336d; color:#e8336d; line-height:1.1}
+.reps{display:flex; justify-content:center; gap:80px}
+.rep{width:200px; height:170px; font-size:110px; font-weight:900; color:#fff; border-radius:52% 48% 45% 55%; background:radial-gradient(circle at 35% 30%,#7ee06a,#1f8f3a); border:9px solid #fff; box-shadow:0 14px 0 #0f5a22; text-shadow:0 6px 0 #0f5a22; animation:flotte 2s ease-in-out infinite; line-height:1}
+.rep+.rep{background:radial-gradient(circle at 35% 30%,#7fd0ff,#1668c9); box-shadow:0 14px 0 #0b407f; text-shadow:0 6px 0 #0b407f; animation-delay:.5s}
+@keyframes flotte{50%{transform:translateY(-14px) rotate(3deg)}}
+.rep.non{animation:secoue .5s; filter:grayscale(.8)}
+@keyframes secoue{20%,60%{transform:translateX(-24px) rotate(-8deg)}40%,80%{transform:translateX(24px) rotate(8deg)}}
+.rep.aide{animation:brille .6s infinite}
+@keyframes brille{50%{box-shadow:0 0 0 18px #ffd000; scale:1.1}}
+.mot{font-size:42px; font-weight:800; min-height:62px; margin-top:26px}
+.son{position:absolute; right:24px; top:24px}
+
+/* effets */
+.confetti{position:absolute; width:18px; height:28px; border-radius:5px; z-index:20; pointer-events:none}
+.etoile-vole{position:absolute; font-size:110px; color:#ffd000; -webkit-text-stroke:5px #8a5200; z-index:21; pointer-events:none}
+
+/* décor animé */
+.balance{transform-box:fill-box; transform-origin:50% 100%; animation:balance 5s ease-in-out infinite}
+.pendu{transform-box:fill-box; transform-origin:50% 0; animation:balance 4s ease-in-out infinite}
+@keyframes balance{50%{transform:rotate(5deg)}}
+.rayons{transform-box:fill-box; transform-origin:center; animation:tourne 40s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+.nuage{animation:derive 60s linear infinite alternate}
+@keyframes derive{to{transform:translateX(260px)}}
+.papillon{position:absolute; width:70px; height:60px; pointer-events:none; animation:vol 17s ease-in-out infinite}
+.papillon svg{width:100%; height:100%; animation:aile .28s ease-in-out infinite alternate}
+@keyframes aile{to{transform:scaleX(.3)}}
+@keyframes vol{0%{transform:translate(0,0)}25%{transform:translate(260px,-90px)}50%{transform:translate(520px,40px)}75%{transform:translate(210px,110px)}100%{transform:translate(0,0)}}
+
+/* personnages */
+.oeil{transform-box:fill-box; transform-origin:center; animation:cligne 4s infinite}
+@keyframes cligne{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.vivant{transform-box:fill-box; transform-origin:50% 100%; animation:respire 1.8s ease-in-out infinite}
+@keyframes respire{50%{transform:scale(1.04,.95)}}
+.queue{transform-box:fill-box; transform-origin:0 100%; animation:balance 1.4s ease-in-out infinite}
+.content .vivant{animation:saute .5s ease-in-out infinite}
+@keyframes saute{50%{transform:translateY(-14px) scale(.96,1.06)}}
+
+.portrait #scene{width:720px; height:1280px}
+.portrait .titre{top:110px} .portrait .titre span{font-size:90px} .portrait .titre em{font-size:46px}
+.portrait .perso{width:290px; height:360px}
+.portrait .defi{width:660px; padding:70px 20px 40px} .portrait .defi .phrase{font-size:58px} .portrait .reps{gap:50px}
+.portrait .defi .guide{left:-10px; bottom:-230px}
+.portrait .coin{right:0; left:0; bottom:26px; flex-direction:row; justify-content:center; gap:44px}
+.portrait .puce{font-size:36px}
+</style>
+</head>
+<body>
+<div id="jeu"><div id="scene"></div></div>
+
+<script>
+(function(){
+"use strict";
+const jeu = document.getElementById("jeu"), scene = document.getElementById("scene");
+let portrait = false, etat = null, muet = false, occupe = false, partie = 0;
+const attendre = ms => new Promise(r=>setTimeout(r,ms));
+const melanger = t => { const a=t.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+function texte(tag, cls, t){ const e=el(tag,cls); e.textContent=t; return e; }
+function bouton(cls, t, f){ const b=texte("button",cls,t); b.type="button"; b.addEventListener("click",f); return b; }
+
+/* ---------- sons et voix ---------- */
+let ctx;
+function note(f, debut, duree, type, vol){
+  if(muet) return;
+  try{ ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain(), t=ctx.currentTime+debut; o.type=type||"triangle"; o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(vol||.12,t); g.gain.exponentialRampToValueAtTime(.001,t+duree); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+duree);
+  }catch(e){}
+}
+const SONS = {
+  clic:()=>note(600,0,.08), saut:()=>{ note(330,0,.12,"square",.05); note(520,.07,.14,"square",.05); },
+  de:()=>{ for(let i=0;i<9;i++) note(180+Math.random()*300,i*.1,.06,"square",.06); },
+  oui:()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.09,.25)),
+  non:()=>{ note(240,0,.2,"sawtooth",.07); note(180,.18,.3,"sawtooth",.07); },
+  gagne:()=>[523,523,523,659,784,659,784,1047].forEach((f,i)=>note(f,i*.13,.3))
+};
+function lire(t){ if(muet || !("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace("___",", hum, ")); u.lang="fr-FR"; u.rate=.8; speechSynthesis.speak(u); }
+
+/* ---------- personnages (dessins originaux) ---------- */
+const yeux = (x1,x2,y,r) => [x1,x2].map(x=>`<g class="oeil"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+1}" cy="${y+2}" r="${r*.6}" fill="#1d1208"/><circle cx="${x+4}" cy="${y-2}" r="${r*.2}" fill="#fff"/></g>`).join("");
+const PERSOS = [
+ { nom:"Kiko", couleur:"#a8541a", svg:`<path class="queue" d="M130 165q55 5 45-45q-5-22-22-12" fill="none" stroke="#8a4a1c" stroke-width="12" stroke-linecap="round"/>
+   <g class="vivant"><ellipse cx="100" cy="162" rx="45" ry="45" fill="#9b5623"/><ellipse cx="100" cy="170" rx="27" ry="30" fill="#f6cf9a"/><ellipse cx="74" cy="206" rx="22" ry="12" fill="#7a3f15"/><ellipse cx="126" cy="206" rx="22" ry="12" fill="#7a3f15"/>
+   <circle cx="42" cy="78" r="26" fill="#9b5623"/><circle cx="42" cy="78" r="15" fill="#f6cf9a"/><circle cx="158" cy="78" r="26" fill="#9b5623"/><circle cx="158" cy="78" r="15" fill="#f6cf9a"/>
+   <circle cx="100" cy="82" r="60" fill="#9b5623"/><path d="M100 58c14-26 50-12 44 20c14 28-8 56-44 56s-58-28-44-56c-6-32 30-46 44-20z" fill="#f6cf9a"/>
+   ${yeux(80,120,76,14)}<ellipse cx="100" cy="99" rx="9" ry="6" fill="#5a2b0c"/><path d="M76 110q24 26 48 0z" fill="#7d1f2b"/><path d="M88 119q12-7 24 0q-12 9-24 0" fill="#ff7b8a"/><path d="M85 25q12-22 30-6q-14-2-16 10" fill="#9b5623"/></g>` },
+ { nom:"Zaza", couleur:"#e02f3c", svg:`<g class="queue"><path d="M70 165L30 218l30-6l8 14l22-52z" fill="#1971c2"/></g>
+   <g class="vivant"><ellipse cx="100" cy="135" rx="55" ry="68" fill="#e8333f"/><ellipse cx="108" cy="155" rx="32" ry="42" fill="#ffd43b"/>
+   <path d="M55 108q-34 45 4 80q22-34 18-72z" fill="#1c7ed6"/><path d="M58 150q-6 22 8 36q12-16 12-36z" fill="#2f9e44"/>
+   <circle cx="104" cy="70" r="52" fill="#e8333f"/><path d="M90 24q-6-26 18-22q-6 8 0 16q14-20 30-8q-22 4-24 22z" fill="#ffd43b"/>
+   <ellipse cx="115" cy="68" rx="36" ry="30" fill="#fff"/>${yeux(100,132,62,12)}<path d="M100 82q34-10 40 14q-4 26-22 30q6-18-18-26q-8-10 0-18z" fill="#343a40"/><path d="M100 82q34-10 40 14q-22-8-40-2z" fill="#ffa94d"/>
+   <path d="M82 202v14m-10 0h20M122 202v14m-10 0h20" stroke="#e8590c" stroke-width="8" stroke-linecap="round"/></g>` },
+ { nom:"Tao", couleur:"#e8700a", svg:`<path class="queue" d="M135 170q52 8 44-48" fill="none" stroke="#f08c1a" stroke-width="16" stroke-linecap="round"/>
+   <g class="vivant"><ellipse cx="100" cy="162" rx="48" ry="46" fill="#ff9d1f"/><ellipse cx="100" cy="172" rx="28" ry="30" fill="#fff4dc"/><ellipse cx="72" cy="206" rx="22" ry="13" fill="#fff4dc"/><ellipse cx="128" cy="206" rx="22" ry="13" fill="#fff4dc"/>
+   <path d="M52 140l22 8l-24 8zM148 140l-22 8l24 8z" fill="#5a2b0c"/>
+   <circle cx="50" cy="38" r="23" fill="#ff9d1f"/><circle cx="50" cy="38" r="11" fill="#5a2b0c"/><circle cx="150" cy="38" r="23" fill="#ff9d1f"/><circle cx="150" cy="38" r="11" fill="#5a2b0c"/>
+   <ellipse cx="100" cy="84" rx="68" ry="60" fill="#ff9d1f"/><path d="M100 25l-9 28h18zM66 32l4 24l12-6zM134 32l-4 24l-12-6zM33 72l28 8l-28 9zM167 72l-28 8l28 9z" fill="#5a2b0c"/>
+   ${yeux(76,124,76,14)}<ellipse cx="100" cy="112" rx="33" ry="24" fill="#fff4dc"/><path d="M90 101h20l-10 11z" fill="#d6336c"/><path d="M100 112q-3 16-18 10m18-10q3 16 18 10" fill="none" stroke="#5a2b0c" stroke-width="5" stroke-linecap="round"/></g>` },
+ { nom:"Gigi", couleur:"#2b8a3e", svg:`<g class="vivant"><ellipse cx="44" cy="190" rx="34" ry="22" fill="#37a84c"/><ellipse cx="156" cy="190" rx="34" ry="22" fill="#37a84c"/>
+   <ellipse cx="100" cy="140" rx="64" ry="66" fill="#51cf66"/><ellipse cx="100" cy="160" rx="40" ry="40" fill="#e9fac8"/>
+   <ellipse cx="100" cy="95" rx="72" ry="48" fill="#51cf66"/><circle cx="62" cy="52" r="30" fill="#51cf66"/><circle cx="138" cy="52" r="30" fill="#51cf66"/>${yeux(63,137,50,19)}
+   <path d="M55 100q45 42 90 0q-45 14-90 0z" fill="#8a1c3b"/><circle cx="50" cy="103" r="9" fill="#ff8787"/><circle cx="150" cy="103" r="9" fill="#ff8787"/>
+   <path d="M72 200l-14 18m14-18v20m0-20l14 18M128 200l-14 18m14-18v20m0-20l14 18" stroke="#2b8a3e" stroke-width="8" stroke-linecap="round" fill="none"/></g>` }
+];
+const dessin = p => `<svg viewBox="0 0 200 225" aria-hidden="true">${p.svg}</svg>`;
+
+/* ---------- décor ---------- */
+function decor(){
+  const W = portrait?720:1280, H = portrait?1280:720;
+  const feuille = (x,y,r,e,c,d)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${e})"><g class="balance" style="animation-delay:${d}s"><path d="M0 0C-60-50-55-150 0-220C55-150 60-50 0 0z" fill="${c}"/><path d="M0 0V-200M0-60l-30-30M0-60l30-30M0-110l-26-28M0-110l26-28" stroke="rgba(255,255,255,.3)" stroke-width="5" fill="none"/></g></g>`;
+  const liane = (x,l,d)=>`<g class="pendu" style="animation-delay:${d}s"><path d="M${x} -10q30 ${l/2} 0 ${l}" stroke="#2f7d32" stroke-width="9" fill="none"/><ellipse cx="${x+17}" cy="${l*.35}" rx="20" ry="9" fill="#40a147"/><ellipse cx="${x-2}" cy="${l*.68}" rx="20" ry="9" fill="#40a147"/><ellipse cx="${x}" cy="${l}" rx="13" ry="20" fill="#40a147"/></g>`;
+  const nuage = (x,y,e)=>`<g class="nuage"><g transform="translate(${x} ${y}) scale(${e})" fill="#fff" opacity=".9"><circle cx="0" cy="0" r="30"/><circle cx="34" cy="-14" r="40"/><circle cx="76" cy="0" r="30"/><rect x="0" y="0" width="76" height="30"/></g></g>`;
+  let s = `<svg class="fond" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cc3f0"/><stop offset=".6" stop-color="#c8f2e4"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#ciel)"/>
+  <g transform="translate(${W-190} 110)"><g class="rayons">${Array.from({length:12},(_,i)=>`<path d="M-9-70L0-125L9-70z" fill="#ffe066" transform="rotate(${i*30})"/>`).join("")}<circle r="125" fill="none"/></g><circle r="62" fill="#ffd43b"/></g>
+  ${nuage(90,130,1)}${nuage(W*.45,80,.7)}
+  <path d="M0 ${H*.55}Q${W*.2} ${H*.3} ${W*.45} ${H*.52}T${W} ${H*.45}V${H}H0z" fill="#79c96b"/>
+  <path d="M0 ${H*.68}Q${W*.3} ${H*.5} ${W*.6} ${H*.67}T${W} ${H*.62}V${H}H0z" fill="#4cae55"/>
+  <path d="M0 ${H*.86}Q${W*.25} ${H*.78} ${W*.55} ${H*.86}T${W} ${H*.83}V${H}H0z" fill="#2f8a45"/>
+  ${feuille(0,H,35,1.25,"#17703a",0)}${feuille(0,H,70,.95,"#21914a",1)}${feuille(40,H+30,5,.9,"#2ba558",2)}
+  ${feuille(W,H,-35,1.25,"#17703a",.6)}${feuille(W,H,-72,.9,"#21914a",1.7)}
+  ${liane(40,230,0)}${liane(110,130,1.2)}${liane(W-46,210,.5)}</svg>`;
+  return s;
+}
+const papillon = (x,y,c,d)=>{ const p=el("div","papillon",`<svg viewBox="0 0 70 60"><path d="M35 30C20-5-8 8 8 30C-4 52 24 62 35 30zM35 30C50-5 78 8 62 30C74 52 46 62 35 30z" fill="${c}" stroke="#fff" stroke-width="3"/><path d="M35 14v34" stroke="#3a2208" stroke-width="5" stroke-linecap="round"/></svg>`); p.style.cssText=`left:${x}px;top:${y}px;animation-delay:-${d}s`; return p; };
+
+function ecran(){
+  if("speechSynthesis" in window) speechSynthesis.cancel();
+  scene.innerHTML = decor();
+  const e = el("div","ecran"); scene.append(e);
+  e.append(papillon(portrait?80:130, portrait?520:230, "#ff6fb5", 0), papillon(portrait?250:760, portrait?700:130, "#8f6bff", 7));
+  return e;
+}
+function boutonSon(){
+  const dessinSon = ()=>`<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/>${muet?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16.5 8a6 6 0 0 1 0 8M19 5.5a10 10 0 0 1 0 13"/>'}</svg>`;
+  const b = bouton("rond","",()=>{ muet=!muet; b.innerHTML=dessinSon(); if(muet && "speechSynthesis" in window) speechSynthesis.cancel(); });
+  b.innerHTML = dessinSon(); b.setAttribute("aria-label","Couper ou remettre le son"); return b;
+}
+
+/* ---------- écrans ---------- */
+function accueil(){
+  partie++; occupe = false; etat = null;
+  const e = ecran();
+  const t = el("h1","titre"); t.style.margin="0";
+  EXERCICES.titre.forEach(l=>t.append(texte("span","",l))); t.append(texte("em","",EXERCICES.sousTitre)); e.append(t);
+  PERSOS.forEach((p,i)=>{
+    const d = el("div","",dessin(p));
+    const pos = portrait ? [[70,650],[480,650],[70,870],[480,870]][i] : [[70,430],[290,470],[790,470],[1010,430]][i];
+    d.style.cssText = `position:absolute;left:${pos[0]}px;top:${pos[1]}px;width:${portrait?170:200}px;animation:tombe .8s ${.5+i*.12}s cubic-bezier(.2,1.5,.4,1) both`;
+    e.append(d);
+  });
+  const c = el("div","centre"); c.style.top = (portrait?1100:540)+"px"; c.append(bouton("gros bat","JOUER",()=>{ SONS.oui(); choisir(); })); e.append(c);
+}
+function choisir(){
+  const e = ecran();
+  e.append(texte("div","bandeau","Choisis ton ami !"));
+  const c = el("div","centre"); c.style.top = (portrait?220:200)+"px"; if(portrait) c.style.padding="0 20px";
+  PERSOS.forEach((p,i)=>{
+    const b = bouton("perso","",()=>{ SONS.saut(); demarrer(p); });
+    b.innerHTML = dessin(p); b.append(texte("b","",p.nom)); b.style.setProperty("--c",p.couleur); b.style.animationDelay=(i*.1)+"s"; b.setAttribute("aria-label","Jouer avec "+p.nom);
+    c.append(b);
+  });
+  e.append(c);
+}
+
+const CASES = {
+  paysage:[[130,610],[300,630],[470,600],[640,625],[820,585],[900,465],[750,390],[575,410],[400,385],[300,265],[460,200],[640,220],[850,190]],
+  portrait:[[110,1020],[280,1035],[450,1020],[600,940],[540,805],[370,800],[205,775],[135,645],[265,555],[440,575],[590,500],[520,360],[300,300]]
+};
+function demarrer(perso){
+  partie++; etat = { perso, pos:0, etoiles:0, defis:0, pile:[] };
+  plateau();
+}
+function plateau(){
+  occupe = false;
+  const e = ecran(), pts = CASES[portrait?"portrait":"paysage"], W = portrait?720:1280, H = portrait?1280:720, fin = pts.length-1;
+  let s = `<svg class="plateau" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${pts.map(p=>p.join(" ")).join("L")}" fill="none" stroke="#c98b3d" stroke-width="46" stroke-linejoin="round" stroke-linecap="round"/><path d="M${pts.map(p=>p.join(" ")).join("L")}" fill="none" stroke="#fff0b8" stroke-width="7" stroke-dasharray="4 22" stroke-linecap="round"/>`;
+  const coul = ["#ff6b6b","#ffd43b","#4dabf7","#da77f2"];
+  pts.forEach(([x,y],i)=>{
+    if(i===fin) return;
+    s += `<ellipse cx="${x}" cy="${y+12}" rx="56" ry="36" fill="#7a4a16"/><ellipse cx="${x}" cy="${y}" rx="56" ry="36" fill="${i===0?"#51cf66":coul[i%4]}" stroke="#fff" stroke-width="6"/><text x="${x}" y="${y+12}" text-anchor="middle" font-size="${i===0?24:34}" font-weight="900" fill="#fff" stroke="#5a3408" stroke-width="5" paint-order="stroke">${i===0?"DÉPART":i}</text>`;
+  });
+  const [cx,cy] = pts[fin];
+  s += `<g transform="translate(${cx} ${cy})"><g class="balance"><ellipse cy="40" rx="90" ry="22" fill="#7a4a16"/><path d="M-70-14h140v52h-140z" fill="#a8581a" stroke="#4d2705" stroke-width="6"/><path d="M-70-14q0-52 70-52t70 52z" fill="#c26a1f" stroke="#4d2705" stroke-width="6"/><path d="M-40-58v96M40-58v96M-70-14h140" stroke="#ffd43b" stroke-width="11"/><circle cy="-2" r="14" fill="#ffd43b" stroke="#4d2705" stroke-width="4"/></g></g></svg>`;
+  e.insertAdjacentHTML("beforeend", s);
+
+  const pion = el("div","pion",dessin(etat.perso)); e.append(pion); etat.pion = pion; poser(etat.pos);
+
+  const barre = el("div","barre");
+  const sc = el("div","puce"); etat.score = sc; majScore();
+  const maison = bouton("rond","",accueil); maison.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 11l9-8l9 8M6 10v10h12V10"/></svg>'; maison.setAttribute("aria-label","Retour à l'accueil");
+  barre.append(maison, boutonSon(), sc); e.append(barre);
+
+  const coin = el("div","coin"), zone = el("div","de-zone"), de = el("div","de");
+  const PIPS = {1:[5],2:[1,9],3:[1,5,9]};
+  const TR = ["translateZ(75px)","rotateY(90deg) translateZ(75px)","rotateY(180deg) translateZ(75px)","rotateY(-90deg) translateZ(75px)","rotateX(90deg) translateZ(75px)","rotateX(-90deg) translateZ(75px)"];
+  [1,2,3,1,2,3].forEach((v,i)=>{ const f=el("div","face"); f.style.transform=TR[i]; PIPS[v].forEach(p=>{ const pt=el("i"); pt.style.gridArea=`${Math.ceil(p/3)}/${(p-1)%3+1}`; f.append(pt); }); de.append(f); });
+  de.style.transform = "rotateX(-18deg) rotateY(24deg)";
+  zone.append(de);
+  const lancer = bouton("gros bat","Lance !",()=>jouerTour(de, lancer));
+  coin.append(zone, lancer); e.append(coin);
+  etat.lancer = lancer;
+}
+function majScore(){ etat.score.innerHTML = `<i>★</i> ${etat.etoiles}`; }
+function poser(i){ const p = CASES[portrait?"portrait":"paysage"][i]; etat.pion.style.left=p[0]+"px"; etat.pion.style.top=p[1]+"px"; }
+
+let tours = 0;
+async function jouerTour(de, btn){
+  if(occupe) return; occupe = true; btn.disabled = true; btn.classList.remove("bat"); btn.style.opacity=".5";
+  const moi = partie, n = 1+Math.floor(Math.random()*3);
+  tours += 2; SONS.de();
+  const fin = {1:[0,0],2:[0,-90],3:[0,-180]}[n];
+  de.style.transform = `rotateX(${tours*360+fin[0]}deg) rotateY(${tours*360+fin[1]}deg)`;
+  await attendre(1250);
+  if(moi!==partie) return;
+  const dernier = CASES.paysage.length-1;
+  for(let k=0;k<n && etat.pos<dernier;k++){
+    const pts = CASES[portrait?"portrait":"paysage"], a = pts[etat.pos], b = pts[etat.pos+1];
+    SONS.saut();
+    etat.pion.animate([{left:a[0]+"px",top:a[1]+"px"},{left:(a[0]+b[0])/2+"px",top:(Math.min(a[1],b[1])-90)+"px"},{left:b[0]+"px",top:b[1]+"px"}],{duration:360,easing:"ease-in-out"});
+    etat.pos++; poser(etat.pos);
+    await attendre(390);
+    if(moi!==partie) return;
+  }
+  await attendre(250);
+  if(moi!==partie) return;
+  if(etat.pos>=dernier) victoire(); else defi();
+}
+
+function defi(){
+  if(!etat.pile.length) etat.pile = melanger(EXERCICES.questions);
+  const q = etat.pile.pop(); let erreurs = 0, fini = false; etat.defis++;
+  const voile = el("div","voile"), boite = el("div","defi");
+  boite.setAttribute("role","dialog"); boite.setAttribute("aria-label","Défi");
+  const guide = el("div","guide",dessin(etat.perso));
+  const parts = q.phrase.split("___"), phrase = el("div","phrase"), trou = el("span","trou","&nbsp;");
+  phrase.append(parts[0], trou, parts[1]);
+  const reps = el("div","reps"), mot = el("div","mot");
+  mot.setAttribute("role","status");
+  const son = bouton("rond son","",()=>lire(q.phrase)); son.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8a6 6 0 0 1 0 8M19 5.5a10 10 0 0 1 0 13"/></svg>'; son.setAttribute("aria-label","Écouter la phrase");
+  EXERCICES.choix.forEach(c=>{
+    const b = bouton("rep",c,async()=>{
+      if(fini) return;
+      if(c===q.reponse){
+        fini = true; trou.textContent = c; SONS.oui(); guide.classList.add("content"); b.classList.remove("aide","non");
+        mot.textContent = erreurs ? "Oui, bravo !" : "Super ! Une étoile !";
+        confettis(60);
+        if(!erreurs){ etat.etoiles++; etoileVole(); majScore(); }
+        lire(q.phrase.replace("___",c));
+        const moi = partie;
+        const suite = bouton("gros","Continuer",()=>{ voile.remove(); occupe=false; etat.lancer.disabled=false; etat.lancer.style.opacity="1"; etat.lancer.classList.add("bat"); etat.lancer.focus(); });
+        reps.style.display="none";
+        await attendre(500); if(moi!==partie) return;
+        boite.append(suite); suite.focus();
+      } else {
+        erreurs++; SONS.non(); b.classList.remove("non"); void b.offsetWidth; b.classList.add("non");
+        mot.textContent = EXERCICES.astuce;
+        if(erreurs>=2) [...reps.children].find(x=>x.textContent===q.reponse).classList.add("aide");
+      }
+    });
+    reps.append(b);
+  });
+  boite.append(texte("div","ruban","Défi n° "+etat.defis), son, phrase, reps, mot, guide);
+  voile.append(boite); scene.querySelector(".ecran").append(voile);
+  reps.firstChild.focus();
+  setTimeout(()=>{ if(boite.isConnected) lire(q.phrase); }, 500);
+}
+
+function confettis(n){
+  const W = portrait?720:1280, couleurs=["#ff4d6d","#ffd43b","#4dabf7","#51cf66","#da77f2","#ff922b"];
+  for(let i=0;i<n;i++){
+    const c = el("div","confetti"), x = Math.random()*W;
+    c.style.cssText = `left:${x}px;top:-40px;background:${couleurs[i%6]}`;
+    scene.append(c);
+    const a = c.animate([{transform:"translate(0,0) rotate(0)"},{transform:`translate(${(Math.random()-.5)*260}px,${(portrait?1360:800)}px) rotate(${900*Math.random()}deg)`}],{duration:1400+Math.random()*1500, delay:Math.random()*350, easing:"cubic-bezier(.25,.4,.6,1)", fill:"backwards"});
+    setTimeout(()=>c.remove(), 3400); void a;
+  }
+}
+function etoileVole(){
+  const W = portrait?720:1280, H = portrait?1280:720, s = el("div","etoile-vole","★");
+  s.style.cssText = `left:${W/2-50}px;top:${H/2-80}px`; scene.append(s);
+  s.animate([{transform:"scale(0) rotate(0)"},{transform:"scale(2) rotate(200deg)",offset:.45},{transform:`translate(${230-W/2}px,${50-H/2+40}px) scale(.4) rotate(360deg)`}],{duration:1100,easing:"ease-in-out",fill:"forwards"});
+  setTimeout(()=>s.remove(), 1150);
+}
+
+function victoire(){
+  const e = ecran(); SONS.gagne(); confettis(160);
+  const t = el("h1","titre"); t.style.margin="0"; t.append(texte("span","","Bravo !"), texte("em","",etat.perso.nom+" a le trésor !")); e.append(t);
+  const note = etat.defis===0 || etat.etoiles/etat.defis>=.8 ? 3 : etat.etoiles/etat.defis>=.5 ? 2 : 1;
+  const et = el("div","centre"); et.style.top=(portrait?430:330)+"px";
+  for(let i=0;i<3;i++){ const s=el("span","","★"); s.style.cssText=`font-size:150px;line-height:1;color:${i<note?"#ffd000":"#9aa"};-webkit-text-stroke:8px #8a5200;animation:entre .6s ${.4+i*.25}s cubic-bezier(.2,1.8,.4,1) both`; et.append(s); }
+  e.append(et);
+  const info = el("div","centre"); info.style.top=(portrait?630:500)+"px"; info.append(texte("div","puce",etat.etoiles+" étoile(s) sur "+etat.defis+" défi(s)")); e.append(info);
+  const p = el("div","content",dessin(etat.perso)); p.style.cssText=`position:absolute;width:260px;${portrait?"left:230px;top:740px":"left:90px;top:410px"}`; e.append(p);
+  const c = el("div","centre"); c.style.top=(portrait?1090:590)+"px"; const r = bouton("gros bat","Rejouer",choisir); c.append(r); e.append(c); r.focus();
+}
+
+/* ---------- mise à l'échelle (ordinateur, tablette, téléphone) ---------- */
+function ajuster(){
+  const p = innerHeight > innerWidth*1.05, change = p!==portrait;
+  portrait = p; jeu.classList.toggle("portrait", p);
+  const W = p?720:1280, H = p?1280:720;
+  scene.style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth/W, innerHeight/H)})`;
+  if(change && !occupe){ if(etat && scene.querySelector(".pion")) plateau(); else if(!etat) accueil(); }
+}
+addEventListener("resize", ajuster);
+ajuster();
+if(!scene.firstChild) accueil();
+})();
+</script>
+</body>
+</html>

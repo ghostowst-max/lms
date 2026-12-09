@@ -13,10 +13,12 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import {
+  activiteIaSchema,
   CODE_ACTIVITE,
   composerActiviteSchema,
   envoyerLienSchema,
   lierActiviteSchema,
+  lierModeleSchema,
 } from '@lms/shared';
 import { AuthUser } from '../common/auth-user';
 import { CurrentUser, Roles } from '../common/decorators';
@@ -60,6 +62,25 @@ export class LiensActivitesController {
     @Body(new ZodPipe(composerActiviteSchema)) dto: z.infer<typeof composerActiviteSchema>,
   ) {
     return this.liens.composer(u, dto);
+  }
+
+  @Post('ia')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Roles(...AUTEURS)
+  parIa(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(activiteIaSchema)) dto: z.infer<typeof activiteIaSchema>,
+  ) {
+    return this.liens.parIa(u, dto);
+  }
+
+  @Post('modele')
+  @Roles(...AUTEURS)
+  depuisModele(
+    @CurrentUser() u: AuthUser,
+    @Body(new ZodPipe(lierModeleSchema)) dto: z.infer<typeof lierModeleSchema>,
+  ) {
+    return this.liens.depuisModele(u, dto);
   }
 
   @Post()

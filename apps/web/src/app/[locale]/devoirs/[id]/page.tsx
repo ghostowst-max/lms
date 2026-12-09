@@ -1,11 +1,14 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
-import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { FormEvent, Suspense, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import { useFormatter, useTranslations } from 'next-intl';
 import { AppShell, RequireAuth } from '@/components/app-shell';
 import { BackLink } from '@/components/back-link';
-import { Mascot } from '@/components/mascot';
+import { DevoirEleve } from '@/components/devoir-eleve';
+import { BoutonStudio } from '@/components/studio-shell';
+import { SuppressionContenu } from '@/components/suppression-contenu';
+import { HistoriqueExercice } from '@/components/historique-exercice';
 import {
   Badge,
   Button,
@@ -13,40 +16,17 @@ import {
   ICON_PATHS,
   Input,
   PageHeader,
+  Select,
   Table,
   useToast,
 } from '@/components/ui';
 import { ModaleRemarquesIa } from '@/components/remarques-ia';
-import { Link } from '@/i18n/navigation';
 import type { CorrectionIa } from '@lms/shared';
 import { api, apiText } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { type DetailDevoir, etatDevoir, TON_DEVOIR } from '@/lib/devoirs';
 import { useLoad } from '@/lib/use-load';
 
-interface Detail {
-  id: string;
-  titre: string;
-  consigne: string | null;
-  ouvert: boolean;
-  items: {
-    exerciceId: string;
-    points: number;
-    titre: string;
-    tentativesMax?: number | null;
-  }[];
-  mesResultats?: {
-    total: number;
-    sur: number;
-    enAttente: boolean;
-    details: {
-      exerciceId: string;
-      statut: string;
-      points: number | null;
-      tentatives: number;
-      commentaire: string | null;
-    }[];
-  } | null;
-}
 interface LigneEleve {
   eleveId: string;
   prenom: string;
@@ -64,171 +44,6 @@ interface ACorriger {
   criteres: string[];
   sur: number;
   reponse: { texte?: string } | null;
-}
-
-/** Teinte du badge selon le resultat d'un exercice (le libelle reste ecrit). */
-const TON_RESULTAT: Record<string, 'success' | 'warning' | 'danger' | 'info'> = {
-  CORRECT: 'success',
-  PARTIEL: 'warning',
-  INCORRECT: 'danger',
-  EN_ATTENTE: 'info',
-};
-
-/** Pastille de chaque exercice selon son résultat (couleur + ombre « en relief »). */
-const PASTILLE: Record<string, { fond: string; ombre: string }> = {
-  CORRECT: { fond: '#16a34a', ombre: '#0f6b31' },
-  PARTIEL: { fond: '#ffb703', ombre: '#b26a00' },
-  INCORRECT: { fond: '#e5484d', ombre: '#9b1c20' },
-  EN_ATTENTE: { fond: '#1479d6', ombre: '#0b4f94' },
-  NON_RENDU: { fond: 'var(--color-primary)', ombre: 'var(--relief-primary, #4b0fa8)' },
-};
-
-/** En-tête élève : titre et consigne de l'enseignant dans une bulle, à côté de la mascotte. */
-function EnTeteEleve({ d }: { d: Detail }) {
-  const e = useTranslations('enfant');
-  const c = useTranslations('common');
-  const points = d.items.reduce((s, i) => s + i.points, 0);
-  return (
-    <header className="mb-8 flex flex-col gap-5">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-[clamp(1.8rem,3.6vw,2.6rem)] leading-tight">{d.titre}</h1>
-        <p className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-primary-soft px-3 py-0.5 text-sm font-bold text-primary-soft-fg">
-            {e('hwCount', { n: d.items.length, points })}
-          </span>
-        </p>
-      </div>
-      {d.consigne && (
-        <div className="flex items-end gap-3">
-          <span className="hidden shrink-0 sm:block">
-            <Mascot size={72} mood="cheer" label={c('mascotAlt')} />
-          </span>
-          <div
-            className="card relative flex-1 p-5"
-            style={{ background: '#fff9db', borderColor: '#f5d76e' }}
-          >
-            <p className="mb-1 text-sm font-bold uppercase tracking-wide text-[#7a5b00]">
-              {e('hwTeacher')}
-            </p>
-            <p className="whitespace-pre-wrap text-lg text-[#2b2140]">{d.consigne}</p>
-          </div>
-        </div>
-      )}
-    </header>
-  );
-}
-
-function VueEleve({ d }: { d: Detail }) {
-  const t = useTranslations('devoirs');
-  const e = useTranslations('enfant');
-  const x = useTranslations('exercices.player');
-  const r = d.mesResultats;
-  const pct = r && r.sur > 0 ? Math.round((r.total / r.sur) * 100) : 0;
-  return (
-    <div className="flex flex-col gap-8">
-      {r && (
-        <section
-          aria-labelledby="mon-score"
-          className="card flex flex-wrap items-center gap-5 p-5 sm:p-6"
-          style={{ background: '#fff4c2', borderColor: '#f5d76e' }}
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-white"
-            style={{
-              background: 'linear-gradient(135deg, #ffb703, #fb6f24)',
-              boxShadow: '0 4px 0 #c2410c',
-            }}
-          >
-            <Icon d={ICON_PATHS.trophy} size={30} />
-          </span>
-          <div className="flex min-w-[12rem] flex-1 flex-col gap-2">
-            <h2 id="mon-score" className="text-sm font-bold uppercase tracking-wide text-[#7a5b00]">
-              {e('hwScore')}
-            </h2>
-            <p className="font-display text-3xl font-semibold text-[#24164a]" data-testid="ma-note">
-              {t('myGrade', { total: r.total, sur: r.sur })}
-              {r.enAttente ? ` — ${t('pendingGrading')}` : ''}
-            </p>
-            <span aria-hidden="true" className="jauge block max-w-md">
-              <span style={{ width: `${pct}%`, background: '#fb6f24' }} />
-            </span>
-            {r.enAttente && <p className="text-[#4a3b1a]">{e('hwPending')}</p>}
-          </div>
-        </section>
-      )}
-
-      <section aria-labelledby="exos" className="flex flex-col gap-4">
-        <h2 id="exos" className="text-2xl">
-          <span className="surligne">{e('hwExercises')}</span>
-        </h2>
-        {!d.ouvert && <p className="font-semibold text-muted">{e('hwClosedHint')}</p>}
-        <ol className="flex flex-col gap-3" aria-label={t('exercisesCaption')}>
-          {d.items.map((i, n) => {
-            const l = r?.details.find((y) => y.exerciceId === i.exerciceId);
-            const statut = l?.statut ?? 'NON_RENDU';
-            const p = PASTILLE[statut] ?? PASTILLE['NON_RENDU']!;
-            const fait = statut === 'CORRECT';
-            // Essais épuisés (ex. QCM de l'IA à un seul essai) : plus de lien vers le lecteur.
-            const epuise = i.tentativesMax != null && (l?.tentatives ?? 0) >= i.tentativesMax;
-            const jouable = d.ouvert && !epuise;
-            return (
-              <li
-                key={i.exerciceId}
-                className="relative flex min-h-20 items-center gap-4 rounded-2xl border-2 border-border bg-surface px-4 py-3 shadow-[0_3px_0_var(--relief)] transition-transform focus-within:-translate-y-0.5 hover:-translate-y-0.5 hover:border-primary"
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-display text-xl font-bold text-white"
-                  style={{ background: p.fond, boxShadow: `0 3px 0 ${p.ombre}` }}
-                >
-                  {fait ? <Icon d={ICON_PATHS.check} size={24} /> : n + 1}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-muted">
-                    {e('hwExercise', { n: n + 1 })}
-                    <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-body">
-                      {e('hwPoints', { n: i.points })}
-                    </span>
-                    {statut === 'NON_RENDU' ? (
-                      <Badge>{t('notDone')}</Badge>
-                    ) : (
-                      <Badge tone={TON_RESULTAT[statut] ?? 'neutral'}>
-                        {x(`result.${statut}`)}
-                      </Badge>
-                    )}
-                  </span>
-                  {jouable ? (
-                    // Lien « étiré » : toute la ligne est cliquable, son nom reste le titre.
-                    <Link
-                      href={`/exercices/${i.exerciceId}/jouer?devoirId=${d.id}`}
-                      className="font-display text-lg font-semibold text-text after:absolute after:inset-0 after:rounded-2xl after:content-['']"
-                    >
-                      {i.titre}
-                    </Link>
-                  ) : (
-                    <span className="font-display text-lg font-semibold text-text">{i.titre}</span>
-                  )}
-                  {epuise && d.ouvert && (
-                    <span className="text-sm font-semibold text-muted">{e('hwNoMoreTries')}</span>
-                  )}
-                  {l?.commentaire && <span className="text-sm text-body">« {l.commentaire} »</span>}
-                </span>
-                {jouable && (
-                  <span
-                    aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-[0_3px_0_var(--relief-primary,#4b0fa8)]"
-                  >
-                    <Icon d={ICON_PATHS.play} size={20} />
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-    </div>
-  );
 }
 
 function ExportCsv({ devoirId }: { devoirId: string }) {
@@ -261,8 +76,9 @@ const ETINCELLE =
 
 type Proposition = CorrectionIa & { sur: number };
 
-function VueEnseignant({ d }: { d: Detail }) {
+function VueEnseignant({ d }: { d: DetailDevoir }) {
   const t = useTranslations('devoirs');
+  const lib = useTranslations('devoirs.library');
   const c = useTranslations('common');
   const toast = useToast();
   const resultats = useLoad<LigneEleve[]>(`/devoirs/${d.id}/resultats`);
@@ -272,6 +88,9 @@ function VueEnseignant({ d }: { d: Detail }) {
   // Propositions de l'IA par réponse (pré-remplissent la note et le commentaire, non enregistrées).
   const [props, setProps] = useState<Record<string, Proposition | 'attente' | 'erreur'>>({});
   const [tout, setTout] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [nomRecherche, setNomRecherche] = useState('');
+  const [remise, setRemise] = useState('');
 
   async function proposer(traceId: string) {
     setProps((x) => ({ ...x, [traceId]: 'attente' }));
@@ -311,6 +130,7 @@ function VueEnseignant({ d }: { d: Detail }) {
       toast('success', t('graded'));
       resultats.reload();
       aCorriger.reload();
+      setRevision((n) => n + 1);
     } catch {
       toast('error', t('errPoints'));
     } finally {
@@ -319,6 +139,18 @@ function VueEnseignant({ d }: { d: Detail }) {
   }
 
   const copies = aCorriger.data ?? [];
+  const remises = { complet: 0, partiel: 0, absent: 0 };
+  const normaliser = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  const recherche = normaliser(nomRecherche);
+  const lignes = (resultats.data ?? []).filter((r) => {
+    const rendus = r.details.filter((x) => x.statut !== 'NON_RENDU').length;
+    const etat = rendus === 0 ? 'absent' : rendus === d.items.length ? 'complet' : 'partiel';
+    remises[etat]++;
+    return (
+      (!remise || etat === remise || (remise === 'correction' && r.enAttente)) &&
+      recherche.split(/\s+/).every((mot) => normaliser(`${r.prenom} ${r.nom}`).includes(mot))
+    );
+  });
   return (
     <div className="flex flex-col gap-8">
       <section aria-labelledby="a-corriger">
@@ -346,11 +178,21 @@ function VueEnseignant({ d }: { d: Detail }) {
             </Button>
           )}
         </h2>
-        {copies.length === 0 && (
-          <p className="card flex items-center gap-3 p-5 text-muted">
-            <Icon d={ICON_PATHS.check} size={20} className="text-success" />
-            {t('nothingToGrade')}
+        {aCorriger.error ? (
+          <p role="alert" className="text-danger">
+            {c('genericError')}
           </p>
+        ) : !aCorriger.data ? (
+          <p role="status" className="text-muted">
+            {c('loading')}
+          </p>
+        ) : (
+          copies.length === 0 && (
+            <p className="card flex items-center gap-3 p-5 text-muted">
+              <Icon d={ICON_PATHS.check} size={20} className="text-success" />
+              {t('nothingToGrade')}
+            </p>
+          )
         )}
         <div className="flex flex-col gap-4">
           {copies.map((a) => {
@@ -484,68 +326,112 @@ function VueEnseignant({ d }: { d: Detail }) {
       </section>
 
       <section aria-labelledby="notes">
-        <h2 id="notes" className="sr-only">
+        <h2 id="notes" className="mb-3 scroll-mt-5 text-xl">
           {t('results')}
         </h2>
-        <Table
-          caption={t('results')}
-          empty={t('empty')}
-          rows={resultats.data ?? []}
-          rowKey={(r) => r.eleveId}
-          columns={[
-            {
-              header: c('name'),
-              cell: (r) => (
-                <span className="font-semibold text-text">{`${r.nom} ${r.prenom}`}</span>
-              ),
-            },
-            ...d.items.map((i) => ({
-              header: i.titre,
-              cell: (r: LigneEleve) => {
-                const p = r.details.find((y) => y.exerciceId === i.exerciceId)?.points;
-                return p === null || p === undefined ? (
-                  <Badge tone="warning">{t('pendingShort')}</Badge>
-                ) : (
-                  `${p} / ${i.points}`
-                );
-              },
-            })),
-            {
-              header: t('aiCol'),
-              cell: (r: LigneEleve) =>
-                r.details.every((x) => x.statut === 'NON_RENDU') ? (
-                  <span className="text-sm text-muted">{t('aiNothing')}</span>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setRemarques(r)}
-                    aria-label={t('aiBtnFor', { nom: `${r.prenom} ${r.nom}` })}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="16"
-                      height="16"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d={ETINCELLE} />
-                    </svg>
-                    {t('aiBtn')}
-                  </Button>
-                ),
-            },
-            {
-              header: t('total'),
-              cell: (r) => (
-                <span className="font-bold text-text">
-                  {`${r.total} / ${r.sur}${r.enAttente ? ' *' : ''}`}
-                </span>
-              ),
-            },
-          ]}
-        />
+        {resultats.error ? (
+          <p role="alert" className="text-danger">
+            {c('genericError')}
+          </p>
+        ) : !resultats.data ? (
+          <p role="status" className="text-muted">
+            {c('loading')}
+          </p>
+        ) : (
+          <>
+            <dl className="mb-4 grid gap-2 sm:grid-cols-3">
+              {(['complet', 'partiel', 'absent'] as const).map((etat) => (
+                <div key={etat} className="card p-3">
+                  <dt>{lib(`submissions.${etat}`)}</dt>
+                  <dd className="mt-1 text-2xl font-bold">{remises[etat]}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="grid gap-x-4 sm:grid-cols-2">
+              <Input
+                type="search"
+                label={lib('findStudent')}
+                value={nomRecherche}
+                onChange={(e) => setNomRecherche(e.target.value)}
+              />
+              <Select
+                label={lib('submission')}
+                value={remise}
+                onChange={(e) => setRemise(e.target.value)}
+              >
+                <option value="">{lib('allSubmissions')}</option>
+                {(['complet', 'partiel', 'absent', 'correction'] as const).map((etat) => (
+                  <option key={etat} value={etat}>
+                    {lib(`submissions.${etat}`)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Table
+              caption={t('results')}
+              empty={t('empty')}
+              rows={lignes}
+              rowKey={(r) => r.eleveId}
+              columns={[
+                {
+                  header: c('name'),
+                  cell: (r) => (
+                    <span className="font-semibold text-text">{`${r.nom} ${r.prenom}`}</span>
+                  ),
+                },
+                ...d.items.map((i) => ({
+                  header: i.titre,
+                  cell: (r: LigneEleve) => {
+                    const ligne = r.details.find((y) => y.exerciceId === i.exerciceId);
+                    if (!ligne || ligne.statut === 'NON_RENDU')
+                      return <Badge>{t('notDone')}</Badge>;
+                    const p = ligne.points;
+                    return p === null || p === undefined ? (
+                      <Badge tone="warning">{t('pendingShort')}</Badge>
+                    ) : (
+                      `${p} / ${i.points}`
+                    );
+                  },
+                })),
+                {
+                  header: t('aiCol'),
+                  cell: (r: LigneEleve) =>
+                    r.details.every((x) => x.statut === 'NON_RENDU') ? (
+                      <span className="text-sm text-muted">{t('aiNothing')}</span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setRemarques(r)}
+                        aria-label={t('aiBtnFor', { nom: `${r.prenom} ${r.nom}` })}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="16"
+                          height="16"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path d={ETINCELLE} />
+                        </svg>
+                        {t('aiBtn')}
+                      </Button>
+                    ),
+                },
+                {
+                  header: t('total'),
+                  cell: (r) => (
+                    <span className="font-bold text-text">
+                      {`${r.total} / ${r.sur}${r.enAttente ? ' *' : ''}`}
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          </>
+        )}
       </section>
+      <HistoriqueExercice devoirId={d.id} exercices={d.items} revision={revision} />
       {remarques && (
         <ModaleRemarquesIa
           url={`/ia/devoirs/${d.id}/eleves/${remarques.eleveId}/remarques`}
@@ -559,31 +445,91 @@ function VueEnseignant({ d }: { d: Detail }) {
 
 function Content() {
   const t = useTranslations('devoirs');
+  const lib = useTranslations('devoirs.library');
+  const c = useTranslations('common');
+  const ex = useTranslations('exercices.detail');
+  const format = useFormatter();
   const { id } = useParams<{ id: string }>();
+  const retour = new URLSearchParams(useSearchParams().get('retour') ?? '').toString();
   const { user } = useAuth();
-  const { data, error } = useLoad<Detail>(`/devoirs/${id}`);
+  const { data, error } = useLoad<DetailDevoir>(`/devoirs/${id}`);
   const eleve = user?.role === 'ELEVE';
   return (
     <AppShell>
-      <BackLink href="/devoirs">{t('backToList')}</BackLink>
+      <BackLink href={`/devoirs${!eleve && retour ? `?${retour}` : ''}`}>
+        {t('backToList')}
+      </BackLink>
       {error && <p role="alert">{t('notFound')}</p>}
-      {data && eleve && (
-        <>
-          <EnTeteEleve d={data} />
-          <VueEleve d={data} />
-        </>
-      )}
+      {!error && !data && <p role="status">{c('loading')}</p>}
+      {data && eleve && <DevoirEleve d={data} />}
       {data && !eleve && (
         <>
           <PageHeader
             title={data.titre}
-            description={
-              data.consigne ? (
-                <span className="whitespace-pre-wrap">{data.consigne}</span>
-              ) : undefined
+            description={`${data.matiere.nom} · ${data.classe.nom} · ${data.classe.niveau.nom}`}
+            actions={
+              <>
+                <BoutonStudio
+                  href={`/devoirs/${id}/studio${retour ? `?retour=${encodeURIComponent(retour)}` : ''}`}
+                  titre={data.titre}
+                />
+                <a className="btn btn-primary" href="#reponses">
+                  {ex('attempts')}
+                </a>
+                <a className="btn btn-secondary" href="#notes">
+                  {t('results')}
+                </a>
+                <ExportCsv devoirId={data.id} />
+                {(user?.role === 'ADMINISTRATEUR' || user?.role === 'ENSEIGNANT') && (
+                  <SuppressionContenu
+                    type="devoirs"
+                    id={id}
+                    titre={data.titre}
+                    retour={`/devoirs${retour ? `?${retour}` : ''}`}
+                  />
+                )}
+              </>
             }
-            actions={<ExportCsv devoirId={data.id} />}
           />
+          <section className="card mb-6 p-4 sm:p-5" aria-labelledby="fiche-devoir">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <h2 id="fiche-devoir" className="text-xl">
+                {lib('overview')}
+              </h2>
+              <Badge tone={TON_DEVOIR[etatDevoir(data)]}>{t(`state.${etatDevoir(data)}`)}</Badge>
+            </div>
+            <dl className="mb-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {(['ouvreLe', 'fermeLe'] as const).map((v) => (
+                <div key={v}>
+                  <dt className="text-muted">
+                    {t(v === 'ouvreLe' ? 'fields.opens' : 'fields.closes')}
+                  </dt>
+                  <dd>
+                    <time dateTime={data[v]}>
+                      {format.dateTime(new Date(data[v]), {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                    </time>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {data.consigne && (
+              <div className="mb-3">
+                <h3 className="font-semibold">{t('fields.instructions')}</h3>
+                <p className="whitespace-pre-wrap break-words text-body">{data.consigne}</p>
+              </div>
+            )}
+            <h3 className="mb-2 font-semibold">{lib('rubric')}</h3>
+            <ol className="list-decimal space-y-1 ps-5 text-sm">
+              {data.items.map((item) => (
+                <li key={item.exerciceId}>
+                  {item.titre} · {lib('points', { points: item.points })}
+                </li>
+              ))}
+            </ol>
+          </section>
           <VueEnseignant d={data} />
         </>
       )}
@@ -592,9 +538,12 @@ function Content() {
 }
 
 export default function DevoirPage() {
+  const c = useTranslations('common');
   return (
     <RequireAuth roles={['ELEVE', 'ENSEIGNANT', 'ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE']}>
-      <Content />
+      <Suspense fallback={<p role="status">{c('loading')}</p>}>
+        <Content />
+      </Suspense>
     </RequireAuth>
   );
 }

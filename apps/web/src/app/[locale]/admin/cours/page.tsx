@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Partage, type CoursDetail } from '@/components/cours-manager';
 import { Badge, Button, Modal, Table, useToast } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
@@ -25,6 +26,8 @@ export default function CoursAdminPage() {
   const cours = useLoad<Cours[]>('/ecole/cours');
   const classes = useLoad<{ id: string; nom: string; niveau: { nom: string } }[]>('/classes');
   const [edit, setEdit] = useState<Cours | null>(null);
+  const [acces, setAcces] = useState<Cours | null>(null);
+  const detail = useLoad<CoursDetail>(acces ? `/cours/${acces.id}` : null);
   const [choisies, setChoisies] = useState<Set<string>>(new Set());
 
   function ouvrir(co: Cours) {
@@ -102,35 +105,52 @@ export default function CoursAdminPage() {
           },
           {
             header: c('actions'),
-            cell: (r) =>
-              r.statut === 'PUBLIE' ? (
-                <button
-                  type="button"
-                  onClick={() => ouvrir(r)}
-                  aria-label={`${t('chooseClasses')} : ${r.titre}`}
-                  title={t('chooseClasses')}
-                  className="btn btn-icon"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
+            cell: (r) => (
+              <span className="flex flex-wrap items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setAcces(r)}>
+                  {t('teacherAccess')}
+                </Button>
+                {r.statut === 'PUBLIE' ? (
+                  <button
+                    type="button"
+                    onClick={() => ouvrir(r)}
+                    aria-label={`${t('chooseClasses')} : ${r.titre}`}
+                    title={t('chooseClasses')}
+                    className="btn btn-icon"
                   >
-                    <path d="M4 6h16M4 12h16M4 18h10M18 15v6M15 18h6" />
-                  </svg>
-                </button>
-              ) : (
-                <span className="text-sm text-muted">{t('publishFirst')}</span>
-              ),
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="20"
+                      height="20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 6h16M4 12h16M4 18h10M18 15v6M15 18h6" />
+                    </svg>
+                  </button>
+                ) : (
+                  <span className="text-sm text-muted">{t('publishFirst')}</span>
+                )}
+              </span>
+            ),
           },
         ]}
       />
+
+      <Modal
+        open={acces !== null}
+        title={acces ? `${t('teacherAccess')} : ${acces.titre}` : ''}
+        onClose={() => setAcces(null)}
+      >
+        <p className="mb-4 text-sm text-muted">{t('teacherAccessHint')}</p>
+        {detail.data && acces && detail.data.id === acces.id && (
+          <Partage cours={detail.data} onChange={detail.reload} />
+        )}
+      </Modal>
 
       <Modal
         open={edit !== null}

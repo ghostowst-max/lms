@@ -1,4 +1,23 @@
 {
+  "suppression": {
+    "cours": {
+      "action": "Supprimer le cours",
+      "confirmation": "Supprimer « {titre} » du catalogue et de l’espace des élèves ?",
+      "succes": "Cours supprimé."
+    },
+    "exercices": {
+      "action": "Supprimer l’exercice",
+      "confirmation": "Supprimer « {titre} » de la banque d’exercices ?",
+      "succes": "Exercice supprimé.",
+      "utilise": "Cet exercice est utilisé dans un devoir ou une unité de cours. Retirez-le des contenus concernés avant de le supprimer."
+    },
+    "devoirs": {
+      "action": "Supprimer le devoir",
+      "confirmation": "Supprimer « {titre} » ? Les élèves perdront l’accès au devoir et les notes ne seront plus consultables depuis sa fiche.",
+      "succes": "Devoir supprimé."
+    },
+    "enCours": "Suppression en cours…"
+  },
   "common": {
     "appName": "Education Time",
     "skipToContent": "Aller au contenu principal",
@@ -261,7 +280,9 @@
       "genreNone": "Non renseigné",
       "genreF": "Fille",
       "genreM": "Garçon",
-      "genreSaved": "Personnage enregistré."
+      "genreSaved": "Personnage enregistré.",
+      "teacherAccess": "Accès des enseignants",
+      "teacherAccessHint": "Choisissez ce que chaque enseignant peut faire dans ce cours : seulement le consulter, y ajouter des activités et des exercices, ou le modifier entièrement."
     },
     "ia": {
       "title": "Intelligence artificielle",
@@ -294,6 +315,207 @@
     }
   },
   "exercices": {
+    "emplacement": {
+      "title": "Emplacement dans le cours",
+      "course": "Cours",
+      "section": "Section",
+      "subsection": "Sous-section",
+      "unit": "Unité",
+      "choose": "Choisir…",
+      "none": "Exercice indépendant",
+      "noCourses": "Aucun cours modifiable disponible pour cet exercice.",
+      "noUnits": "Ce cours ne contient aucune unité. Ajoutez-en une depuis la page du cours.",
+      "incomplete": "Choisissez la section, la sous-section et l’unité.",
+      "attach": "Lier à une unité",
+      "attached": "Exercice ajouté au brouillon de l’unité.",
+      "noneLinked": "Cet exercice n’est rattaché à aucune unité."
+    },
+    "generation": {
+      "intro": "Choisissez une unité et un modèle, puis relisez l’exercice proposé par l’IA.",
+      "creationMethod": "Mode de création",
+      "withAi": "Créer avec l’IA",
+      "manual": "Écrire manuellement",
+      "choose": "Modèles d’exercices",
+      "subject": "Notion à travailler (facultatif)",
+      "instructions": "Consignes supplémentaires (facultatif)",
+      "preview": "Aperçu",
+      "previewFor": "Aperçu du modèle « {name} »",
+      "previewNote": "Essaie le modèle avec ses questions d’exemple.",
+      "useModel": "Choisir ce modèle",
+      "generate": "Générer l’exercice",
+      "working": "Génération en cours…",
+      "invalid": "La proposition de l’IA ne correspond pas au modèle. Réessayez.",
+      "noAssignment": "Aucun niveau disponible pour cette matière.",
+      "review": "Relire le brouillon",
+      "reviewNote": "Vérifiez l’énoncé et le corrigé avant d’enregistrer. Vous pouvez modifier la proposition.",
+      "change": "Modifier les paramètres",
+      "save": "Enregistrer le brouillon",
+      "cardsHint": "Sélectionne une carte, puis associe-la à une carte de l’autre série.",
+      "linkHint": "Choisis un élément, puis relie-le à son correspondant dans l’autre colonne.",
+      "cardsFirst": "Première série de cartes",
+      "cardsSecond": "Deuxième série de cartes",
+      "dragHint": "Glisse chaque élément dans la bonne zone ou utilise les listes ci-dessous.",
+      "models": {
+        "choix-unique": {
+          "name": "Choix unique",
+          "hint": "Une seule bonne réponse parmi plusieurs options."
+        },
+        "choix-multiple": {
+          "name": "Choix multiple",
+          "hint": "Plusieurs réponses peuvent être correctes."
+        },
+        "relier-fleches": {
+          "name": "Relier avec des flèches",
+          "hint": "Associer des mots, des définitions ou des éléments."
+        },
+        "glisser-deposer": {
+          "name": "Glisser-déposer",
+          "hint": "Déposer des éléments dans les bonnes catégories."
+        },
+        "de-cartes": {
+          "name": "Jeu de cartes",
+          "hint": "Former des paires en associant les cartes des deux séries."
+        },
+        "reformuler-phrases": {
+          "name": "Reformuler des phrases",
+          "hint": "Remettre les mots ou groupes de mots dans le bon ordre."
+        },
+        "expression-ecrite": {
+          "name": "Expression écrite",
+          "hint": "Rédiger une réponse évaluée à partir de critères."
+        },
+        "quiz": {
+          "name": "Quiz",
+          "hint": "QCU, QCM et vrai/faux, plusieurs questions."
+        },
+        "classer": {
+          "name": "Classer",
+          "hint": "Ranger des éléments dans 2 à 4 catégories."
+        },
+        "ordre": {
+          "name": "Remettre en ordre",
+          "hint": "Frise, étapes, phrase ou nombres à ordonner."
+        },
+        "associer": {
+          "name": "Associer",
+          "hint": "Relier par des lignes ou retrouver les paires (memory)."
+        },
+        "trous": {
+          "name": "Texte à trous",
+          "hint": "Mots à placer dans une banque ou à écrire."
+        },
+        "peche-aux-mots": {
+          "name": "La pêche aux mots",
+          "hint": "Pêcher le bon poisson pour compléter la phrase (CE2 – CM1)."
+        },
+        "course-jungle": {
+          "name": "La course dans la jungle",
+          "hint": "Course d’animaux : compléter chaque phrase (CE2 – CM1)."
+        },
+        "combat-dinos": {
+          "name": "Le combat des dinos",
+          "hint": "Duel de dinosaures sur les tables de multiplication (CE2 – CM1)."
+        },
+        "morpion-galactique": {
+          "name": "Morpion galactique",
+          "hint": "Aligner 3 étoiles en complétant des phrases à deux trous (CE2 – CM1)."
+        },
+        "evasion-manoir": {
+          "name": "Évasion du manoir",
+          "hint": "Escape game en 3 salles d’énigmes (CM2 – 6e)."
+        }
+      },
+      "levelFilter": "Niveau des modèles",
+      "allLevels": "Tous les niveaux",
+      "levels": {
+        "CP-CE1": "CP – CE1",
+        "CE2-CM1": "CE2 – CM1",
+        "CM2-6E": "CM2 – 6e"
+      },
+      "activityReview": "Activité proposée par l’IA",
+      "activityNote": "Le jeu est le modèle choisi ; l’IA n’a rempli que ses données. Jouez-le pour le vérifier avant de le créer.",
+      "createActivity": "Créer l’activité",
+      "activityCreated": "Activité créée et ajoutée à l’unité.",
+      "palette": "Palette de couleurs",
+      "palettes": {
+        "original": "Original",
+        "ocean": "Océan",
+        "foret": "Forêt",
+        "coucher": "Coucher de soleil",
+        "lavande": "Lavande",
+        "bonbon": "Bonbon",
+        "ardoise": "Ardoise (sobre)",
+        "menthe": "Menthe"
+      }
+    },
+    "library": {
+      "intro": "Retrouvez, filtrez et ouvrez vos exercices pour consulter leur corrigé et les réponses des élèves.",
+      "tagsPlaceholder": "Séparées par des virgules",
+      "availability": "Disponibilité",
+      "notPractice": "Hors entraînement libre",
+      "mine": "Mes exercices uniquement",
+      "details": "Détails",
+      "detailsFor": "Détails de « {title} »",
+      "noResults": "Aucun exercice ne correspond aux filtres.",
+      "pageEmpty": "Cette page est vide. Revenez à la page précédente.",
+      "advanced": "Recherche avancée (filtres)"
+    },
+    "detail": {
+      "exercise": "Exercice",
+      "notFound": "Exercice introuvable ou inaccessible.",
+      "attempts": "Réponses des élèves",
+      "settings": "Informations",
+      "answerKey": "Corrigé",
+      "version": "Version {n}",
+      "enabled": "Oui",
+      "disabled": "Non",
+      "unlimited": "Illimité",
+      "created": "Créé le",
+      "updated": "Modifié le",
+      "skills": "Compétences",
+      "parameter": "{name} de {min} à {max}",
+      "integer": "entier",
+      "decimal": "décimal",
+      "filterAttempts": "Filtrer les réponses",
+      "scope": "Chaque ligne correspond à une tentative dans votre périmètre d’accès.",
+      "findStudent": "Rechercher un élève",
+      "verdict": "Résultat",
+      "errorsOnly": "Erreurs et réponses partielles",
+      "context": "Contexte",
+      "answeredFrom": "Répondu à partir du",
+      "answeredUntil": "Répondu jusqu’au",
+      "attemptCount": "{count, plural, one {# tentative} other {# tentatives}}",
+      "noMatchingAttempts": "Aucune tentative ne correspond aux filtres.",
+      "noAttempts": "Aucune réponse d’élève dans votre périmètre pour cet exercice.",
+      "formerStudent": "Élève anonymisé",
+      "duration": "{seconds} s",
+      "hintsUsed": "{count, plural, one {# indice utilisé} other {# indices utilisés}}",
+      "timeExceeded": "Temps maximal dépassé.",
+      "responseUnavailable": "Le détail de cette réponse est indisponible.",
+      "manualGrade": "Correction manuelle",
+      "unknownChoice": "Choix inconnu",
+      "selected": "Sélectionné",
+      "unselected": "Non sélectionné",
+      "answer": "Réponse",
+      "numericExpected": "{value} (tolérance {tolerance})",
+      "emptyValue": "—",
+      "comparison": "Réponse de l’élève et corrigé",
+      "element": "Élément",
+      "submitted": "Réponse de l’élève",
+      "expected": "Réponse attendue",
+      "results": {
+        "CORRECT": "Correcte",
+        "PARTIEL": "Partielle",
+        "INCORRECT": "Incorrecte",
+        "EN_ATTENTE": "En attente",
+        "EVALUE": "Évaluée"
+      },
+      "contexts": {
+        "DEVOIR": "Devoir",
+        "LECON": "Leçon",
+        "ENTRAINEMENT": "Entraînement libre"
+      }
+    },
     "title": "Banque d'exercices",
     "new": "Nouvel exercice",
     "newTitle": "Nouvel exercice",
@@ -432,9 +654,47 @@
       "aiNote": "Explication proposée par l’IA : en cas de doute, demande à ton enseignant.",
       "aiQuota": "Tu as utilisé toutes tes aides de l’IA pour aujourd’hui. Reviens demain !",
       "aiError": "L’IA n’a pas pu répondre. Réessaie dans un moment."
+    },
+    "parcours": {
+      "chooseSubject": "1. Choisissez une matière",
+      "chooseSubjectHint": "Vos exercices sont rangés par matière, puis par unité de cours.",
+      "subjects": "Matières",
+      "path": "Parcours",
+      "chooseUnit": "2. Choisissez une unité de {subject}",
+      "chooseUnitHint": "Ouvrez un cours puis cliquez sur l’unité pour voir ses exercices.",
+      "allOfSubject": "Voir tous les exercices de cette matière",
+      "noCourses": "Aucun cours dans cette matière pour le moment.",
+      "noUnits": "Ce cours ne contient pas encore d’unité."
     }
   },
   "devoirs": {
+    "library": {
+      "class": "Classe",
+      "intro": "Retrouvez les devoirs de vos classes et ouvrez leurs réponses et résultats.",
+      "placeholder": "Titre, consigne, classe ou matière…",
+      "from": "Clôture à partir du",
+      "until": "Clôture jusqu’au",
+      "details": "Détails",
+      "detailsFor": "Détails de « {title} »",
+      "count": "{count, plural, one {# exercice} other {# exercices}} · {points, number} pts",
+      "sorts": {
+        "proches": "Clôture croissante",
+        "recents": "Clôture décroissante",
+        "titre": "Titre (A–Z)"
+      },
+      "overview": "Fiche du devoir",
+      "rubric": "Exercices et barème",
+      "points": "{points, number} pts",
+      "findStudent": "Rechercher un élève",
+      "submission": "État de la remise",
+      "allSubmissions": "Tous les états",
+      "submissions": {
+        "complet": "Remis",
+        "partiel": "Partiellement remis",
+        "absent": "Non remis",
+        "correction": "Correction en attente"
+      }
+    },
     "title": "Devoirs",
     "myTitle": "Mes devoirs",
     "new": "Nouveau devoir",
@@ -480,7 +740,7 @@
     },
     "aiCol": "Remarques IA",
     "aiBtn": "Remarques IA",
-    "aiBtnFor": "Remarques de l’IA pour {nom}",
+    "aiBtnFor": "Remarques IA pour {nom}",
     "aiNothing": "Rien rendu",
     "aiTitle": "Remarques de l’IA — {nom}",
     "aiThinking": "L’IA analyse les réponses de l’élève…",
@@ -512,6 +772,91 @@
     "aiFooterStudent": "Bilan proposé par l’IA à partir de tes réponses. En cas de doute, demande à ton enseignant."
   },
   "cours": {
+    "studentSubjects": {
+      "title": "Mes matières",
+      "intro": "Choisis une matière pour retrouver ses cours.",
+      "view": "Voir les cours",
+      "viewFor": "Voir les cours de la matière {subject}",
+      "back": "Retour à mes matières",
+      "MATH": "Mathématiques",
+      "AR": "Arabe",
+      "FR": "Français",
+      "INFO": "Informatique",
+      "SCI": "Sciences",
+      "HG": "Histoire-géographie",
+      "EN": "Anglais",
+      "ARTS": "Arts plastiques",
+      "other": "Autres cours",
+      "count": "{count, plural, =0 {Aucun cours} one {# cours} other {# cours}}",
+      "empty": "Il n’y a pas encore de cours publié dans cette matière."
+    },
+    "library": {
+      "title": "Cours et activités",
+      "intro": "Retrouvez vos cours et les activités mises à disposition de vos classes.",
+      "introCourses": "Parcourez les cours auxquels vous avez accès.",
+      "filters": "Filtres du catalogue",
+      "unit": "Unité",
+      "allUnits": "Toutes les unités",
+      "type": "Type de contenu",
+      "search": "Rechercher",
+      "placeholder": "Titre, description, matière ou classe…",
+      "all": "Tous",
+      "from": "Modifié à partir du",
+      "until": "Modifié jusqu’au",
+      "invalidDates": "La date de fin doit être égale ou postérieure à la date de début.",
+      "sort": "Trier par",
+      "reset": "Réinitialiser les filtres",
+      "results": "Résultats",
+      "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+      "empty": "Aucun contenu dans votre catalogue.",
+      "noResults": "Aucun résultat avec ces filtres.",
+      "courseError": "Impossible de charger les cours.",
+      "activityError": "Impossible de charger les activités.",
+      "pagination": "Pages des résultats",
+      "previous": "Précédente",
+      "next": "Suivante",
+      "page": "Page {page} sur {pages}",
+      "range": "{start}–{end} sur {total}",
+      "lessons": "{count, plural, one {# leçon} other {# leçons}}",
+      "updated": "Modifié le {date}",
+      "openStudio": "Studio — aperçu de « {title} »",
+      "types": {
+        "tous": "Tout",
+        "cours": "Cours",
+        "activite": "Activités"
+      },
+      "labels": {
+        "cours": "Cours",
+        "activite": "Activité"
+      },
+      "statuses": {
+        "ACTIVE": "Activité disponible",
+        "PLANIFIE": "Publication planifiée"
+      },
+      "sorts": {
+        "recent": "Modifiés récemment",
+        "ancien": "Modifiés depuis le plus longtemps",
+        "titre": "Titre (A–Z)"
+      }
+    },
+    "studio": {
+      "backToDetail": "Retour aux détails",
+      "backToAssignment": "Retour à l’aperçu du devoir",
+      "preview": {
+        "exercice": "Essayez l’exercice dans la vue élève. Les réponses du Studio sont des simulations.",
+        "devoir": "Aperçu du devoir tel qu’il s’affiche pendant son ouverture. Les réponses du Studio sont des simulations."
+      },
+      "open": "Studio",
+      "openLesson": "Studio – ouvrir l’aperçu élève dans un nouvel onglet",
+      "title": "Studio · Aperçu élève",
+      "description": "Prévisualisez le brouillon et essayez les exercices. Les essais du Studio restent hors des résultats des élèves.",
+      "backToEditor": "Retour à l’éditeur",
+      "backToLesson": "Retour à la leçon",
+      "empty": "Ajoutez une leçon au cours pour la voir dans le Studio.",
+      "waitForSave": "Le Studio sera disponible après l’enregistrement du brouillon.",
+      "viewAsStudent": "Vue élève",
+      "backToPreview": "Retour à la vue élève"
+    },
     "title": "Cours",
     "myTitle": "Mes cours",
     "new": "Nouveau cours",
@@ -581,9 +926,10 @@
       "title": "Partage avec les enseignants",
       "none": "Aucun autre enseignant.",
       "noAccess": "Aucun accès",
-      "read": "Lecture",
-      "edit": "Lecture et modification",
-      "saved": "Partage enregistré."
+      "read": "Lecture seule (ne peut rien changer)",
+      "edit": "Modifier tout le cours",
+      "saved": "Partage enregistré.",
+      "add": "Ajouter des activités et des exercices"
     },
     "skills": {
       "title": "Compétences visées",
@@ -731,7 +1077,26 @@
         "errOther": "L’envoi a échoué. Vérifiez la connexion et réessayez."
       }
     },
-    "newAi": "✨ Créer un cours avec l’IA"
+    "newAi": "Créer avec l’IA",
+    "parcours": {
+      "intro": "Choisissez une matière, puis ouvrez un cours : vous le voyez comme vos élèves. Le bouton Studio ouvre la console d’édition.",
+      "chooseSubject": "Choisissez une matière",
+      "chooseSubjectHint": "Vos cours sont rangés par matière.",
+      "allCourses": "Voir tous les cours",
+      "newCourse": "Créer un cours"
+    },
+    "tableau": {
+      "subtitle": "Vos cours, rangés par matière. Cliquez sur un cours pour le voir comme vos élèves ; Studio pour le modifier.",
+      "statCourses": "{count, plural, one {# cours} other {# cours}}",
+      "statPublished": "{count, plural, one {# publié} other {# publiés}}",
+      "statDrafts": "{count, plural, one {# brouillon} other {# brouillons}}",
+      "subjects": "Matières",
+      "allSubjects": "Toutes les matières",
+      "search": "Rechercher un cours…",
+      "status": "Statut",
+      "allStatuses": "Tous",
+      "noResult": "Aucun cours ne correspond à votre recherche."
+    }
   },
   "superAdmin": {
     "title": "Console de la plateforme",
@@ -814,7 +1179,9 @@
     "main": "Navigation principale",
     "dashboard": "Tableau de bord",
     "courses": "Cours",
-    "myCourses": "Mes cours",
+    "mySubjects": "Mes matières",
+    "hideMenu": "Masquer le menu",
+    "showMenu": "Afficher le menu",
     "exercises": "Exercices",
     "homework": "Devoirs",
     "myHomework": "Mes devoirs",
@@ -2152,6 +2519,33 @@
       "few": "il en faut au moins {n} dans « {champ} ».",
       "many": "pas plus de {n} dans « {champ} ».",
       "number": "« {champ} » doit être un nombre entier valable."
-    }
+    },
+    "modelsTitle": "Modèles de jeux",
+    "modelsIntro": "Choisissez la classe, puis donnez un jeu prêt à l’emploi : le lien et le QR code sont créés tout de suite.",
+    "giveModel": "Donner à la classe",
+    "search": "Rechercher une activité",
+    "allClasses": "Toutes les classes",
+    "noMatch": "Aucune activité ne correspond.",
+    "models": {
+      "chenille-gourmande": "L’alphabet, l’ordre des lettres et l’épellation.",
+      "moustache-le-pecheur": "Pêcher les bonnes lettres, syllabes et mots.",
+      "rainette-la-grenouille": "Ranger les nombres et compter de 1 en 1, de 2 en 2, de 5 en 5, de 10 en 10.",
+      "zap-la-fusee": "Calcul mental : additions, soustractions, compléments à 10 et doubles.",
+      "marmottes-et-horloges": "Lire l’heure : heures pile, et demie, et quart, moins le quart.",
+      "hibou-magicien": "Mémoire : associer nombres et quantités, majuscules et minuscules, images et mots."
+    },
+    "howTitle": "Comment créer l’activité ?",
+    "how": {
+      "modele": "Un modèle de jeu prêt à l’emploi",
+      "composer": "Je compose mon propre jeu",
+      "ia": "Je la fais créer par l’IA"
+    },
+    "errAi": "L’IA n’est pas disponible pour le moment.",
+    "errSubject": "Décrivez le sujet de l’activité (3 caractères au moins).",
+    "aiHelp": "L’IA écrit les questions, les paires ou les suites, puis choisit le jeu qui convient. Vous pourrez l’essayer avant de la donner aux élèves.",
+    "aiSubject": "Sujet de l’activité",
+    "aiNotions": "Notions à travailler, une par ligne (facultatif)",
+    "createAi": "Créer avec l’IA et obtenir le QR code",
+    "createModel": "Donner ce jeu et obtenir le QR code"
   }
 }

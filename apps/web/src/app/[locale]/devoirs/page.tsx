@@ -1,31 +1,17 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { Suspense } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { AppShell, RequireAuth } from '@/components/app-shell';
-import { Badge, buttonClass, Icon, ICON_PATHS, PageHeader, Table } from '@/components/ui';
+import { CatalogueDevoirs } from '@/components/catalogue-devoirs';
+import { Badge, Icon, ICON_PATHS } from '@/components/ui';
+import { type DevoirResume, etatDevoir } from '@/lib/devoirs';
 import { Link } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useLoad } from '@/lib/use-load';
 
-interface DevoirRow {
-  id: string;
-  titre: string;
-  ouvreLe: string;
-  fermeLe: string;
-  nbExercices: number;
-  totalPoints: number;
-}
-
 const fmt = (iso: string, locale: string) =>
   new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
-
-/** Etat indicatif d'apres l'heure locale (l'acces reel est juge par le serveur, a son heure). */
-function etat(r: DevoirRow): 'open' | 'upcoming' | 'closed' {
-  const now = Date.now();
-  if (now < new Date(r.ouvreLe).getTime()) return 'upcoming';
-  return now > new Date(r.fermeLe).getTime() ? 'closed' : 'open';
-}
-const TON_ETAT = { open: 'success', upcoming: 'info', closed: 'neutral' } as const;
 
 /** Couleurs de l'espace élève par état (pastille, ombre, étiquette). */
 const COULEUR_ETAT = {
@@ -35,13 +21,13 @@ const COULEUR_ETAT = {
 } as const;
 
 /** Élève (primaire) : ses devoirs en cartes, rangés par « à faire », « bientôt », « terminés ». */
-function DevoirsEleve({ data, locale }: { data: DevoirRow[] | null; locale: string }) {
+function DevoirsEleve({ data, locale }: { data: DevoirResume[] | null; locale: string }) {
   const t = useTranslations('devoirs');
   const e = useTranslations('enfant');
   const groupes = (['open', 'upcoming', 'closed'] as const).map((k) => ({
     k,
     titre: { open: e('hwNow'), upcoming: e('hwSoon'), closed: e('hwDone') }[k],
-    liste: (data ?? []).filter((r) => etat(r) === k),
+    liste: (data ?? []).filter((r) => etatDevoir(r) === k),
   }));
   return (
     <AppShell>
@@ -131,55 +117,20 @@ function DevoirsEleve({ data, locale }: { data: DevoirRow[] | null; locale: stri
 }
 
 function Content() {
-  const t = useTranslations('devoirs');
+  const c = useTranslations('common');
+  const locale = useLocale();
   const { user } = useAuth();
-  const { data } = useLoad<DevoirRow[]>('/devoirs');
-  const peutCreer = user?.role === 'ENSEIGNANT' || user?.role === 'ADMINISTRATEUR';
-  const locale = typeof document !== 'undefined' ? document.documentElement.lang || 'fr' : 'fr';
-  if (user?.role === 'ELEVE') return <DevoirsEleve data={data} locale={locale} />;
+  const eleve = user?.role === 'ELEVE';
+  const { data } = useLoad<DevoirResume[]>(eleve ? '/devoirs' : null);
+  if (eleve) return <DevoirsEleve data={data} locale={locale} />;
 
   return (
     <AppShell>
-      <PageHeader
-        title={t('title')}
-        actions={
-          peutCreer && (
-            <Link href="/devoirs/nouveau" className={buttonClass()}>
-              <Icon d={ICON_PATHS.plus} size={18} />
-              {t('new')}
-            </Link>
-          )
-        }
-      />
-      <div>
-        <Table
-          caption={t('tableCaption')}
-          empty={t('empty')}
-          rows={data ?? []}
-          rowKey={(r) => r.id}
-          columns={[
-            {
-              header: t('fields.title'),
-              cell: (r) => (
-                <Link
-                  href={`/devoirs/${r.id}`}
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                  {r.titre}
-                </Link>
-              ),
-            },
-            {
-              header: t('status'),
-              cell: (r) => <Badge tone={TON_ETAT[etat(r)]}>{t(`state.${etat(r)}`)}</Badge>,
-            },
-            { header: t('fields.opens'), cell: (r) => fmt(r.ouvreLe, locale) },
-            { header: t('fields.closes'), cell: (r) => fmt(r.fermeLe, locale) },
-            { header: t('fields.exercises'), cell: (r) => r.nbExercices },
-            { header: t('fields.points'), cell: (r) => r.totalPoints },
-          ]}
+      <Suspense fallback={<p role="status">{c('loading')}</p>}>
+        <CatalogueDevoirs
+          peutCreer={user?.role === 'ENSEIGNANT' || user?.role === 'ADMINISTRATEUR'}
         />
-      </div>
+      </Suspense>
     </AppShell>
   );
 }

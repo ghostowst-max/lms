@@ -49,7 +49,7 @@ export function LeconStaff({ coursId, leconId }: { coursId: string; leconId: str
 
   return (
     <div>
-      <BackLink href={`/cours/${coursId}`}>
+      <BackLink href={`/cours/${coursId}/edition`}>
         {t('backToCourse', { title: cours.data.titre })}
       </BackLink>
       <h1 className="mb-6 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">
