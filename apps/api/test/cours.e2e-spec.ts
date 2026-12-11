@@ -425,11 +425,15 @@ describe('cours, lecons, versions, publication, lecture', () => {
       const liste = (await get('/cours', tok.student)).body;
       expect(liste).toHaveLength(1);
       expect(liste[0]).toMatchObject({ titre: 'Publie', nbLecons: 1, nbLeconsTerminees: 0 });
+      expect((await get('/cours?programme=true', tok.student)).body[0]).toMatchObject({
+        leconsProgramme: [{ id: leconId, description: 'Version publiee', termine: false }],
+      });
       expect((await get(`/lecons/${leconId}/lire`, tok.student)).body.contenu).toEqual(
         doc(para('Version publiee')),
       );
       // Autre classe, parent, autre etablissement : rien.
       expect((await get('/cours', tok.studentOther)).body).toHaveLength(0);
+      expect((await get('/cours?programme=true', tok.studentOther)).body).toHaveLength(0);
       expect((await get(`/lecons/${leconId}/lire`, tok.studentOther)).status).toBe(404);
       expect((await get('/cours', tok.parent)).status).toBe(403);
 
@@ -483,6 +487,16 @@ describe('cours, lecons, versions, publication, lecture', () => {
       expect(
         (await get('/cours', tok.student)).body.find((c: { id: string }) => c.id === coursId),
       ).toMatchObject({ nbLeconsTerminees: 1, nbLecons: 2 });
+      expect(
+        (await get('/cours?programme=true', tok.student)).body.find(
+          (c: { id: string }) => c.id === coursId,
+        ),
+      ).toMatchObject({
+        leconsProgramme: [
+          { id: leconId, termine: true },
+          { id: l2.body.id, termine: false },
+        ],
+      });
 
       // Valeurs aberrantes et lecons inaccessibles refusees.
       expect((await p(leconId, { position: 7 })).status).toBe(400);

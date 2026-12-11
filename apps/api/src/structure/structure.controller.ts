@@ -96,8 +96,12 @@ export class StructureController {
   // ---- Classes et groupes ----
   @Get('classes')
   @Roles('ADMINISTRATEUR', 'RESPONSABLE_PEDAGOGIQUE', 'ENSEIGNANT')
-  classes(@CurrentUser() u: AuthUser, @Query('archivees') archivees?: string) {
-    return this.svc.listClasses(u, archivees === 'true');
+  classes(
+    @CurrentUser() u: AuthUser,
+    @Query('archivees') archivees?: string,
+    @Query('effectifs') effectifs?: string,
+  ) {
+    return this.svc.listClasses(u, archivees === 'true', effectifs === 'true');
   }
 
   @Post('classes')

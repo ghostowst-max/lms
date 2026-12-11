@@ -168,8 +168,17 @@ describe('Administration d un etablissement', () => {
       .get('/ecole/stats')
       .set(...bearer(admin));
     expect(st.status).toBe(200);
-    expect(st.body).toEqual(expect.objectContaining({ classes: 1, coursPublies: 1 }));
-    expect(st.body.parClasse).toHaveLength(1);
+    expect(st.body).toEqual(
+      expect.objectContaining({
+        classes: 1,
+        coursPublies: 1,
+        coursBrouillons: 1,
+        coursArchives: 0,
+        parClasse: [
+          expect.objectContaining({ id: a.classeId, anneeScolaire: '2025-2026', cours: 0 }),
+        ],
+      }),
+    );
 
     const el = await http()
       .get('/ecole/eleves')
@@ -210,6 +219,12 @@ describe('Administration d un etablissement', () => {
       ).status,
     ).toBe(204);
     expect(await prisma.coursClasse.count({ where: { coursId: coursA } })).toBe(1);
+    const statsApresAttribution = await http()
+      .get('/ecole/stats')
+      .set(...bearer(admin));
+    expect(statsApresAttribution.body.parClasse).toEqual([
+      expect.objectContaining({ id: a.classeId, cours: 1 }),
+    ]);
     expect(
       (
         await http()
@@ -217,5 +232,77 @@ describe('Administration d un etablissement', () => {
           .set(...bearer(teacher))
       ).status,
     ).toBe(403);
+  });
+
+  it('affiche la fiche administrative avec les inscriptions, groupes et parents du meme etablissement', async () => {
+    const ancienneClasse = await prisma.classe.create({
+      data: {
+        etablissementId: a.etabId,
+        niveauId: a.niveauId,
+        nom: 'Ancienne',
+        anneeScolaire: '2024-2025',
+        archivee: true,
+      },
+    });
+    await prisma.inscription.create({
+      data: {
+        etablissementId: a.etabId,
+        eleveId: a.student.id,
+        classeId: ancienneClasse.id,
+        active: false,
+        finLe: new Date(),
+      },
+    });
+    const groupe = await prisma.groupe.create({
+      data: { etablissementId: a.etabId, classeId: a.classeId, nom: 'Atelier maths' },
+    });
+    await prisma.groupeMembre.create({
+      data: { groupeId: groupe.id, eleveId: a.student.id },
+    });
+    await prisma.consentementParental.create({
+      data: {
+        etablissementId: a.etabId,
+        eleveId: a.student.id,
+        parentId: a.parent.id,
+        finalite: 'Suivi scolaire',
+        accorde: true,
+      },
+    });
+
+    const path = `/ecole/eleves/${a.student.id}`;
+    const res = await http()
+      .get(path)
+      .set(...bearer(admin));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      id: a.student.id,
+      email: a.student.email,
+      actif: true,
+      createdAt: expect.any(String),
+      inscriptions: [
+        { active: true, classe: { id: a.classeId, niveau: { nom: '6eme' } } },
+        {
+          active: false,
+          finLe: expect.any(String),
+          classe: { id: ancienneClasse.id, archivee: true },
+        },
+      ],
+      groupes: [{ id: groupe.id, nom: 'Atelier maths', classeId: a.classeId }],
+      parents: [{ id: a.parent.id, email: a.parent.email }],
+      consentements: [{ parentId: a.parent.id, finalite: 'Suivi scolaire', accorde: true }],
+    });
+    expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|totpSecretEnc|refreshTokens/);
+    await http()
+      .get(path)
+      .set(...bearer(teacher))
+      .expect(403);
+    await http()
+      .get(`/ecole/eleves/${b.student.id}`)
+      .set(...bearer(admin))
+      .expect(404);
+    await http()
+      .get(`/ecole/eleves/${a.teacher.id}`)
+      .set(...bearer(admin))
+      .expect(404);
   });
 });

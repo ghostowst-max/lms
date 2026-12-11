@@ -737,28 +737,30 @@ export function GrapheActivite({ jours, titre }: { jours: JourStat[]; titre?: st
         )}
       </div>
 
-      {/* Même données en tableau pour les lecteurs d'écran */}
-      <table className="sr-only">
-        <caption>{t('table')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('day')}</th>
-            <th scope="col">{t('reading')}</th>
-            <th scope="col">{t('video')}</th>
-            <th scope="col">{t('activeCol')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {jours.map((j) => (
-            <tr key={j.jour}>
-              <th scope="row">{etiquette(j.jour, true)}</th>
-              <td>{duree(j.lectureSec)}</td>
-              <td>{duree(j.videoSec)}</td>
-              <td>{j.actifs}</td>
+      {/* Mêmes données en tableau pour les lecteurs d'écran */}
+      <div className="sr-only">
+        <table>
+          <caption>{t('table')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('day')}</th>
+              <th scope="col">{t('reading')}</th>
+              <th scope="col">{t('video')}</th>
+              <th scope="col">{t('activeCol')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {jours.map((j) => (
+              <tr key={j.jour}>
+                <th scope="row">{etiquette(j.jour, true)}</th>
+                <td>{duree(j.lectureSec)}</td>
+                <td>{duree(j.videoSec)}</td>
+                <td>{j.actifs}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

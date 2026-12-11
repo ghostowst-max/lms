@@ -10,6 +10,8 @@ import { ExerciceRef, RichContent } from './rich-content';
 import { useMenuReplie } from './sidebar-shell';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
+import { emplacementProgramme, rubriqueFr } from '@/lib/programme-cours';
+import { estMatiereMaths } from '@/lib/unites-maths';
 import { useLoad } from '@/lib/use-load';
 
 interface LeconLue {
@@ -73,6 +75,7 @@ export function LeconReader({
   const leconStudio = studio ? `${coursPath}/lecons/${leconId}` : undefined;
   const t = useTranslations('cours.reader');
   const e = useTranslations('enfant');
+  const programme = useTranslations('cours.programme');
   const c = useTranslations('common');
   const lecon = useLoad<LeconLue>(leconStudio ?? `/lecons/${leconId}/lire`);
   const arbre = useLoad<ArbreEleve>(studio ? coursPath : `${coursPath}/lecture`);
@@ -168,6 +171,33 @@ export function LeconReader({
     ? section.chapitres.findIndex((c) => c.lecons.some((l) => l.id === leconId))
     : -1;
   const sousSection = section?.chapitres[iSous];
+  const matiereProgramme =
+    !studio && arbre.data
+      ? estMatiereMaths(arbre.data.matiereCode, arbre.data.matiere)
+        ? 'MATH'
+        : /^(FR|FRA|FRANCAIS)$/i.test(arbre.data.matiereCode ?? '')
+          ? 'FR'
+          : null
+      : null;
+  const emplacement =
+    matiereProgramme && arbre.data
+      ? emplacementProgramme(matiereProgramme, arbre.data.titre, section?.titre, sousSection?.titre)
+      : null;
+  const rubrique =
+    matiereProgramme === 'FR'
+      ? rubriqueFr(d.titre, sousSection?.titre ?? '', arbre.data?.titre)
+      : null;
+  const retourProgramme = matiereProgramme
+    ? `/cours?${new URLSearchParams({
+        matiere: matiereProgramme,
+        ...(emplacement
+          ? { semestre: String(emplacement.semestre), unite: String(emplacement.unite) }
+          : {}),
+        ...(emplacement?.section ? { section: String(emplacement.section) } : {}),
+        ...(rubrique ? { rubrique } : {}),
+        ...(arbre.data?.niveau ? { niveau: arbre.data.niveau } : {}),
+      })}`
+    : null;
   const iUnite = sousSection ? sousSection.lecons.findIndex((l) => l.id === leconId) : -1;
   const unite = sousSection?.lecons[iUnite];
 
@@ -215,8 +245,17 @@ export function LeconReader({
             aria-label={t('breadcrumb')}
             className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
           >
+            {retourProgramme && (
+              <>
+                <Link href={retourProgramme} className="back-link !mb-0">
+                  <Icon d={ICON_PATHS.back} size={16} className="rtl:-scale-x-100" />
+                  {programme('back')}
+                </Link>
+                {chevron}
+              </>
+            )}
             <Link
-              href={coursPath}
+              href={matiereProgramme ? `${coursPath}?matiere=${matiereProgramme}` : coursPath}
               aria-label={t('backToCourse', { title: arbre.data?.titre ?? '' })}
               className="back-link !mb-0"
             >

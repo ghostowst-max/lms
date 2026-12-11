@@ -5,6 +5,7 @@
  */
 import { GLISSER_MATHS_6E_U3 } from './contenus/maths-6e-u3-glisser';
 import { JEUX_MATHS_6E_U3 } from './contenus/maths-6e-u3-jeux';
+import { ensureUnitesMathsDemo } from './contenus/maths-unites-demo';
 import { injecterDonnees } from '../src/ia/ia-cours.service';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -1390,6 +1391,11 @@ async function ensureSuperAdmin(): Promise<void> {
 
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('Seed interdit en production');
+  if (process.argv.includes('--maths-unites')) {
+    const count = await ensureUnitesMathsDemo(prisma);
+    process.stdout.write(`Leçons du programme de mathématiques ajoutées : ${count}.\n`);
+    return;
+  }
   await ensureSuperAdmin();
   await ensureNomsDemo();
   if (await prisma.etablissement.findUnique({ where: { slug: 'college-demo' } })) {
@@ -1398,6 +1404,7 @@ async function main(): Promise<void> {
     await ensureMagieDesMots();
     await ensureRessourcesStockage();
     await ensureMathsU3();
+    await ensureUnitesMathsDemo(prisma);
     await ensureDefisMathsU3();
     await ensureJeuxMathsU3();
     await ensureLeconVideo();
@@ -1559,6 +1566,7 @@ async function main(): Promise<void> {
   await ensureMagieDesMots();
   await ensureRessourcesStockage();
   await ensureMathsU3();
+  await ensureUnitesMathsDemo(prisma);
   await ensureDefisMathsU3();
   await ensureJeuxMathsU3();
   await ensureLeconVideo();

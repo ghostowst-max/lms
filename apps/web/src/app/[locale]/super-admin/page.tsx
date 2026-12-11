@@ -138,7 +138,7 @@ export default function SuperAdminDashboard() {
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/login-hero.png"
+            src="/login-hero.webp"
             alt=""
             width={1120}
             height={952}

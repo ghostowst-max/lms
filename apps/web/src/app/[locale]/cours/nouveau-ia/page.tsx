@@ -385,7 +385,7 @@ function Content() {
                         ) : (
                           // eslint-disable-next-line @next/next/no-img-element -- image statique locale, taille fixe
                           <img
-                            src={`/jeux-ia/${APERCU[j]}.png`}
+                            src={`/jeux-ia/${APERCU[j]}.webp`}
                             alt=""
                             width={800}
                             height={450}
@@ -596,7 +596,7 @@ function Content() {
           <div className="flex flex-col gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- image statique locale */}
             <img
-              src={`/jeux-ia/${APERCU[apercu]}.png`}
+              src={`/jeux-ia/${APERCU[apercu]}.webp`}
               alt={t('previewAlt', { jeu: t(`jeux.${apercu}`) })}
               width={800}
               height={450}

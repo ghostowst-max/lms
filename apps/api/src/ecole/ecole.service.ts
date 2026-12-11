@@ -143,6 +143,7 @@ export class EcoleService {
         id: classe.id,
         nom: classe.nom,
         anneeScolaire: classe.anneeScolaire,
+        archivee: classe.archivee,
         niveau: classe.niveau.nom,
       },
       eleves: inscriptions.map((i) => i.eleve),
@@ -198,36 +199,43 @@ export class EcoleService {
   /** Chiffres clés de l'école pour le tableau de bord de l'administrateur. */
   async stats(u: AuthUser) {
     const db = this.db(u);
-    const [eleves, enseignants, classes, coursPublies, parClasse] = await Promise.all([
+    const [eleves, enseignants, coursParStatut, parClasse, liens] = await Promise.all([
       db.utilisateur.count({ where: { role: 'ELEVE' } }),
       db.utilisateur.count({ where: { role: 'ENSEIGNANT' } }),
-      db.classe.count({ where: { archivee: false } }),
-      db.cours.count({ where: { statut: 'PUBLIE' } }),
+      db.cours.groupBy({ by: ['statut'], _count: { _all: true } }),
       db.classe.findMany({
         where: { archivee: false },
         orderBy: { nom: 'asc' },
         select: {
           id: true,
           nom: true,
+          anneeScolaire: true,
           niveau: { select: { nom: true } },
           _count: { select: { inscriptions: { where: { active: true, deletedAt: null } } } },
         },
       }),
+      this.prisma.coursClasse.groupBy({
+        by: ['classeId'],
+        where: {
+          classe: { etablissementId: u.etablissementId, archivee: false, deletedAt: null },
+          cours: { etablissementId: u.etablissementId, statut: 'PUBLIE', deletedAt: null },
+        },
+        _count: { _all: true },
+      }),
     ]);
-    const liens = await this.prisma.coursClasse.groupBy({
-      by: ['classeId'],
-      where: { classe: { etablissementId: u.etablissementId } },
-      _count: { _all: true },
-    });
     const nbCours = new Map(liens.map((l) => [l.classeId, l._count._all]));
+    const parStatut = new Map(coursParStatut.map((ligne) => [ligne.statut, ligne._count._all]));
     return {
       eleves,
       enseignants,
-      classes,
-      coursPublies,
+      classes: parClasse.length,
+      coursPublies: parStatut.get('PUBLIE') ?? 0,
+      coursBrouillons: parStatut.get('BROUILLON') ?? 0,
+      coursArchives: parStatut.get('ARCHIVE') ?? 0,
       parClasse: parClasse.map((c) => ({
         id: c.id,
         nom: c.nom,
+        anneeScolaire: c.anneeScolaire,
         niveau: c.niveau.nom,
         eleves: c._count.inscriptions,
         cours: nbCours.get(c.id) ?? 0,
@@ -262,6 +270,77 @@ export class EcoleService {
       genre: r.genre,
       classes: r.inscriptions.map((i) => i.classe),
     }));
+  }
+
+  async detailEleve(u: AuthUser, eleveId: string) {
+    const scope = { etablissementId: u.etablissementId, deletedAt: null };
+    const parentScope = { ...scope, role: 'PARENT' as const };
+    const parentFields = { id: true, prenom: true, nom: true, email: true } as const;
+    const eleve = await this.db(u).utilisateur.findFirst({
+      where: { id: eleveId, role: 'ELEVE' },
+      select: {
+        id: true,
+        prenom: true,
+        nom: true,
+        email: true,
+        actif: true,
+        archive: true,
+        genre: true,
+        mineur: true,
+        createdAt: true,
+        updatedAt: true,
+        inscriptions: {
+          where: { ...scope, classe: scope },
+          orderBy: [{ active: 'desc' }, { debutLe: 'desc' }],
+          select: {
+            id: true,
+            active: true,
+            debutLe: true,
+            finLe: true,
+            classe: {
+              select: {
+                id: true,
+                nom: true,
+                anneeScolaire: true,
+                archivee: true,
+                niveau: { select: { nom: true } },
+              },
+            },
+          },
+        },
+        groupes: {
+          where: { groupe: { ...scope, classe: scope } },
+          orderBy: { groupe: { nom: 'asc' } },
+          select: { groupe: { select: { id: true, nom: true, classeId: true } } },
+        },
+        parents: {
+          where: { parent: parentScope },
+          orderBy: [{ parent: { nom: 'asc' } }, { parent: { prenom: 'asc' } }],
+          select: { parent: { select: parentFields } },
+        },
+        consentementsRecus: {
+          where: scope,
+          orderBy: { accordeLe: 'desc' },
+          select: {
+            id: true,
+            parentId: true,
+            finalite: true,
+            accorde: true,
+            accordeLe: true,
+            revoqueLe: true,
+          },
+        },
+      },
+    });
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const { parents, groupes, consentementsRecus, ...profil } = eleve;
+    return {
+      ...profil,
+      parents: parents.map(({ parent }) => parent),
+      groupes: groupes.map(({ groupe }) => groupe),
+      consentements: consentementsRecus,
+    };
   }
 
   /** Tous les cours de l'école avec leur statut et les classes qui les reçoivent. */

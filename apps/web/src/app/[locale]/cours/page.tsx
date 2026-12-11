@@ -11,7 +11,22 @@ import { useAuth } from '@/lib/auth-context';
 function Content() {
   const params = useSearchParams();
   const { user } = useAuth();
-  if (user?.role === 'ELEVE') return <CoursParMatiere selection={params.get('matiere') ?? ''} />;
+  if (user?.role === 'ELEVE') {
+    const matiere = params.get('matiere') ?? '';
+    return (
+      <CoursParMatiere
+        key={matiere}
+        selection={matiere}
+        initial={{
+          semestre: Number(params.get('semestre')),
+          unite: Number(params.get('unite')),
+          section: Number(params.get('section')),
+          rubrique: params.get('rubrique') ?? undefined,
+          niveau: params.get('niveau') ?? undefined,
+        }}
+      />
+    );
+  }
 
   return (
     <AppShell>

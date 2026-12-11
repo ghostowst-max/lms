@@ -68,6 +68,92 @@ async function ajouter(page: Page, libelle: string, valeur: string): Promise<voi
   await form.getByRole('button', { name: 'Créer' }).click();
 }
 
+test('le programme de mathématiques affiche les nombres exacts de cours et ouvre les leçons', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await loginAs(page, 'eleve01@demo.lms.test', false);
+  await page.goto('/fr/mes-matieres');
+  await page.getByRole('link', { name: 'Voir les cours de la matière Mathématiques' }).click();
+  await expect(page).toHaveURL(/\/fr\/cours\?matiere=MATH$/);
+  const programme = page.getByRole('region', { name: 'Programme', exact: true });
+  await expect(programme).toBeVisible();
+  await expect(page.getByText('6 unités', { exact: true })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Progression du Semestre 1' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  for (const [index, count] of [4, 4, 4, 4, 8, 8].entries()) {
+    const numero = index + 1;
+    const semestre = numero <= 3 ? 1 : 2;
+    const bloc = programme.locator(`#semestre-${semestre}`);
+    if ((await bloc.getAttribute('open')) === null) await bloc.locator(':scope > summary').click();
+    const unite = bloc.locator(`#semestre-${semestre}-unite-${numero}`);
+    if ((await unite.getAttribute('open')) === null)
+      await unite.locator(':scope > summary').click();
+    await expect(unite.locator(':scope > summary')).toContainText(`${count} cours`);
+    const cartes = unite
+      .locator(':scope > div > ul')
+      .getByRole('link', { name: /^Consulter le cours/ });
+    await expect(cartes).toHaveCount(count);
+    await cartes.first().click();
+    await expect(page).toHaveURL(/\/fr\/cours\/[^/]+\/lecons\/[^/]+$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    if (numero !== 3) await expect(page.getByRole('heading', { name: 'À retenir' })).toBeVisible();
+    await page.getByRole('link', { name: 'Retour au programme' }).click();
+    await expect(unite.locator(':scope > div')).toBeVisible();
+  }
+});
+
+test('le programme de français présente deux sections et sept sous-sections pour chaque unité', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await loginAs(page, 'eleve01@demo.lms.test', false);
+  await page.goto('/fr/mes-matieres');
+  await page.getByRole('link', { name: 'Voir les cours de la matière Français' }).click();
+  await expect(page).toHaveURL(/\/fr\/cours\?matiere=FR$/);
+  const programme = page.getByRole('region', { name: 'Programme', exact: true });
+  await expect(programme).toBeVisible();
+  for (const semestre of [1, 2]) {
+    const bloc = programme.locator(`#semestre-${semestre}`);
+    if ((await bloc.getAttribute('open')) === null) await bloc.locator(':scope > summary').click();
+    for (const numero of [1, 2, 3]) {
+      const unite = bloc.locator(`#semestre-${semestre}-unite-${numero}`);
+      await unite.locator(':scope > summary').click();
+      await expect(unite.locator(':scope > div > details')).toHaveCount(2);
+      for (const n of [1, 2]) {
+        const section = unite.locator(`#semestre-${semestre}-unite-${numero}-section-${n}`);
+        await section.locator(':scope > summary').click();
+        const sousSections = section.locator(':scope > div > details');
+        await expect(sousSections).toHaveCount(7);
+        await expect(sousSections.locator(':scope > summary')).toHaveText([
+          /^Grammaire/,
+          /^Conjugaison/,
+          /^Expression écrite/,
+          /^Expression orale/,
+          /^Orthographe/,
+          /^Lexique/,
+          /^Vocabulaire/,
+        ]);
+        await section.locator(':scope > summary').click();
+      }
+      await unite.locator(':scope > summary').click();
+    }
+  }
+
+  const section = programme.locator('#semestre-1-unite-3-section-1');
+  await programme.locator('#semestre-1-unite-3 > summary').click();
+  await section.locator(':scope > summary').click();
+  await section.locator('summary', { hasText: /^Grammaire/ }).click();
+  const lecon = section.getByRole('link', { name: /La négation/i });
+  await lecon.click();
+  await expect(page).toHaveURL(/\/fr\/cours\/[^/]+\/lecons\/[^/]+$/);
+  await expect(page.getByRole('heading', { level: 1, name: /La négation/i })).toBeVisible();
+  await page.getByRole('link', { name: 'Retour au programme' }).click();
+  await expect(section.locator(':scope > div')).toBeVisible();
+});
+
 test("l'enseignant ecrit et publie un cours, l'eleve le lit, fait l'exercice incruste et reprend sa lecture", async ({
   page,
   context,

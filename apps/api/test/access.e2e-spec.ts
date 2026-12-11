@@ -174,6 +174,59 @@ describe('Roles et isolation entre etablissements', () => {
   });
 
   describe('isolation multi-etablissement', () => {
+    it('liste les classes archivees et les effectifs dans le perimetre de la direction', async () => {
+      const archive = await prisma.classe.create({
+        data: {
+          etablissementId: a.etabId,
+          niveauId: a.niveauId,
+          nom: '6A',
+          anneeScolaire: '2024-2025',
+          archivee: true,
+        },
+      });
+      const publie = await prisma.cours.create({
+        data: {
+          etablissementId: a.etabId,
+          niveauId: a.niveauId,
+          auteurId: a.teacher.id,
+          matiereId: a.matiereId,
+          titre: 'Cours du catalogue',
+          statut: 'PUBLIE',
+        },
+      });
+      await prisma.coursClasse.create({ data: { coursId: publie.id, classeId: a.classeId } });
+      const result = await http()
+        .get('/classes?archivees=true&effectifs=true')
+        .set(...bearer(tokens.adminA))
+        .expect(200);
+      expect(
+        result.body.every(
+          (classe: { etablissementId: string }) => classe.etablissementId === a.etabId,
+        ),
+      ).toBe(true);
+      expect(result.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: a.classeId,
+            archivee: false,
+            _count: { inscriptions: 1, coursClasses: 1 },
+          }),
+          expect.objectContaining({
+            id: archive.id,
+            archivee: true,
+            _count: { inscriptions: 0, coursClasses: 0 },
+          }),
+        ]),
+      );
+      const teacher = await http()
+        .get('/classes?archivees=true&effectifs=true')
+        .set(...bearer(tokens.teacherA))
+        .expect(200);
+      expect(teacher.body).toHaveLength(1);
+      expect(teacher.body[0].id).toBe(a.classeId);
+      expect(teacher.body[0]).not.toHaveProperty('_count');
+    });
+
     it('un enseignant de A ne peut pas lire une classe de B', async () => {
       const h = bearer(tokens.teacherA);
       expect(

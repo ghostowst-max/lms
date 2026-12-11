@@ -395,7 +395,7 @@ export function Accueil() {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/accueil-eleve.png"
+                  src="/accueil-eleve.webp"
                   alt={t('heroAlt')}
                   width={1000}
                   height={796}

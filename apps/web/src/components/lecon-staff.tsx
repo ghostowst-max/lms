@@ -1,16 +1,22 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { NoeudDoc } from '@lms/shared';
 import { Alert, Badge, Button, Icon, ICON_PATHS, Input, useToast } from './ui';
 import { BackLink } from './back-link';
 import { EditableTitle } from './editable-title';
-import { LeconEditor } from './lecon-editor';
 import { ReponsesActivite } from './reponses-activite';
 import { RichContent } from './rich-content';
 import { CoursDetail } from './cours-manager';
 import { api } from '@/lib/api';
+
+/** L'éditeur riche (TipTap + ProseMirror) est lourd : chargé seulement à l'ouverture de l'éditeur. */
+const LeconEditor = dynamic(() => import('./lecon-editor').then((m) => m.LeconEditor), {
+  ssr: false,
+  loading: () => <p className="p-6 text-muted">…</p>,
+});
 import { useLoad } from '@/lib/use-load';
 
 interface LeconStaffData {

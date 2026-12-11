@@ -25,6 +25,13 @@ const nextConfig = {
     ].join('; ');
     return [
       {
+        // Images et illustrations de /public : mises en cache une semaine par le navigateur.
+        source: '/:fichier(.*)\\.(webp|png|jpg|jpeg|svg|ico)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' },
+        ],
+      },
+      {
         source: '/(.*)',
         headers: [
           { key: 'Content-Security-Policy', value: csp },

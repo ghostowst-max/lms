@@ -308,7 +308,7 @@ export default function LoginPage() {
         </svg>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/accueil-eleve.png"
+          src="/accueil-eleve.webp"
           alt={l('heroAlt')}
           width={1000}
           height={796}

@@ -50,6 +50,11 @@ export class EcoleController {
     return this.svc.listEleves(u);
   }
 
+  @Get('eleves/:id')
+  detailEleve(@CurrentUser() u: AuthUser, @Param('id', id) eleveId: string) {
+    return this.svc.detailEleve(u, eleveId);
+  }
+
   @Get('cours')
   cours(@CurrentUser() u: AuthUser) {
     return this.svc.listCours(u);

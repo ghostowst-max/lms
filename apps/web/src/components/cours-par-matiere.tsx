@@ -6,8 +6,10 @@ import { AppShell } from './app-shell';
 import { BackLink } from './back-link';
 import { CarteCours, type CoursCarte, styleMatiere } from './enfant';
 import { Alert, Icon, ICON_PATHS } from './ui';
+import { type PositionProgramme, ProgrammeMatiere } from './programme-matiere';
 import { Link } from '@/i18n/navigation';
 import { couvertureMatiere } from '@/lib/couverture-matiere';
+import { estMatiereMaths } from '@/lib/unites-maths';
 import { useLoad } from '@/lib/use-load';
 
 const PHOTOS = {
@@ -26,8 +28,7 @@ const MATIERES = Object.keys(PHOTOS) as (keyof typeof PHOTOS)[];
 function cleMatiere(cours: CoursCarte) {
   const code = cours.matiereCode?.trim().toUpperCase() ?? '';
   const nom = (cours.matiere ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-  if (['MAT', 'MATH', 'MATHS'].includes(code) || /^(math|رياضيات|الرياضيات)/.test(nom))
-    return 'MATH';
+  if (estMatiereMaths(code, nom)) return 'MATH';
   if (['AR', 'ARA', 'ARABE'].includes(code) || /arabe|arabic|عربي/.test(nom)) return 'AR';
   if (['FR', 'FRA', 'FRANCAIS'].includes(code) || /francais|french|فرنس/.test(nom)) return 'FR';
   if (
@@ -55,15 +56,18 @@ function cleMatiere(cours: CoursCarte) {
 export function CoursParMatiere({
   catalogue = false,
   selection = '',
+  initial,
 }: {
   catalogue?: boolean;
   selection?: string;
+  initial?: PositionProgramme;
 }) {
   const t = useTranslations('cours');
   const e = useTranslations('enfant');
   const s = useTranslations('cours.studentSubjects');
   const c = useTranslations('common');
-  const { data, error } = useLoad<CoursCarte[]>('/cours');
+  const programme = selection === 'MATH' || selection === 'FR' ? selection : null;
+  const { data, error } = useLoad<CoursCarte[]>(programme ? '/cours?programme=true' : '/cours');
   const matieres = new Map<string, { nom: string; photo: string; cours: CoursCarte[] }>(
     MATIERES.map((code) => [code, { nom: s(code), photo: PHOTOS[code], cours: [] }]),
   );
@@ -99,7 +103,9 @@ export function CoursParMatiere({
             {data && (
               <p className="flex items-center gap-2 rounded-full bg-white/85 px-3.5 py-1.5 text-sm font-bold">
                 <Icon d={ICON_PATHS.book} size={16} />
-                {s('count', { count: matiereChoisie.cours.length })}
+                {programme
+                  ? s('unitCount', { count: 6 })
+                  : s('count', { count: matiereChoisie.cours.length })}
               </p>
             )}
           </div>
@@ -148,7 +154,9 @@ export function CoursParMatiere({
                     id={`matiere-compte-${i}`}
                     className="absolute start-4 top-4 max-w-[calc(100%_-_2rem)] rounded-full bg-[#160d21]/85 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm sm:start-5 sm:top-5 sm:text-sm"
                   >
-                    {s('count', { count: matiere.cours.length })}
+                    {code === 'MATH' || code === 'FR'
+                      ? s('unitCount', { count: 6 })
+                      : s('count', { count: matiere.cours.length })}
                   </p>
                 )}
                 <div className="flex items-end justify-between gap-3 p-4 pt-16 sm:p-6 sm:pt-16">
@@ -173,35 +181,46 @@ export function CoursParMatiere({
       ) : (
         <>
           {!data && !error && <p role="status">{c('loading')}</p>}
-          {data && (selection ? groupes.every(([, m]) => !m.cours.length) : !data.length) && (
-            <p role="status" className="card p-5 text-muted">
-              {selection ? s('empty') : e('noCourse')}
-            </p>
+          {data && programme && (
+            <ProgrammeMatiere
+              key={programme}
+              matiere={programme}
+              catalogue={matiereChoisie?.cours ?? []}
+              initial={initial}
+            />
           )}
-          <div className="space-y-8">
-            {data &&
-              groupes.map(([code, matiere], i) => (
-                <section
-                  key={code}
-                  aria-labelledby={selection ? undefined : `cours-eleve-matiere-${i}`}
-                >
-                  {!selection && (
-                    <h2 id={`cours-eleve-matiere-${i}`} className="mb-3 text-xl">
-                      {matiere.nom}
-                    </h2>
-                  )}
-                  {!!matiere.cours.length && (
-                    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 xl:gap-5">
-                      {matiere.cours.map((cours) => (
-                        <li key={cours.id} className="min-w-0">
-                          <CarteCours c={cours} matiere={selection || undefined} dansCatalogue />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              ))}
-          </div>
+          {data && !programme && (
+            <>
+              {(selection ? groupes.every(([, m]) => !m.cours.length) : !data.length) && (
+                <p role="status" className="card p-5 text-muted">
+                  {selection ? s('empty') : e('noCourse')}
+                </p>
+              )}
+              <div className="space-y-8">
+                {groupes
+                  .filter(([, m]) => m.cours.length > 0)
+                  .map(([code, matiere], i) => (
+                    <section
+                      key={code}
+                      aria-labelledby={selection ? undefined : `cours-eleve-matiere-${i}`}
+                    >
+                      {!selection && (
+                        <h2 id={`cours-eleve-matiere-${i}`} className="mb-3 text-xl">
+                          {matiere.nom}
+                        </h2>
+                      )}
+                      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 xl:gap-5">
+                        {matiere.cours.map((cours) => (
+                          <li key={cours.id} className="min-w-0">
+                            <CarteCours c={cours} matiere={selection || undefined} dansCatalogue />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+              </div>
+            </>
+          )}
         </>
       )}
     </AppShell>

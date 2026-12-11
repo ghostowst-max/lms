@@ -22,7 +22,7 @@ function Content() {
     <AppShell>
       <BackLink href={retour}>{t('backToList')}</BackLink>
       {user?.role === 'ELEVE' ? (
-        <CoursEleve id={id} />
+        <CoursEleve key={id} id={id} />
       ) : (
         <>
           <div className="mb-4 flex justify-end">

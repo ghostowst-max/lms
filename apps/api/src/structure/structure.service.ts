@@ -103,7 +103,7 @@ export class StructureService {
   }
 
   // ---- Classes ----
-  async listClasses(user: AuthUser, includeArchived = false) {
+  async listClasses(user: AuthUser, includeArchived = false, includeCounts = false) {
     const db = this.db(user);
     const archived = includeArchived ? {} : { archivee: false };
     if (user.role === 'ENSEIGNANT') {
@@ -116,7 +116,25 @@ export class StructureService {
     }
     return db.classe.findMany({
       where: archived,
-      include: { niveau: true },
+      include: {
+        niveau: true,
+        ...(includeCounts && {
+          _count: {
+            select: {
+              inscriptions: { where: { active: true, deletedAt: null } },
+              coursClasses: {
+                where: {
+                  cours: {
+                    etablissementId: user.etablissementId,
+                    statut: 'PUBLIE',
+                    deletedAt: null,
+                  },
+                },
+              },
+            },
+          },
+        }),
+      },
       orderBy: { nom: 'asc' },
     });
   }

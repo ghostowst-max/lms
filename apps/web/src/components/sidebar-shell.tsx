@@ -207,6 +207,7 @@ export function SidebarShell({
   ariaLabel,
   vedette,
   menuRepliable = false,
+  pleineLargeur = false,
   children,
 }: {
   homeHref: string;
@@ -217,6 +218,7 @@ export function SidebarShell({
   /** Bouton mis en avant sous les entrées principales (ex. consommation IA). */
   vedette?: ReactNode;
   menuRepliable?: boolean;
+  pleineLargeur?: boolean;
   children: ReactNode;
 }) {
   const t = useTranslations('common');
@@ -320,7 +322,7 @@ export function SidebarShell({
         <main
           id="main-content"
           tabIndex={-1}
-          className={`mx-auto w-full max-w-6xl flex-1 animate-fade-up px-4 py-6 outline-none sm:px-8 lg:px-10 ${menuRepliable ? 'lg:py-6' : 'lg:py-10'} ${menuReplie ? 'lg:max-w-none' : ''}`}
+          className={`mx-auto w-full max-w-6xl flex-1 animate-fade-up px-4 py-6 outline-none sm:px-8 lg:px-10 ${menuRepliable ? 'lg:py-6' : 'lg:py-10'} ${pleineLargeur || menuReplie ? 'lg:max-w-none' : ''}`}
         >
           <MenuReplie.Provider value={menuReplie}>{children}</MenuReplie.Provider>
         </main>

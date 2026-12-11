@@ -175,6 +175,16 @@ export interface CoursCarte {
   niveau?: string;
   nbLecons: number;
   nbLeconsTerminees?: number;
+  description?: string | null;
+  leconsProgramme?: {
+    id: string;
+    titre: string;
+    description: string | null;
+    section: string;
+    chapitre: string;
+    chapitreId: string;
+    termine: boolean;
+  }[];
 }
 
 export function PhotoCours({

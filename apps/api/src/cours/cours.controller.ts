@@ -10,6 +10,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -54,8 +55,10 @@ export class CoursController {
   /** Enseignants/admin/responsable : leurs cours ; élève : les cours publiés pour ses classes. */
   @Get('cours')
   @Roles('ELEVE', ...STAFF)
-  lister(@CurrentUser() u: AuthUser) {
-    return u.role === 'ELEVE' ? this.cours.listerEleve(u) : this.cours.lister(u);
+  lister(@CurrentUser() u: AuthUser, @Query('programme') programme?: string) {
+    return u.role === 'ELEVE'
+      ? this.cours.listerEleve(u, programme === 'true')
+      : this.cours.lister(u);
   }
 
   @Post('cours')

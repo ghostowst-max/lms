@@ -611,7 +611,7 @@ export class CoursService {
   // Élève : cours visibles et arbre de lecture
   // ---------------------------------------------------------------------------
 
-  async listerEleve(user: AuthUser) {
+  async listerEleve(user: AuthUser, programme = false) {
     const db = this.db(user);
     const cours = await db.cours.findMany({
       where: { statut: 'PUBLIE', publieLe: { lte: new Date() }, classes: classesDeEleve(user.id) },
@@ -633,6 +633,63 @@ export class CoursService {
       }),
     ]);
     const finies = new Set(progs.map((p) => p.leconId));
+    const programmeParCours = new Map<
+      string,
+      {
+        id: string;
+        titre: string;
+        description: string | null;
+        section: string;
+        chapitre: string;
+        chapitreId: string;
+        termine: boolean;
+      }[]
+    >();
+    if (programme) {
+      const contenus = await db.lecon.findMany({
+        where: {
+          coursId: { in: ids },
+          versionPublieeId: { not: null },
+          chapitre: { deletedAt: null, module: { deletedAt: null } },
+        },
+        orderBy: [
+          { chapitre: { module: { ordre: 'asc' } } },
+          { chapitre: { ordre: 'asc' } },
+          { ordre: 'asc' },
+          { id: 'asc' },
+        ],
+        select: {
+          id: true,
+          coursId: true,
+          titre: true,
+          chapitre: { select: { id: true, titre: true, module: { select: { titre: true } } } },
+          versionPubliee: { select: { contenu: true } },
+        },
+      });
+      for (const l of contenus) {
+        const noeuds = (l.versionPubliee?.contenu as unknown as NoeudDoc | null)?.content ?? [];
+        const description = noeuds
+          .find((noeud) => noeud.type === 'paragraph')
+          ?.content?.map((noeud) => noeud.text ?? '')
+          .join('')
+          .trim();
+        const groupe = programmeParCours.get(l.coursId) ?? [];
+        groupe.push({
+          id: l.id,
+          titre: l.titre,
+          description: description
+            ? description.length > 180
+              ? `${description.slice(0, 177).trimEnd()}…`
+              : description
+            : null,
+          section: l.chapitre.module.titre,
+          chapitre: l.chapitre.titre,
+          chapitreId: l.chapitre.id,
+          termine: finies.has(l.id),
+        });
+        programmeParCours.set(l.coursId, groupe);
+      }
+    }
     return cours.map((c) => {
       const siennes = lecons.filter((l) => l.coursId === c.id);
       return {
@@ -644,6 +701,7 @@ export class CoursService {
         niveau: c.niveau.nom,
         nbLecons: siennes.length,
         nbLeconsTerminees: siennes.filter((l) => finies.has(l.id)).length,
+        ...(programme && { leconsProgramme: programmeParCours.get(c.id) ?? [] }),
       };
     });
   }
