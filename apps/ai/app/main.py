@@ -16,6 +16,14 @@ from .config import reglages
 from .activites import EntreeActivite, generer_activite
 from .exercices import EntreeExercice, generer_exercice
 from .moteur import ErreurIA, MoteurIA
+from .parcours import (
+    EntreeClasser,
+    EntreeParcours,
+    EntreePrerequis,
+    classer_exercice,
+    deduire_prerequis,
+    remedier_parcours,
+)
 from .taches import (
     EntreeChoixJeu,
     EntreeCorrection,
@@ -139,6 +147,27 @@ def route_remediation(e: EntreeRemediation) -> dict[str, object]:
     """Remédiation ciblée sur une notion : explication, astuce, 3 QCM (sans identité d'élève)."""
     r, usage = remedier(moteur, e)
     return {"resultat": r.model_dump(), "usage": usage}
+
+
+@app.post("/v1/parcours/remediation", dependencies=[Depends(verifier_secret)])
+def route_parcours_remediation(e: EntreeParcours) -> dict[str, object]:
+    """Ressources complémentaires d'une compétence : explication, exercices, évaluation (sans identité)."""
+    r, usage = remedier_parcours(moteur, e)
+    return {"resultat": r.model_dump(), "usage": usage}
+
+
+@app.post("/v1/parcours/classer", dependencies=[Depends(verifier_secret)])
+def route_parcours_classer(e: EntreeClasser) -> dict[str, object]:
+    """Rattache un exercice aux compétences de sa matière (numéros de la liste fournie)."""
+    c, usage = classer_exercice(moteur, e)
+    return {"resultat": c.model_dump(), "usage": usage}
+
+
+@app.post("/v1/parcours/prerequis", dependencies=[Depends(verifier_secret)])
+def route_parcours_prerequis(e: EntreePrerequis) -> dict[str, object]:
+    """Déduit les prérequis entre compétences de niveaux différents (niveau strictement inférieur)."""
+    g, usage = deduire_prerequis(moteur, e)
+    return {"resultat": g.model_dump(), "usage": usage}
 
 
 @app.post("/v1/expliquer", dependencies=[Depends(verifier_secret)])

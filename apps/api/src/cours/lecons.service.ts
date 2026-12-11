@@ -22,6 +22,8 @@ import { AuthUser } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantClient } from '../prisma/tenant';
 import { CoursService } from './cours.service';
+import { ParcoursService } from '../parcours/parcours.service';
+import { UnitesARevoirService } from './unites-a-revoir.service';
 import { leconPublieePourEleve } from './visibilite';
 
 type In<T extends z.ZodTypeAny> = z.infer<T>;
@@ -35,6 +37,8 @@ export class LeconsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cours: CoursService,
+    private readonly parcours: ParcoursService,
+    private readonly unites: UnitesARevoirService,
   ) {}
 
   private db(user: AuthUser): TenantClient {
@@ -265,12 +269,18 @@ export class LeconsService {
     const db = this.db(user);
     const l = await leconPublieePourEleve(db, user.id, id);
     if (!l?.versionPublieeId) throw new NotFoundException('Leçon introuvable');
-    const [version, prog, voisines] = await Promise.all([
+    await this.parcours.verifierAcces(user, l.coursId);
+    await this.unites.verifierUnite(user, l.coursId, id, true);
+    const [version, prog, voisines, revision] = await Promise.all([
       db.leconVersion.findFirstOrThrow({ where: { id: l.versionPublieeId } }),
       db.progressionLecture.findFirst({ where: { eleveId: user.id, leconId: id } }),
       db.lecon.findMany({
         where: { coursId: l.coursId, versionPublieeId: { not: null } },
         select: { id: true },
+      }),
+      db.uniteARevoir.findFirst({
+        where: { eleveId: user.id, leconId: id },
+        select: { statut: true },
       }),
     ]);
     // Titres des exercices incrustés (pour l'affichage des cartes dans la leçon).
@@ -290,6 +300,8 @@ export class LeconsService {
       exercices,
       progression: { position: prog?.position ?? 0, termine: prog?.termine ?? false },
       nbLeconsCours: voisines.length,
+      /** Activité ratée : EN_COURS = unités suivantes fermées jusqu'au quiz de rattrapage. */
+      revision: revision?.statut ?? null,
     };
   }
 
@@ -302,6 +314,8 @@ export class LeconsService {
     const db = this.db(user);
     const l = await leconPublieePourEleve(db, user.id, id);
     if (!l) throw new NotFoundException('Leçon introuvable');
+    await this.parcours.verifierAcces(user, l.coursId);
+    await this.unites.verifierUnite(user, l.coursId, id);
     const existante = await db.progressionLecture.findFirst({
       where: { eleveId: user.id, leconId: id },
     });
@@ -355,6 +369,8 @@ export class LeconsService {
     const db = this.db(user);
     const l = await leconPublieePourEleve(db, user.id, id);
     if (!l?.versionPublieeId) throw new NotFoundException('Leçon introuvable');
+    await this.parcours.verifierAcces(user, l.coursId);
+    await this.unites.verifierUnite(user, l.coursId, id);
     const version = await db.leconVersion.findFirstOrThrow({ where: { id: l.versionPublieeId } });
     const nb = videosDuContenu(version.contenu as unknown as NoeudDoc).length;
     if (index < 0 || index >= nb) throw new NotFoundException('Vidéo introuvable');

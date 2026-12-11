@@ -6,6 +6,8 @@
  * Écriture : `**gras**` et `//italique//` dans les textes.
  */
 
+import { JEUX_U3 } from './francais-6e-u3-activites';
+
 export interface Noeud {
   type: string;
   attrs?: Record<string, unknown>;
@@ -58,7 +60,7 @@ export interface LeconUnite {
   titre: string;
   blocs: Noeud[];
   /** Clé de l'activité HTML insérée après les blocs (voir le seed). */
-  activite?: 'livre1' | 'livre2' | 'atelier' | 'jeu';
+  activite?: string;
 }
 
 export const UNITE_INVENTIONS = {
@@ -532,7 +534,17 @@ export const SECTIONS_INVENTIONS: SectionUnite[] = [
     titre: 'Section 3 – Je m’entraîne et je joue',
     sousSections: [
       { titre: '3.1 S’entraîner', unites: [u('Activité – L’atelier')] },
-      { titre: '3.2 Jouer', unites: [u('Jeu – Le labo')] },
+      {
+        titre: '3.2 Jouer',
+        unites: [
+          u('Jeu – Le labo'),
+          ...JEUX_U3.map((j): LeconUnite => ({
+            titre: j.titreUnite,
+            activite: j.cle,
+            blocs: [h2(j.titreUnite.replace('Jeu – ', '')), p(j.intro)],
+          })),
+        ],
+      },
       { titre: '3.3 Faire le bilan', unites: [u('Bilan')] },
     ],
   },

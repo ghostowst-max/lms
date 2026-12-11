@@ -7,6 +7,11 @@ export function classesDeEleve(eleveId: string) {
   };
 }
 
+/** Leçon proposée par un parcours de remédiation EN COURS de l'élève (relation Lecon.etapesRemediation). */
+export function etapeEnCours(eleveId: string) {
+  return { some: { parcours: { eleveId, statut: 'EN_COURS' as const, deletedAt: null } } };
+}
+
 /** Condition « un lien d'activité actif vise une classe de cet élève » (relation Jeu.liens). */
 export function lienPourEleve(eleveId: string) {
   return {
@@ -30,12 +35,12 @@ export function leconPublieePourEleve(db: TenantClient, eleveId: string, leconId
     where: {
       id: leconId,
       versionPublieeId: { not: null },
-      cours: {
-        statut: 'PUBLIE',
-        deletedAt: null,
-        publieLe: { lte: new Date() },
-        classes: classesDeEleve(eleveId),
-      },
+      cours: { statut: 'PUBLIE', deletedAt: null, publieLe: { lte: new Date() } },
+      // Cours de sa classe, OU ancienne leçon recommandée par une remédiation en cours.
+      OR: [
+        { cours: { classes: classesDeEleve(eleveId) } },
+        { etapesRemediation: etapeEnCours(eleveId) },
+      ],
     },
   });
 }

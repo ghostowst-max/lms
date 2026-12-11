@@ -8,6 +8,7 @@ import { Jauge, PhotoCours, styleMatiere } from './enfant';
 import { JeuxCours } from './jeux';
 import { ArbreEleve } from './lecon-reader';
 import { Link } from '@/i18n/navigation';
+import { CoursVerrouille } from '@/components/parcours';
 import { useLoad } from '@/lib/use-load';
 
 type Etat = 'fait' | 'enCours' | 'aFaire';
@@ -25,7 +26,7 @@ export function CoursEleve({ id, studio = false }: { id: string; studio?: boolea
   const types = useTranslations('cours.reader.types');
   const e = useTranslations('enfant');
   const c = useTranslations('common');
-  const { data, error } = useLoad<ArbreEleve>(studio ? coursPath : `${coursPath}/lecture`);
+  const { data, error, status } = useLoad<ArbreEleve>(studio ? coursPath : `${coursPath}/lecture`);
   const [ouvertes, setOuvertes] = useState<Set<string>>(new Set());
 
   // Ouvre par défaut la section qui contient l'unité à reprendre.
@@ -38,6 +39,7 @@ export function CoursEleve({ id, studio = false }: { id: string; studio?: boolea
     if (sec) setOuvertes(new Set([sec.id]));
   }, [data]);
 
+  if (status === 403) return <CoursVerrouille />;
   if (error) return <Alert kind="error">{t('notFound')}</Alert>;
   if (!data) return <p role="status">{c('loading')}</p>;
 

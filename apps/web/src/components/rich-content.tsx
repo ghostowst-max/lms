@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, ReactNode } from 'react';
+import { Fragment, ReactNode, useState } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { GenreMedia, lienSur, mediasDuContenu, NoeudDoc, videosDuContenu } from '@lms/shared';
@@ -43,6 +43,8 @@ export function RichContent({
   coursStudio?: string;
 }) {
   const t = useTranslations('cours.reader');
+  // Plusieurs activités dans une même leçon : une seule à l'écran, avec « Suivant ».
+  const [rangActivite, setRangActivite] = useState(0);
   // Rang de chaque bloc vidéo (même parcours que l'API) pour le suivi du temps de visionnage.
   const videos = videosDuContenu(doc);
   // Images, sons, vidéos et PDF : adresses signées demandées en une fois pour toute la leçon.
@@ -211,9 +213,49 @@ export function RichContent({
     }
   }
 
+  const activites = (doc.content ?? []).filter((c) => c.type === 'activite');
+  if (activites.length < 2)
+    return (
+      <div className="rich" data-testid="rich-content">
+        {enfants(doc)}
+      </div>
+    );
+  const rang = Math.min(rangActivite, activites.length - 1);
+  const premiere = activites[0];
   return (
     <div className="rich" data-testid="rich-content">
-      {enfants(doc)}
+      {(doc.content ?? []).map((c, i) =>
+        c.type !== 'activite' ? (
+          <Fragment key={i}>{rendre(c)}</Fragment>
+        ) : c === premiere ? (
+          <div key={i} data-testid="activites-sequence">
+            <p className="text-sm font-semibold" aria-live="polite">
+              {t('activiteRang', { n: rang + 1, total: activites.length })}
+            </p>
+            <Fragment key={rang}>{rendre(activites[rang]!)}</Fragment>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {rang > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setRangActivite(rang - 1)}
+                >
+                  {t('activitePrecedente')}
+                </button>
+              )}
+              {rang < activites.length - 1 && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setRangActivite(rang + 1)}
+                >
+                  {t('activiteSuivante')}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : null,
+      )}
     </div>
   );
 }

@@ -8,6 +8,8 @@ import { CadreExerciceModele } from './cadre-exercice-modele';
 import { api, ApiError } from '@/lib/api';
 import { TexteGras } from './maitrise';
 import { Jeu, ResultatTrace, segmenterTrous } from '@/lib/exercices';
+import type { AlerteLacune } from '@lms/shared';
+import { FenetreLacune } from './assistant-ia';
 
 type Rep = Record<string, unknown>;
 interface Item {
@@ -68,6 +70,7 @@ export function ExercicePlayer({
   > | null>(null);
   // Identifiant de la trace = reponseId envoyé (clé primaire côté serveur) : pour l'aide de l'IA.
   const [traceId, setTraceId] = useState<string | null>(null);
+  const [alerte, setAlerte] = useState<AlerteLacune | null>(null);
   const [indices, setIndices] = useState<string[]>([]);
   const [envoi, setEnvoi] = useState(false);
   const [reste, setReste] = useState<number | null>(null);
@@ -82,6 +85,7 @@ export function ExercicePlayer({
     setResultat(null);
     setIndices([]);
     setTraceId(null);
+    setAlerte(null);
     setErreur(null);
     try {
       const j = await api<Jeu & { indicesStudio?: string[] }>(
@@ -135,6 +139,7 @@ export function ExercicePlayer({
         });
         setTraceId(reponseId.current);
         setResultat(r);
+        setAlerte(r.alerteLacune ?? null);
         onDone?.();
         return r.resultat.statut;
       } catch {
@@ -606,6 +611,7 @@ export function ExercicePlayer({
                 </p>
               )}
               {traceId && statut !== 'CORRECT' && <AideIa traceId={traceId} statut={statut} />}
+              {alerte && <FenetreLacune alerte={alerte} onClose={() => setAlerte(null)} />}
               {studioPath ||
               jeu.tentativesMax === null ||
               resultat.tentative < jeu.tentativesMax ? (

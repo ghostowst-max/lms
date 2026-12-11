@@ -18,6 +18,8 @@ export interface UniteArbre {
   type?: TypeUnite;
   termine: boolean;
   position: number;
+  /** Unité située après une unité à revoir : fermée tant que le quiz de rattrapage n'est pas réussi. */
+  verrouillee?: boolean;
 }
 export interface SousSectionArbre {
   id: string;
@@ -29,6 +31,9 @@ export interface SectionArbre {
   titre: string;
   chapitres: SousSectionArbre[];
 }
+
+/** Cadenas des unités fermées. */
+const CADENAS = 'M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z';
 
 export const ICONES_UNITE: Record<TypeUnite, string> = {
   texte: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
@@ -128,6 +133,19 @@ export function PlanLateral({
                   <ul className="flex flex-col gap-0.5">
                     {c.lecons.map((u) => {
                       const actif = u.id === courante;
+                      if (u.verrouillee)
+                        return (
+                          <li key={u.id}>
+                            <span
+                              aria-disabled="true"
+                              className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm text-muted opacity-70"
+                            >
+                              <Icon d={CADENAS} size={15} className="shrink-0" />
+                              <span className="min-w-0 flex-1 leading-snug">{u.titre}</span>
+                              <span className="sr-only">{t('lockedUnit')}</span>
+                            </span>
+                          </li>
+                        );
                       return (
                         <li key={u.id}>
                           <Link
@@ -188,7 +206,7 @@ export function BarreSequence({
   const t = useTranslations('cours.reader');
   const types = useTranslations('cours.reader.types');
   const fleche = (sens: 'back' | 'arrow', u: UniteArbre | undefined, label: string) =>
-    u ? (
+    u && !u.verrouillee ? (
       <Link
         href={`${coursPath}/lecons/${u.id}`}
         className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-body hover:bg-surface-2 hover:text-text"
@@ -218,6 +236,21 @@ export function BarreSequence({
         {sousSection.lecons.map((u, i) => {
           const actif = u.id === courante;
           const type = u.type ?? 'texte';
+          if (u.verrouillee)
+            return (
+              <li key={u.id} className="flex">
+                <span
+                  aria-disabled="true"
+                  title={`${t('lockedUnit')} — ${u.titre}`}
+                  className="flex min-h-12 min-w-12 items-center justify-center rounded-xl px-3 text-muted opacity-60"
+                >
+                  <Icon d={CADENAS} size={20} />
+                  <span className="sr-only">
+                    {u.titre} — {t('lockedUnit')}
+                  </span>
+                </span>
+              </li>
+            );
           return (
             <li key={u.id} className="flex">
               <Link

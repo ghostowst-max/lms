@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { NoeudDoc } from '@lms/shared';
-import { Alert, Button, Icon, ICON_PATHS } from './ui';
+import { Alert, Button, Card, Icon, ICON_PATHS } from './ui';
 import { BarreSequence, IconeUnite, PlanLateral, SectionArbre, sansNumero } from './courseware';
 import { styleMatiere, varsMatiere } from './enfant';
 import { ExerciceRef, RichContent } from './rich-content';
@@ -12,6 +12,7 @@ import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { emplacementProgramme, rubriqueFr } from '@/lib/programme-cours';
 import { estMatiereMaths } from '@/lib/unites-maths';
+import { CoursVerrouille } from '@/components/parcours';
 import { useLoad } from '@/lib/use-load';
 
 interface LeconLue {
@@ -21,6 +22,8 @@ interface LeconLue {
   contenu: NoeudDoc;
   exercices: ExerciceRef[];
   progression: { position: number; termine: boolean };
+  /** Activité ratée : EN_COURS = unités suivantes fermées jusqu'au quiz de rattrapage. */
+  revision?: 'EN_COURS' | 'REUSSIE' | null;
 }
 export interface ArbreEleve {
   id: string;
@@ -30,6 +33,7 @@ export interface ArbreEleve {
   matiereCode?: string;
   niveau?: string;
   reprise: string | null;
+  uniteARevoir?: { leconId: string; titre: string } | null;
   modules: {
     id: string;
     titre: string;
@@ -42,6 +46,7 @@ export interface ArbreEleve {
         type?: 'texte' | 'video' | 'activite' | 'exercice' | 'jeu';
         termine: boolean;
         position: number;
+        verrouillee?: boolean;
       }[];
     }[];
   }[];
@@ -77,6 +82,7 @@ export function LeconReader({
   const e = useTranslations('enfant');
   const programme = useTranslations('cours.programme');
   const c = useTranslations('common');
+  const r = useTranslations('revision');
   const lecon = useLoad<LeconLue>(leconStudio ?? `/lecons/${leconId}/lire`);
   const arbre = useLoad<ArbreEleve>(studio ? coursPath : `${coursPath}/lecture`);
   const [termine, setTermine] = useState(false);
@@ -89,6 +95,27 @@ export function LeconReader({
   const dernierEnvoi = useRef({ position: -1, termine: false });
   const restaure = useRef(false);
   const finAuDefilement = lecon.data !== null && !estInteractive(lecon.data.contenu);
+  const rechargerLecon = lecon.reload;
+  const rechargerArbre = arbre.reload;
+  // Accès refusé alors que le plan n'indique pas encore l'unité à revoir (détectée à l'instant) :
+  // on recharge le plan une seule fois pour afficher le bon message.
+  const planRecharge = useRef(false);
+  useEffect(() => {
+    if (lecon.status === 403 && arbre.data && !arbre.data.uniteARevoir && !planRecharge.current) {
+      planRecharge.current = true;
+      rechargerArbre();
+    }
+  }, [lecon.status, arbre.data, rechargerArbre]);
+  // Une activité vient d'envoyer son score : l'unité a pu passer « à revoir » (ou non).
+  useEffect(() => {
+    if (studio) return;
+    const maj = () => {
+      rechargerLecon();
+      rechargerArbre();
+    };
+    window.addEventListener('lms:unite-maj', maj);
+    return () => window.removeEventListener('lms:unite-maj', maj);
+  }, [studio, rechargerLecon, rechargerArbre]);
 
   const envoyer = useCallback(
     async (fin = false) => {
@@ -153,6 +180,20 @@ export function LeconReader({
     };
   }, [lecon.data, envoyer, studio]);
 
+  if (lecon.status === 403 && arbre.data?.uniteARevoir)
+    return (
+      <Card className="mx-auto flex max-w-2xl flex-col items-start gap-3" padded>
+        <h1 className="text-2xl">{r('blockedTitle')}</h1>
+        <p>{r('blockedBody', { titre: arbre.data.uniteARevoir.titre })}</p>
+        <Link
+          href={`${coursPath}/lecons/${arbre.data.uniteARevoir.leconId}/revision`}
+          className="btn btn-primary"
+        >
+          {r('reviseNow')}
+        </Link>
+      </Card>
+    );
+  if (lecon.status === 403 || arbre.status === 403) return <CoursVerrouille />;
   if (lecon.error) return <Alert kind="error">{t('notFound')}</Alert>;
   if (!lecon.data) return <p role="status">{c('loading')}</p>;
   const d = lecon.data;
@@ -343,6 +384,10 @@ export function LeconReader({
             </div>
           </header>
 
+          {!studio && d.revision === 'EN_COURS' && (
+            <FenetreARevoir href={`${coursPath}/lecons/${leconId}/revision`} />
+          )}
+
           <div className="card overflow-hidden">
             <span aria-hidden="true" className="block h-2.5" style={{ background: s.fond }} />
             <div
@@ -416,7 +461,20 @@ export function LeconReader({
                   </span>
                 </Link>
               )}
-              {suivante && (
+              {suivante?.verrouillee && (
+                <div
+                  aria-disabled="true"
+                  className="card flex items-center justify-end gap-3 p-4 text-end opacity-70 sm:col-start-2"
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-sm font-bold text-muted">{r('nextLocked')}</span>
+                    <span className="font-display text-lg font-semibold text-text">
+                      {suivante.titre}
+                    </span>
+                  </span>
+                </div>
+              )}
+              {suivante && !suivante.verrouillee && (
                 <Link
                   href={`${coursPath}/lecons/${suivante.id}`}
                   className="card card-hover flex items-center justify-end gap-3 p-4 text-end sm:col-start-2"
@@ -463,5 +521,38 @@ function ProgressionLecture() {
         style={{ transform: `scaleX(${ratio})`, background: 'var(--gradient-primary)' }}
       />
     </div>
+  );
+}
+
+/** Fenêtre qui s'ouvre au centre de l'écran quand l'unité vient de passer « à revoir ». */
+function FenetreARevoir({ href }: { href: string }) {
+  const r = useTranslations('revision');
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      data-testid="unite-a-revoir"
+      aria-labelledby="revoir-titre"
+      className="w-[calc(100%_-_2rem)] max-w-md rounded-3xl border border-border bg-surface p-0 text-body shadow-lg"
+    >
+      <div className="flex flex-col gap-4 p-6 sm:p-7">
+        <h2 id="revoir-titre" className="text-xl">
+          {r('bannerTitle')}
+        </h2>
+        <p>{r('bannerBody')}</p>
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="secondary" onClick={() => ref.current?.close()}>
+            {r('later')}
+          </Button>
+          <Link href={href} className="btn btn-primary">
+            {r('bannerCta')}
+          </Link>
+        </div>
+      </div>
+    </dialog>
   );
 }

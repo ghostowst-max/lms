@@ -2,7 +2,13 @@
 
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { ChoixJeuIa, EtapeCoursIa, GabaritJeuIa, PlanCoursIa } from '@lms/shared';
+import type {
+  ChoixJeuIa,
+  EtapeCoursIa,
+  GabaritJeuIa,
+  ModeleExerciceIa,
+  PlanCoursIa,
+} from '@lms/shared';
 import { AppShell, RequireAuth } from '@/components/app-shell';
 import { BackLink } from '@/components/back-link';
 import {
@@ -35,6 +41,16 @@ const JEUX: (ChoixJeuIa | 'aucun')[] = [
   'chenille',
   'aucun',
 ];
+const MODELES: ModeleExerciceIa[] = ['banque', 'qcm', 'quiz-chrono', 'relier', 'glisser'];
+/** Clé de texte d'un modèle d'exercice (les clés i18n n'ont pas de tiret). */
+const cleModele = (m: ModeleExerciceIa) => (m === 'quiz-chrono' ? 'chrono' : m);
+/** Captures des modèles d'exercice (public/exercices-ia), prises en pleine activité. */
+const APERCU_MODELE: Record<Exclude<ModeleExerciceIa, 'banque'>, string> = {
+  qcm: 'qcm',
+  'quiz-chrono': 'quiz-chrono',
+  relier: 'relier',
+  glisser: 'glisser',
+};
 /** Captures d'écran des gabarits (public/jeux-ia), prises en pleine partie. */
 const APERCU: Record<GabaritJeuIa, string> = {
   fusee: 'fusee-quiz',
@@ -54,6 +70,7 @@ interface Form {
   notions: string;
   duree: 'courte' | 'moyenne' | 'longue';
   exercices: string;
+  modele: ModeleExerciceIa;
   jeu: ChoixJeuIa | 'aucun';
   consignes: string;
 }
@@ -91,11 +108,15 @@ function Content() {
     notions: '2',
     duree: 'moyenne',
     exercices: '4',
+    modele: 'banque',
     jeu: 'auto',
     consignes: '',
   });
   const [etape, setEtape] = useState<'form' | 'plan' | 'creation'>('form');
   const [apercu, setApercu] = useState<GabaritJeuIa | null>(null);
+  const [apercuModele, setApercuModele] = useState<Exclude<ModeleExerciceIa, 'banque'> | null>(
+    null,
+  );
   const [jeuChoisi, setJeuChoisi] = useState<{ modele: string; raison: string | null } | null>(
     null,
   );
@@ -183,7 +204,13 @@ function Content() {
     else if (e.type === 'exercices')
       await api(`/ia/cours/lecons/${e.leconId}/exercices`, {
         method: 'POST',
-        body: { notion: e.notion, objectif: e.objectif ?? '', niveau, nombre: Number(f.exercices) },
+        body: {
+          notion: e.notion,
+          objectif: e.objectif ?? '',
+          niveau,
+          nombre: Number(f.exercices),
+          modele: f.modele,
+        },
       });
     else
       setJeuChoisi(
@@ -358,6 +385,68 @@ function Content() {
                 ))}
               </Select>
             </div>
+            <fieldset className="mb-4">
+              <legend className="mb-2 text-sm font-semibold text-text">{t('modele')}</legend>
+              <p className="mb-2 text-sm text-muted">{t('modeleHint')}</p>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                {MODELES.map((m) => {
+                  const choisi = f.modele === m;
+                  return (
+                    <div
+                      key={m}
+                      className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-surface transition-colors ${
+                        choisi ? 'border-primary shadow-card' : 'border-border hover:border-primary'
+                      }`}
+                    >
+                      <label className="flex flex-1 cursor-pointer flex-col">
+                        {m === 'banque' ? (
+                          <span
+                            aria-hidden="true"
+                            className="flex aspect-video items-center justify-center bg-surface-2 text-muted"
+                          >
+                            <Icon d={ICON_PATHS.book} size={44} />
+                          </span>
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element -- image statique locale, taille fixe
+                          <img
+                            src={`/exercices-ia/${APERCU_MODELE[m]}.png`}
+                            alt=""
+                            width={800}
+                            height={450}
+                            className="aspect-video w-full object-cover"
+                          />
+                        )}
+                        <span className="flex items-start gap-3 p-3">
+                          <input
+                            type="radio"
+                            name="modele"
+                            checked={choisi}
+                            onChange={() => maj('modele', m)}
+                            className="mt-1 size-5 shrink-0 accent-[var(--color-primary)]"
+                          />
+                          <span className="font-semibold text-text">
+                            {t(`modeles.${cleModele(m)}`)}
+                            <span className="block text-sm font-normal text-muted">
+                              {t(`modeles.${cleModele(m)}Hint`)}
+                            </span>
+                          </span>
+                        </span>
+                      </label>
+                      {m !== 'banque' && (
+                        <button
+                          type="button"
+                          onClick={() => setApercuModele(m)}
+                          className="mx-3 mb-3 self-start text-sm font-semibold text-primary underline"
+                          aria-label={t('previewFor', { jeu: t(`modeles.${cleModele(m)}`) })}
+                        >
+                          {t('preview')}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </fieldset>
             <fieldset className="mb-4">
               <legend className="mb-2 text-sm font-semibold text-text">{t('jeu')}</legend>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -587,6 +676,34 @@ function Content() {
           <p className="mt-4 text-sm text-muted">{t('draftNote')}</p>
         </Card>
       )}
+      <Modal
+        open={apercuModele !== null}
+        title={apercuModele ? t(`modeles.${cleModele(apercuModele)}`) : ''}
+        onClose={() => setApercuModele(null)}
+      >
+        {apercuModele && (
+          <div className="flex flex-col gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- image statique locale */}
+            <img
+              src={`/exercices-ia/${APERCU_MODELE[apercuModele]}.png`}
+              alt={t('previewAlt', { jeu: t(`modeles.${cleModele(apercuModele)}`) })}
+              width={800}
+              height={450}
+              className="w-full rounded-xl border border-border"
+            />
+            <p className="text-muted">{t(`modeles.${cleModele(apercuModele)}Hint`)}</p>
+            <p className="text-sm text-muted">{t('modelePreviewNote')}</p>
+            <Button
+              onClick={() => {
+                maj('modele', apercuModele);
+                setApercuModele(null);
+              }}
+            >
+              {t('chooseModel')}
+            </Button>
+          </div>
+        )}
+      </Modal>
       <Modal
         open={apercu !== null}
         title={apercu ? t(`jeux.${apercu}`) : ''}

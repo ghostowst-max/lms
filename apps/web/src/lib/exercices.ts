@@ -1,3 +1,4 @@
+import type { AlerteLacune } from '@lms/shared';
 import type { ContenuExercice, ModeleExercice, PaletteId, ParametreVariante } from '@lms/shared';
 import { TYPES_EXERCICE } from '@lms/shared';
 
@@ -89,6 +90,7 @@ export interface ResultatTrace {
   resultat: { statut: 'CORRECT' | 'PARTIEL' | 'INCORRECT' | 'EN_ATTENTE'; score: number };
   tentative: number;
   explication: string | null;
+  alerteLacune?: AlerteLacune | null;
 }
 
 /** Texte avec marqueurs [[id]] -> segments alternant texte et identifiants de trous. */

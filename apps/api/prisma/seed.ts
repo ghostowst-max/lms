@@ -3,6 +3,7 @@
  * Refuse de s executer en production. Les comptes de demo partagent un mot de passe et, pour
  * le personnel (2FA obligatoire), un secret TOTP connus, documentes dans CLAUDE.md.
  */
+import { SOMMAIRE_FRANCAIS } from './contenus/francais-sommaire';
 import { GLISSER_MATHS_6E_U3 } from './contenus/maths-6e-u3-glisser';
 import { JEUX_MATHS_6E_U3 } from './contenus/maths-6e-u3-jeux';
 import { ensureUnitesMathsDemo } from './contenus/maths-unites-demo';
@@ -14,7 +15,9 @@ import * as argon2 from 'argon2';
 import { authenticator } from 'otplib';
 import { validerContenu } from '@lms/shared';
 import { encryptSecret } from '../src/auth/crypto';
-import { LeconUnite, SECTIONS_INVENTIONS, UNITE_INVENTIONS } from './contenus/francais-6e-u3';
+import { SECTIONS_INVENTIONS, UNITE_INVENTIONS } from './contenus/francais-6e-u3';
+import { ACTIVITES_PAR_LECON, ACTIVITES_U3 } from './contenus/francais-6e-u3-activites';
+import { construireActivite } from './activites-modeles';
 import { ensureRessourcesStockage } from './ressources-stockage';
 import { ensureStatistiquesDemo } from './stats-demo';
 
@@ -487,6 +490,9 @@ const stable = (v: unknown): string =>
  * « Let's play »). Idempotent : si le cours existe, les pages HTML et les lecons modifiees sont
  * resynchronisees (nouvelle version publiee).
  */
+const activitesDeLecon = (titre: string): string[] =>
+  Object.entries(ACTIVITES_PAR_LECON).find(([debut]) => titre.startsWith(debut))?.[1] ?? [];
+
 async function ensureUniteInventions(): Promise<void> {
   const eid = await etablissementDemo();
   if (!eid) return;
@@ -530,7 +536,7 @@ async function ensureUniteInventions(): Promise<void> {
 
   const dossier = join(__dirname, 'activites', 'francais-6e-u3');
   const PAGES: Record<
-    NonNullable<LeconUnite['activite']>,
+    string,
     { titre: string; description: string; html: string; integre: boolean }
   > = {
     livre1: {
@@ -559,6 +565,14 @@ async function ensureUniteInventions(): Promise<void> {
       integre: false,
     },
   };
+  // Activités construites sur les modèles de `prisma/modeles-activites/` (contenu de l'unité 3).
+  for (const [cle, a] of Object.entries(ACTIVITES_U3))
+    PAGES[cle] = {
+      titre: a.titre,
+      description: a.description,
+      html: construireActivite(a.modele, a.contenu),
+      integre: a.integre,
+    };
 
   let cours = await prisma.cours.findFirst({
     where: {
@@ -658,10 +672,22 @@ async function ensureUniteInventions(): Promise<void> {
               ? [
                   {
                     type: 'activite',
-                    attrs: { jeuId: jeux[l.activite], titre: PAGES[l.activite].titre },
+                    attrs: { jeuId: jeux[l.activite], titre: PAGES[l.activite]!.titre },
                   },
                 ]
               : []),
+            ...activitesDeLecon(l.titre).flatMap((cle, n) => [
+              ...(n === 0
+                ? [
+                    {
+                      type: 'heading',
+                      attrs: { level: 2 },
+                      content: [{ type: 'text', text: 'Je m’entraîne' }],
+                    },
+                  ]
+                : []),
+              { type: 'activite', attrs: { jeuId: jeux[cle], titre: PAGES[cle]!.titre } },
+            ]),
           ],
         };
         const erreurs = validerContenu(contenu);
@@ -833,6 +859,153 @@ async function ensureMathsU3(): Promise<void> {
   if (crees > 0) process.stdout.write(`Mathematiques unite 3 : ${crees} cours ajoute(s).\n`);
   if (majs > 0)
     process.stdout.write(`Mathematiques unite 3 : ${majs} activite(s) mise(s) a jour.\n`);
+}
+
+/**
+ * Publie un cours « Sommaire » pour les classes de son niveau : affectation de l'auteur, classes
+ * ciblees, une version publiee (vide : titres seulement) par unite. Idempotent.
+ */
+async function publierSommaire(
+  eid: string,
+  coursId: string,
+  niveauId: string,
+  enseignantId: string,
+  matiereId: string,
+): Promise<void> {
+  const classes = await prisma.classe.findMany({
+    where: { etablissementId: eid, niveauId, deletedAt: null, archivee: false },
+  });
+  for (const classe of classes) {
+    await prisma.affectation.upsert({
+      where: { enseignantId_classeId_matiereId: { enseignantId, classeId: classe.id, matiereId } },
+      update: {},
+      create: { etablissementId: eid, enseignantId, classeId: classe.id, matiereId },
+    });
+    await prisma.coursClasse.upsert({
+      where: { coursId_classeId: { coursId, classeId: classe.id } },
+      update: {},
+      create: { coursId, classeId: classe.id },
+    });
+  }
+  const lecons = await prisma.lecon.findMany({
+    where: { coursId, deletedAt: null, versionPublieeId: null },
+  });
+  for (const l of lecons) {
+    const version = await prisma.leconVersion.create({
+      data: {
+        etablissementId: eid,
+        leconId: l.id,
+        numero: 1,
+        contenu: l.brouillon as Prisma.InputJsonValue,
+        libelle: 'Publication',
+        auteurId: enseignantId,
+      },
+    });
+    await prisma.lecon.update({
+      where: { id: l.id },
+      data: { versionPublieeId: version.id, dernierSnapshotLe: new Date() },
+    });
+  }
+  await prisma.cours.updateMany({
+    where: { id: coursId, statut: { not: 'PUBLIE' } },
+    data: { statut: 'PUBLIE', publieLe: new Date() },
+  });
+}
+
+/**
+ * Sommaire de francais du primaire (CE1 a 6e), TITRES SEULEMENT (contenus/francais-sommaire.ts) :
+ * un cours « Francais — Sommaire » par niveau, en BROUILLON (rien n'est visible des eleves tant
+ * qu'il n'est pas publie), theme = section, rubrique = sous-section, notion = unite vide.
+ * Idempotent : un cours existant n'est pas modifie.
+ */
+async function ensureSommaireFrancais(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (!eid) return;
+  const matiere = await prisma.matiere.findFirst({
+    where: { etablissementId: eid, code: 'FR', deletedAt: null },
+  });
+  if (!matiere) return;
+  const prof = await prisma.affectation.findFirst({
+    where: { etablissementId: eid, matiereId: matiere.id, deletedAt: null },
+    orderBy: { createdAt: 'asc' },
+  });
+  if (!prof) return;
+  let crees = 0;
+  for (const n of SOMMAIRE_FRANCAIS) {
+    const niveau = await prisma.niveau.findFirst({
+      where: { etablissementId: eid, nom: n.niveau, deletedAt: null },
+    });
+    if (!niveau) continue;
+    const titre = 'Français — Sommaire';
+    const existe = await prisma.cours.findFirst({
+      where: { etablissementId: eid, niveauId: niveau.id, titre, deletedAt: null },
+    });
+    if (existe) {
+      await publierSommaire(eid, existe.id, niveau.id, prof.enseignantId, matiere.id);
+      continue;
+    }
+    const cree = await prisma.$transaction(
+      async (tx) => {
+        const cours = await tx.cours.create({
+          data: {
+            etablissementId: eid,
+            auteurId: prof.enseignantId,
+            matiereId: matiere.id,
+            niveauId: niveau.id,
+            titre,
+            description: `Sommaire de français ${n.niveau} : grammaire, conjugaison, orthographe, lexique et production de l'écrit.`,
+            statut: 'BROUILLON',
+          },
+        });
+        // Theme = « Unite N » (6 par niveau : semestres 1 et 2 du Programme) ; chaque rubrique est
+        // coupee en deux « Section 1 / Section 2 » (premiere moitie des notions, puis le reste).
+        for (const [i, theme] of n.themes.entries()) {
+          const mod = await tx.module.create({
+            data: {
+              etablissementId: eid,
+              coursId: cours.id,
+              titre: `Unité ${i + 1} : ${theme.titre}`,
+              ordre: i,
+            },
+          });
+          let ordreChapitre = 0;
+          for (const section of [1, 2]) {
+            for (const rub of theme.rubriques) {
+              const moitie = Math.ceil(rub.unites.length / 2);
+              const unites = section === 1 ? rub.unites.slice(0, moitie) : rub.unites.slice(moitie);
+              if (unites.length === 0) continue;
+              const chapitre = await tx.chapitre.create({
+                data: {
+                  etablissementId: eid,
+                  coursId: cours.id,
+                  moduleId: mod.id,
+                  titre: `Section ${section} – ${rub.titre}`,
+                  ordre: ordreChapitre++,
+                },
+              });
+              for (const [j, u] of unites.entries()) {
+                await tx.lecon.create({
+                  data: {
+                    etablissementId: eid,
+                    coursId: cours.id,
+                    chapitreId: chapitre.id,
+                    titre: u,
+                    ordre: j,
+                    brouillon: { type: 'doc', content: [{ type: 'paragraph' }] },
+                  },
+                });
+              }
+            }
+          }
+        }
+        return cours.id;
+      },
+      { timeout: 120_000 },
+    );
+    await publierSommaire(eid, cree, niveau.id, prof.enseignantId, matiere.id);
+    crees++;
+  }
+  if (crees > 0) process.stdout.write(`Sommaire de francais : ${crees} cours ajoute(s).\n`);
 }
 
 /**
@@ -1404,6 +1577,7 @@ async function main(): Promise<void> {
     await ensureMagieDesMots();
     await ensureRessourcesStockage();
     await ensureMathsU3();
+    await ensureSommaireFrancais();
     await ensureUnitesMathsDemo(prisma);
     await ensureDefisMathsU3();
     await ensureJeuxMathsU3();
@@ -1566,6 +1740,7 @@ async function main(): Promise<void> {
   await ensureMagieDesMots();
   await ensureRessourcesStockage();
   await ensureMathsU3();
+  await ensureSommaireFrancais();
   await ensureUnitesMathsDemo(prisma);
   await ensureDefisMathsU3();
   await ensureJeuxMathsU3();

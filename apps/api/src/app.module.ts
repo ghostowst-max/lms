@@ -8,6 +8,8 @@ import { JwtAuthGuard } from './common/jwt-auth.guard';
 import { LoggingInterceptor } from './common/logging.interceptor';
 import { RolesGuard } from './common/roles.guard';
 import { CoursController } from './cours/cours.controller';
+import { UnitesARevoirController } from './cours/unites-a-revoir.controller';
+import { UnitesARevoirService } from './cours/unites-a-revoir.service';
 import { CoursService } from './cours/cours.service';
 import { JeuxController } from './cours/jeux.controller';
 import { JeuxService } from './cours/jeux.service';
@@ -26,6 +28,12 @@ import { MailModule } from './mail/mail.module';
 import { MediasController } from './medias/medias.controller';
 import { MediasService } from './medias/medias.service';
 import { StockageModule } from './stockage/stockage.module';
+import { ParcoursController } from './parcours/parcours.controller';
+import { ParcoursIaController } from './parcours/parcours-ia.controller';
+import { ParcoursIaService } from './parcours/parcours-ia.service';
+import { ParcoursStaffService } from './parcours/parcours-staff.service';
+import { LiensAutoService } from './parcours/liens-auto.service';
+import { ParcoursService } from './parcours/parcours.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { IaController } from './ia/ia.controller';
 import { AdaptationController } from './adaptation/adaptation.controller';
@@ -65,6 +73,7 @@ import { StructureService } from './structure/structure.service';
     RgpdController,
     ExercicesController,
     CoursController,
+    UnitesARevoirController,
     JeuxController,
     LiensActivitesController,
     SuperAdminController,
@@ -76,6 +85,8 @@ import { StructureService } from './structure/structure.service';
     IaActivitesController,
     IaCoursController,
     MediasController,
+    ParcoursController,
+    ParcoursIaController,
   ],
   providers: [
     StructureService,
@@ -85,11 +96,16 @@ import { StructureService } from './structure/structure.service';
     RgpdService,
     CoursService,
     LeconsService,
+    UnitesARevoirService,
     JeuxService,
     LiensActivitesService,
     ExercicesService,
     DevoirsService,
     TracesService,
+    LiensAutoService,
+    ParcoursService,
+    ParcoursStaffService,
+    ParcoursIaService,
     StatistiquesService,
     RapportsService,
     IaService,

@@ -55,10 +55,12 @@ model Etablissement {
   jeux                Jeu[]
   liensActivites      LienActivite[]
   reponsesActivites   ReponseActivite[]
+  unitesARevoir       UniteARevoir[]
   visionnages         VisionnageVideo[]
   activitesJour       ActiviteJour[]
   appelsIA            AppelIA[]
   medias              Media[]
+  ressourcesGenerees  RessourceGeneree[]
   activitesMatiere    ActiviteJourMatiere[]
 }
 
@@ -85,32 +87,37 @@ model Utilisateur {
   deviceId        String?
   version         Int       @default(1)
 
-  etablissement       Etablissement          @relation(fields: [etablissementId], references: [id])
-  refreshTokens       RefreshToken[]
-  resetTokens         PasswordResetToken[]
-  inscriptions        Inscription[]
-  affectations        Affectation[]
-  groupes             GroupeMembre[]
-  enfants             LienParentEleve[]      @relation("parent")
-  parents             LienParentEleve[]      @relation("eleve")
-  exercicesCrees      Exercice[]
-  traces              TraceApprentissage[]
-  coursCrees          Cours[]
-  coursPartages       CoursPartage[]
-  versionsLeconCrees  LeconVersion[]
-  progressions        ProgressionLecture[]
-  devoirsCrees        Devoir[]
-  evaluationsDonnees  EvaluationManuelle[]
-  jeuxCrees           Jeu[]
-  liensActivites      LienActivite[]
-  reponsesActivites   ReponseActivite[]
-  visionnages         VisionnageVideo[]
-  activitesJour       ActiviteJour[]
-  appelsIA            AppelIA[]
-  mediasCrees         Media[]
-  activitesMatiere    ActiviteJourMatiere[]
-  consentementsRecus  ConsentementParental[] @relation("consentEleve")
-  consentementsDonnes ConsentementParental[] @relation("consentParent")
+  etablissement        Etablissement          @relation(fields: [etablissementId], references: [id])
+  refreshTokens        RefreshToken[]
+  resetTokens          PasswordResetToken[]
+  inscriptions         Inscription[]
+  affectations         Affectation[]
+  groupes              GroupeMembre[]
+  enfants              LienParentEleve[]      @relation("parent")
+  parents              LienParentEleve[]      @relation("eleve")
+  exercicesCrees       Exercice[]
+  traces               TraceApprentissage[]
+  coursCrees           Cours[]
+  coursPartages        CoursPartage[]
+  versionsLeconCrees   LeconVersion[]
+  progressions         ProgressionLecture[]
+  devoirsCrees         Devoir[]
+  evaluationsDonnees   EvaluationManuelle[]
+  jeuxCrees            Jeu[]
+  liensActivites       LienActivite[]
+  reponsesActivites    ReponseActivite[]
+  unitesARevoir        UniteARevoir[]
+  visionnages          VisionnageVideo[]
+  activitesJour        ActiviteJour[]
+  appelsIA             AppelIA[]
+  mediasCrees          Media[]
+  activitesMatiere     ActiviteJourMatiere[]
+  consentementsRecus   ConsentementParental[] @relation("consentEleve")
+  consentementsDonnes  ConsentementParental[] @relation("consentParent")
+  parcoursRemediations ParcoursRemediation[]
+  revisionsEspacees    RevisionEspacee[]
+  deblocagesRecus      DeblocageCours[]       @relation("deblocageEleve")
+  deblocagesDonnes     DeblocageCours[]       @relation("deblocageAuteur")
 
   @@index([etablissementId, role])
 }
@@ -235,26 +242,35 @@ model Matiere {
 
 // Referentiel hierarchique : une competence peut avoir un parent (domaine -> competence).
 model Competence {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  etablissementId String    @db.Uuid
-  matiereId       String    @db.Uuid
-  niveauId        String    @db.Uuid
-  parentId        String?   @db.Uuid
-  code            String
-  libelle         String
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  deletedAt       DateTime?
-  deviceId        String?
-  version         Int       @default(1)
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  etablissementId     String    @db.Uuid
+  // Derniere analyse automatique des prerequis de cette competence.
+  prerequisAnalysesLe DateTime?
+  matiereId           String    @db.Uuid
+  niveauId            String    @db.Uuid
+  parentId            String?   @db.Uuid
+  code                String
+  libelle             String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  deletedAt           DateTime?
+  deviceId            String?
+  version             Int       @default(1)
 
-  etablissement Etablissement        @relation(fields: [etablissementId], references: [id])
-  matiere       Matiere              @relation(fields: [matiereId], references: [id])
-  niveau        Niveau               @relation(fields: [niveauId], references: [id])
-  parent        Competence?          @relation("hierarchie", fields: [parentId], references: [id])
-  enfants       Competence[]         @relation("hierarchie")
-  exercices     ExerciceCompetence[]
-  lecons        LeconCompetence[]
+  etablissement      Etablissement         @relation(fields: [etablissementId], references: [id])
+  matiere            Matiere               @relation(fields: [matiereId], references: [id])
+  niveau             Niveau                @relation(fields: [niveauId], references: [id])
+  parent             Competence?           @relation("hierarchie", fields: [parentId], references: [id])
+  enfants            Competence[]          @relation("hierarchie")
+  exercices          ExerciceCompetence[]
+  lecons             LeconCompetence[]
+  prerequis          CompetencePrerequis[] @relation("cpCompetence")
+  requisPar          CompetencePrerequis[] @relation("cpPrerequis")
+  coursLies          CoursCompetence[]
+  remediations       ParcoursRemediation[]
+  etapesRemediation  RemediationEtape[]
+  revisionsEspacees  RevisionEspacee[]
+  ressourcesGenerees RessourceGeneree[]
 
   @@unique([etablissementId, matiereId, niveauId, code])
   @@index([parentId])
@@ -401,6 +417,10 @@ model Exercice {
   statut          StatutExercice @default(BROUILLON)
   // Publie en acces libre (entrainement) : jouable hors devoir. Sinon, uniquement via un devoir.
   entrainement    Boolean        @default(false)
+  // Genere par l'IA (ressource complementaire) : hors banque tant que l'enseignant ne l'a pas validee.
+  genere          Boolean        @default(false)
+  // Derniere tentative de rattachement automatique aux competences.
+  classeLe        DateTime?
   versionCourante Int            @default(1)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -408,23 +428,28 @@ model Exercice {
   deviceId        String?
   version         Int            @default(1)
 
-  etablissement Etablissement        @relation(fields: [etablissementId], references: [id])
-  auteur        Utilisateur          @relation(fields: [auteurId], references: [id])
-  matiere       Matiere              @relation(fields: [matiereId], references: [id])
-  niveau        Niveau               @relation(fields: [niveauId], references: [id])
-  versions      ExerciceVersion[]
-  competences   ExerciceCompetence[]
-  traces        TraceApprentissage[]
-  devoirItems   DevoirExercice[]
-  lecons        LeconExercice[]
+  etablissement     Etablissement        @relation(fields: [etablissementId], references: [id])
+  auteur            Utilisateur          @relation(fields: [auteurId], references: [id])
+  matiere           Matiere              @relation(fields: [matiereId], references: [id])
+  niveau            Niveau               @relation(fields: [niveauId], references: [id])
+  versions          ExerciceVersion[]
+  competences       ExerciceCompetence[]
+  traces            TraceApprentissage[]
+  devoirItems       DevoirExercice[]
+  lecons            LeconExercice[]
+  etapesRemediation RemediationEtape[]
+  revisionsEspacees RevisionEspacee[]
 
   @@index([etablissementId, matiereId, niveauId])
   @@index([tags], type: Gin)
+  @@index([etablissementId, genere])
 }
 
 model ExerciceCompetence {
   exerciceId   String     @db.Uuid
   competenceId String     @db.Uuid
+  // Lien deduit automatiquement par le systeme (aucune saisie de l'enseignant).
+  auto         Boolean    @default(false)
   exercice     Exercice   @relation(fields: [exerciceId], references: [id], onDelete: Cascade)
   competence   Competence @relation(fields: [competenceId], references: [id])
 
@@ -587,18 +612,22 @@ model Cours {
   deviceId        String?
   version         Int         @default(1)
 
-  etablissement Etablissement        @relation(fields: [etablissementId], references: [id])
-  auteur        Utilisateur          @relation(fields: [auteurId], references: [id])
-  matiere       Matiere              @relation(fields: [matiereId], references: [id])
-  niveau        Niveau               @relation(fields: [niveauId], references: [id])
-  modules       Module[]
-  chapitres     Chapitre[]
-  lecons        Lecon[]
-  partages      CoursPartage[]
-  classes       CoursClasse[]
-  progressions  ProgressionLecture[]
-  jeux          Jeu[]
-  medias        Media[]
+  etablissement       Etablissement        @relation(fields: [etablissementId], references: [id])
+  auteur              Utilisateur          @relation(fields: [auteurId], references: [id])
+  matiere             Matiere              @relation(fields: [matiereId], references: [id])
+  niveau              Niveau               @relation(fields: [niveauId], references: [id])
+  modules             Module[]
+  chapitres           Chapitre[]
+  lecons              Lecon[]
+  partages            CoursPartage[]
+  classes             CoursClasse[]
+  progressions        ProgressionLecture[]
+  jeux                Jeu[]
+  medias              Media[]
+  prerequis           CoursPrerequis[]     @relation("crCours")
+  suivants            CoursPrerequis[]     @relation("crPrerequis")
+  competencesRequises CoursCompetence[]
+  deblocages          DeblocageCours[]
 
   @@index([etablissementId, auteurId])
 }
@@ -788,22 +817,26 @@ model Lecon {
   brouillon         Json
   dernierSnapshotLe DateTime?
   versionPublieeId  String?   @unique @db.Uuid
+  // Derniere tentative de rattachement automatique aux competences.
+  classeLe          DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   deletedAt         DateTime?
   deviceId          String?
   version           Int       @default(1)
 
-  etablissement  Etablissement        @relation(fields: [etablissementId], references: [id])
-  cours          Cours                @relation(fields: [coursId], references: [id])
-  chapitre       Chapitre             @relation(fields: [chapitreId], references: [id])
-  versions       LeconVersion[]       @relation("versionsDeLecon")
-  versionPubliee LeconVersion?        @relation("versionPublieeDeLecon", fields: [versionPublieeId], references: [id])
-  competences    LeconCompetence[]
-  exercices      LeconExercice[]
-  progressions   ProgressionLecture[]
-  traces         TraceApprentissage[]
-  visionnages    VisionnageVideo[]
+  etablissement     Etablissement        @relation(fields: [etablissementId], references: [id])
+  cours             Cours                @relation(fields: [coursId], references: [id])
+  chapitre          Chapitre             @relation(fields: [chapitreId], references: [id])
+  versions          LeconVersion[]       @relation("versionsDeLecon")
+  versionPubliee    LeconVersion?        @relation("versionPublieeDeLecon", fields: [versionPublieeId], references: [id])
+  competences       LeconCompetence[]
+  exercices         LeconExercice[]
+  progressions      ProgressionLecture[]
+  traces            TraceApprentissage[]
+  visionnages       VisionnageVideo[]
+  etapesRemediation RemediationEtape[]
+  unitesARevoir     UniteARevoir[]
 
   @@index([chapitreId, ordre])
 }
@@ -829,6 +862,7 @@ model LeconVersion {
 model LeconCompetence {
   leconId      String     @db.Uuid
   competenceId String     @db.Uuid
+  auto         Boolean    @default(false)
   lecon        Lecon      @relation(fields: [leconId], references: [id], onDelete: Cascade)
   competence   Competence @relation(fields: [competenceId], references: [id])
 
@@ -961,4 +995,266 @@ model AppelIA {
   utilisateur   Utilisateur?  @relation(fields: [utilisateurId], references: [id])
 
   @@index([etablissementId, createdAt])
+}
+
+// ============================================================================
+// Parcours adaptatif (sans IA externe) : prerequis, remediation, revisions espacees, deblocages.
+// Competence = « skill » ; ExerciceCompetence / LeconCompetence = metadonnees des ressources ;
+// TraceApprentissage = tentatives ; ProgressionLecture = progression. Rien n est duplique.
+// ============================================================================
+
+enum StatutRemediation {
+  EN_COURS
+  REUSSIE
+  ECHOUEE
+}
+
+enum TypeEtapeRemediation {
+  COURS
+  EXERCICE
+  EVALUATION
+}
+
+enum StatutRevision {
+  A_FAIRE
+  REUSSIE
+  ECHOUEE
+}
+
+enum TypeDeblocage {
+  DEBLOCAGE_AUTO
+  VERROUILLAGE_AUTO
+  DEBLOCAGE_MANUEL
+  REVOCATION_MANUELLE
+}
+
+// Reglages de l etablissement (une ligne) : seuil de maitrise, delais de revision, minimum de reponses.
+model ParcoursReglages {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  etablissementId     String   @unique @db.Uuid
+  seuilMaitrise       Float    @default(0.7)
+  delaisRevisionJours Int[]    @default([2, 7, 15, 30])
+  reponsesMin         Int      @default(3)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  deviceId            String?
+  version             Int      @default(1)
+}
+
+// « La competence A suppose la competence B » (graphe des prerequis, entre niveaux et matieres).
+model CompetencePrerequis {
+  etablissementId String     @db.Uuid
+  competenceId    String     @db.Uuid
+  prerequisId     String     @db.Uuid
+  auto            Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+  competence      Competence @relation("cpCompetence", fields: [competenceId], references: [id])
+  prerequis       Competence @relation("cpPrerequis", fields: [prerequisId], references: [id])
+
+  @@id([competenceId, prerequisId])
+  @@index([prerequisId])
+  @@index([etablissementId])
+}
+
+// « Le cours X ne s ouvre qu apres maitrise du cours Y » : seul moyen de verrouiller un cours.
+model CoursPrerequis {
+  etablissementId String   @db.Uuid
+  coursId         String   @db.Uuid
+  prerequisId     String   @db.Uuid
+  createdAt       DateTime @default(now())
+  cours           Cours    @relation("crCours", fields: [coursId], references: [id])
+  prerequis       Cours    @relation("crPrerequis", fields: [prerequisId], references: [id])
+
+  @@id([coursId, prerequisId])
+  @@index([prerequisId])
+  @@index([etablissementId])
+}
+
+// Competences d un cours ; `indispensable` = doit etre maitrisee pour considerer le cours maitrise.
+model CoursCompetence {
+  etablissementId String     @db.Uuid
+  coursId         String     @db.Uuid
+  competenceId    String     @db.Uuid
+  indispensable   Boolean    @default(true)
+  cours           Cours      @relation(fields: [coursId], references: [id])
+  competence      Competence @relation(fields: [competenceId], references: [id])
+
+  @@id([coursId, competenceId])
+  @@index([competenceId])
+  @@index([etablissementId])
+}
+
+// Parcours de remediation d un eleve pour une competence : etapes ordonnees, tentative n.
+model ParcoursRemediation {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  etablissementId String            @db.Uuid
+  eleveId         String            @db.Uuid
+  competenceId    String            @db.Uuid
+  tentative       Int               @default(1)
+  statut          StatutRemediation @default(EN_COURS)
+  // Pourquoi il existe : LACUNE (taux < seuil), REVISION_ECHOUEE ou DEMANDE_ELEVE.
+  motif           String
+  tauxDebut       Float
+  tauxFin         Float?
+  termineLe       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int               @default(1)
+
+  eleve      Utilisateur        @relation(fields: [eleveId], references: [id])
+  competence Competence         @relation(fields: [competenceId], references: [id])
+  etapes     RemediationEtape[]
+
+  @@index([etablissementId, eleveId, statut])
+  @@index([competenceId])
+}
+
+model RemediationEtape {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  etablissementId String               @db.Uuid
+  parcoursId      String               @db.Uuid
+  ordre           Int
+  type            TypeEtapeRemediation
+  leconId         String?              @db.Uuid
+  exerciceId      String?              @db.Uuid
+  // Competence visee par cette etape (la lacune ou l un de ses prerequis).
+  competenceId    String               @db.Uuid
+  difficulte      Difficulte?
+  pertinence      Float
+  raison          String
+  faitLe          DateTime?
+  score           Float?
+  createdAt       DateTime             @default(now())
+
+  parcours   ParcoursRemediation @relation(fields: [parcoursId], references: [id], onDelete: Cascade)
+  lecon      Lecon?              @relation(fields: [leconId], references: [id])
+  exercice   Exercice?           @relation(fields: [exerciceId], references: [id])
+  competence Competence          @relation(fields: [competenceId], references: [id])
+
+  @@index([parcoursId, ordre])
+  @@index([exerciceId])
+  @@index([leconId])
+}
+
+// Revision espacee : un exercice a refaire apres `delaiJours` ; la reussite programme le rang suivant.
+model RevisionEspacee {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  etablissementId String         @db.Uuid
+  eleveId         String         @db.Uuid
+  competenceId    String         @db.Uuid
+  exerciceId      String         @db.Uuid
+  rang            Int
+  delaiJours      Int
+  dueLe           DateTime
+  statut          StatutRevision @default(A_FAIRE)
+  faitLe          DateTime?
+  score           Float?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deviceId        String?
+  version         Int            @default(1)
+
+  eleve      Utilisateur @relation(fields: [eleveId], references: [id])
+  competence Competence  @relation(fields: [competenceId], references: [id])
+  exercice   Exercice    @relation(fields: [exerciceId], references: [id])
+
+  @@index([etablissementId, eleveId, statut, dueLe])
+  @@index([exerciceId])
+}
+
+// Historique des verrouillages / deblocages d un cours pour un eleve : AJOUT SEUL (trigger SQL).
+model DeblocageCours {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  etablissementId String        @db.Uuid
+  eleveId         String        @db.Uuid
+  coursId         String        @db.Uuid
+  type            TypeDeblocage
+  // Obligatoire pour une decision manuelle ; `raisons` = etat calcule au moment de la decision.
+  justification   String?
+  auteurId        String?       @db.Uuid
+  raisons         Json          @default("[]")
+  createdAt       DateTime      @default(now())
+
+  eleve  Utilisateur  @relation("deblocageEleve", fields: [eleveId], references: [id])
+  auteur Utilisateur? @relation("deblocageAuteur", fields: [auteurId], references: [id])
+  cours  Cours        @relation(fields: [coursId], references: [id])
+
+  @@index([etablissementId, eleveId, coursId, createdAt])
+}
+
+enum StatutRessourceGeneree {
+  PERSONNELLE
+  EN_ATTENTE
+  VALIDEE
+  REFUSEE
+}
+
+// Ressource complementaire generee par l'IA (explication + exercices + evaluation) pour une
+// competence. PERSONNELLE = remediation individuelle d'un eleve ; EN_ATTENTE/VALIDEE/REFUSEE =
+// circuit de validation par l'enseignant. Ce n'est jamais un cours officiel du programme.
+model RessourceGeneree {
+  id              String                 @id @default(uuid(7)) @db.Uuid
+  etablissementId String                 @db.Uuid
+  competenceId    String                 @db.Uuid
+  eleveId         String?                @db.Uuid
+  parcoursId      String?                @db.Uuid
+  auteurId        String                 @db.Uuid
+  statut          StatutRessourceGeneree
+  explication     Json
+  exerciceIds     String[]
+  evaluationIds   String[]
+  incertitudes    Json
+  controles       Json
+  modele          String?
+  valideParId     String?                @db.Uuid
+  valideLe        DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  deletedAt       DateTime?
+  deviceId        String?
+  version         Int                    @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  competence    Competence    @relation(fields: [competenceId], references: [id])
+
+  @@index([etablissementId, competenceId, statut])
+  @@index([eleveId])
+}
+
+/// Blocage « à revoir » : l'élève a échoué à une activité de la leçon (score sous le seuil). Les unités
+/// suivantes du cours restent fermées tant qu'il n'a pas relu la leçon et réussi le quiz de rattrapage.
+enum StatutUniteARevoir {
+  EN_COURS
+  REUSSIE
+}
+
+model UniteARevoir {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  etablissementId String             @db.Uuid
+  eleveId         String             @db.Uuid
+  coursId         String             @db.Uuid
+  leconId         String             @db.Uuid
+  statut          StatutUniteARevoir @default(EN_COURS)
+  /// Score de l'activité qui a déclenché le blocage (0-100).
+  scoreActivite   Int?
+  ouvertLe        DateTime?
+  relueLe         DateTime?
+  /// Questions du quiz en cours (avec les bonnes réponses : jamais envoyées à l'élève).
+  quiz            Json?
+  tentativesQuiz  Int                @default(0)
+  meilleurScore   Int?
+  reussieLe       DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  deviceId        String?
+  version         Int                @default(1)
+
+  etablissement Etablissement @relation(fields: [etablissementId], references: [id])
+  eleve         Utilisateur   @relation(fields: [eleveId], references: [id])
+  lecon         Lecon         @relation(fields: [leconId], references: [id])
+
+  @@unique([eleveId, leconId])
+  @@index([eleveId, coursId, statut])
 }

@@ -240,7 +240,13 @@ export const creerCoursIaSchema = z.object({
   jeu: gabaritOuAuto.nullable().default('auto'),
 });
 
+/** Modèles d'exercice de la leçon « Exercices » : banque d'exercices ou activité sur modèle. */
+export const MODELES_EXERCICE_IA = ['banque', 'qcm', 'quiz-chrono', 'relier', 'glisser'] as const;
+export type ModeleExerciceIa = (typeof MODELES_EXERCICE_IA)[number];
+
 export const exercicesLeconIaSchema = z.object({
+  /** `banque` = QCM publiés dans la banque d'exercices ; sinon activité interactive sur modèle. */
+  modele: z.enum(MODELES_EXERCICE_IA).default('banque'),
   notion: texteCourt(120),
   objectif: z.string().trim().max(300).default(''),
   niveau: texteCourt(40),

@@ -210,7 +210,10 @@ export function ProgrammeMatiere({
                               <Fleche />
                             </summary>
                             <div className="space-y-2 px-3 pb-3">
-                              {SOUS_SECTIONS_FR.map((k) => {
+                              {SOUS_SECTIONS_FR.filter(
+                                (k) =>
+                                  k !== 'projet' || liste.some((l) => l.sousSection === 'projet'),
+                              ).map((k) => {
                                 const contenus = liste.filter(
                                   (l) => l.section === section && l.sousSection === k,
                                 );

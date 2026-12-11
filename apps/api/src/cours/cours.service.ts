@@ -23,7 +23,9 @@ import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantClient } from '../prisma/tenant';
-import { classesDeEleve } from './visibilite';
+import { UnitesARevoirService } from './unites-a-revoir.service';
+import { ParcoursService } from '../parcours/parcours.service';
+import { classesDeEleve, etapeEnCours } from './visibilite';
 
 type In<T extends z.ZodTypeAny> = z.infer<T>;
 export type Besoin = 'lire' | 'ajouter' | 'ecrire' | 'gerer';
@@ -36,6 +38,8 @@ export class CoursService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly parcours: ParcoursService,
+    private readonly unites: UnitesARevoirService,
   ) {}
 
   db(user: AuthUser): TenantClient {
@@ -726,7 +730,10 @@ export class CoursService {
           : {
               statut: 'PUBLIE',
               publieLe: { lte: new Date() },
-              classes: classesDeEleve(user.id),
+              OR: [
+                { classes: classesDeEleve(user.id) },
+                { lecons: { some: { etapesRemediation: etapeEnCours(user.id) } } },
+              ],
             }),
       },
       include: {
@@ -735,11 +742,23 @@ export class CoursService {
       },
     });
     if (!cours) throw new NotFoundException('Cours introuvable');
+    // Cours verrouillé : refusé côté serveur (403 + raisons), même avec l'adresse directe.
+    if (!studio) await this.parcours.verifierAcces(user, coursId);
+    // Hors de ses classes (ancien cours proposé en remédiation), seules les leçons recommandées s'ouvrent.
+    const enClasse = studio
+      ? true
+      : (await db.cours.count({ where: { id: coursId, classes: classesDeEleve(user.id) } })) > 0;
     const [modules, chapitres, lecons, progs] = await Promise.all([
       db.module.findMany({ where: { coursId }, orderBy: { ordre: 'asc' } }),
       db.chapitre.findMany({ where: { coursId }, orderBy: { ordre: 'asc' } }),
       db.lecon.findMany({
-        where: studio ? { coursId } : { coursId, versionPublieeId: { not: null } },
+        where: studio
+          ? { coursId }
+          : {
+              coursId,
+              versionPublieeId: { not: null },
+              ...(enClasse ? {} : { etapesRemediation: etapeEnCours(user.id) }),
+            },
         orderBy: { ordre: 'asc' },
         select: {
           id: true,
@@ -807,6 +826,7 @@ export class CoursService {
                 type: typeUnite(l.id),
                 termine: prog.get(l.id)?.termine ?? false,
                 position: prog.get(l.id)?.position ?? 0,
+                verrouillee: false,
               })),
           }))
           .filter((c) => c.lecons.length > 0),
@@ -820,6 +840,20 @@ export class CoursService {
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
     const reprise =
       enCours?.leconId ?? ordreLecons.find((l) => !l.termine)?.id ?? ordreLecons[0]?.id ?? null;
+    // Unité à revoir : toutes les unités qui la suivent sont fermées (le serveur refuse aussi l'accès).
+    const bloquante = studio
+      ? undefined
+      : (
+          await this.unites.bloquantes(
+            user,
+            coursId,
+            ordreLecons.map((l) => l.id),
+          )
+        )[0];
+    if (bloquante)
+      ordreLecons.forEach((l, i) => {
+        if (i > bloquante.rang) l.verrouillee = true;
+      });
     return {
       id: cours.id,
       titre: cours.titre,
@@ -828,7 +862,11 @@ export class CoursService {
       matiereCode: cours.matiere.code,
       niveau: cours.niveau.nom,
       modules: arbre,
-      reprise,
+      reprise:
+        reprise && ordreLecons.find((l) => l.id === reprise)?.verrouillee
+          ? (bloquante?.leconId ?? reprise)
+          : reprise,
+      uniteARevoir: bloquante ? { leconId: bloquante.leconId, titre: bloquante.titre } : null,
     };
   }
 

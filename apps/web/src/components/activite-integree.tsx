@@ -84,6 +84,9 @@ export function ActiviteIntegree({
       try {
         await api(`/jeux/${jeuId}/reponses/moi`, { method: 'PUT', body });
         setStatut('saved');
+        // Score final : l'unité a pu passer « à revoir » (ou le rester) côté serveur.
+        if (body.tentatives?.some((x) => x.q.startsWith('Résultat :')))
+          window.dispatchEvent(new Event('lms:unite-maj'));
       } catch {
         // On remet en file ce qui n'a pas été écrit ; le prochain message relance l'envoi.
         if (body.etat && !etat) etat = body.etat;

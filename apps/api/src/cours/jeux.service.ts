@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { StockageService } from '../stockage/stockage.service';
+import { UnitesARevoirService } from './unites-a-revoir.service';
 import { TenantClient } from '../prisma/tenant';
 import { CoursService } from './cours.service';
 import { classesDeEleve, lienPourEleve } from './visibilite';
@@ -23,6 +24,7 @@ export class JeuxService {
     private readonly cours: CoursService,
     private readonly audit: AuditService,
     private readonly stockage: StockageService,
+    private readonly unites: UnitesARevoirService,
   ) {}
 
   private db(user: AuthUser): TenantClient {
@@ -86,7 +88,7 @@ export class JeuxService {
     };
   }
 
-  async creer(user: AuthUser, coursId: string, dto: CreerJeu) {
+  async creer(user: AuthUser, coursId: string, dto: CreerJeu, integre = false) {
     await this.cours.acces(user, coursId, 'ajouter');
     const db = this.db(user);
     const dernier = await db.jeu.findFirst({
@@ -102,6 +104,7 @@ export class JeuxService {
         titre: dto.titre,
         description: dto.description || null,
         html: dto.html,
+        integre,
         ordre: (dernier?.ordre ?? -1) + 1,
       },
     });
@@ -196,6 +199,11 @@ export class JeuxService {
           "version" = "version" + 1,
           "updatedAt" = now()
         WHERE "id" = ${r.id}::uuid AND "etablissementId" = ${user.etablissementId}::uuid`;
+      // Score final d'une activité (« Résultat : … (NN %) ») sous le seuil : unité à revoir.
+      for (const x of dto.tentatives) {
+        const m = x.q.startsWith('Résultat :') ? /\((\d{1,3}) %\)\s*$/.exec(x.r) : null;
+        if (m) await this.unites.signalerResultat(user, jeuId, Math.min(100, Number(m[1])));
+      }
     }
   }
 

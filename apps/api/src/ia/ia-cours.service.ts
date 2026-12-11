@@ -32,6 +32,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { IaPedagogieService } from './ia-pedagogie.service';
 import { IaService, UsageIA } from './ia.service';
 import { enLigne } from './lecon-doc';
+import {
+  construireActiviteModele,
+  contenuGlisser,
+  contenuQcm,
+  contenuQuizChrono,
+  contenuRelier,
+} from './modeles-exercices';
 
 type Plan = z.output<typeof planCoursIaSchema>;
 type Creer = z.output<typeof creerCoursIaSchema>;
@@ -211,6 +218,7 @@ export class IaCoursService {
   /** 3b. Leçon « Exercices » : QCM de l'IA publiés (entraînement) et incrustés dans la leçon. */
   async exercicesLecon(user: AuthUser, leconId: string, dto: Exercices) {
     const l = await this.leconEcrivable(user, leconId);
+    if (dto.modele !== 'banque') return this.activiteSurModele(user, leconId, l, dto);
     const r = await this.ia.appeler<{ resultat: { questions: QuestionQcmIa[] }; usage: UsageIA }>(
       user,
       'GENERATION',
@@ -249,6 +257,73 @@ export class IaCoursService {
     }
     await this.ecrire(user, leconId, l.version, { type: 'doc', content: blocs });
     return { exercices: r.resultat.questions.length };
+  }
+
+  /**
+   * 3c. Leçon « Exercices » sur un modèle d'activité (QCM interactif, quiz chrono, relier, glisser) :
+   * l'IA fournit seulement des données ; elles remplissent un modèle fixe, incrusté dans la leçon.
+   */
+  private async activiteSurModele(
+    user: AuthUser,
+    leconId: string,
+    l: Awaited<ReturnType<IaCoursService['leconEcrivable']>>,
+    dto: Exercices,
+  ) {
+    const noms = await this.noms(user, l.cours.matiereId, l.cours.niveauId);
+    const c = { ...noms, notion: dto.notion };
+    const sujet = `${dto.notion}${dto.objectif ? ` — ${dto.objectif}` : ''}`.slice(0, 300);
+    let fichier: string;
+    let contenu: unknown;
+    if (dto.modele === 'qcm' || dto.modele === 'quiz-chrono') {
+      const r = await this.ia.appeler<{ resultat: { questions: QuestionQcmIa[] }; usage: UsageIA }>(
+        user,
+        'GENERATION',
+        '/v1/generer',
+        { sujet, niveau: dto.niveau, nombre: Math.max(dto.nombre, 4) },
+      );
+      fichier = dto.modele === 'qcm' ? 'qcm.html' : 'quiz-chrono.html';
+      contenu =
+        dto.modele === 'qcm'
+          ? contenuQcm(c, r.resultat.questions)
+          : contenuQuizChrono(c, r.resultat.questions);
+    } else {
+      const type = dto.modele === 'relier' ? 'paires' : 'suites';
+      const r = await this.ia.appeler<{ resultat: never; usage: UsageIA }>(
+        user,
+        'GENERATION',
+        '/v1/jeu',
+        {
+          type,
+          sujet: dto.notion,
+          niveau: dto.niveau,
+          notions: [dto.notion],
+          matiere: noms.matiere,
+        },
+      );
+      fichier = dto.modele === 'relier' ? 'relier.html' : 'glisser.html';
+      contenu =
+        dto.modele === 'relier' ? contenuRelier(c, r.resultat) : contenuGlisser(c, r.resultat);
+    }
+    const titre = `Activité — ${dto.notion}`.slice(0, 200);
+    const jeu = await this.jeux.creer(
+      user,
+      l.coursId,
+      {
+        titre,
+        description: `Activité interactive créée par l'IA : ${dto.notion}.`.slice(0, 500),
+        html: construireActiviteModele(fichier, contenu),
+      },
+      true,
+    );
+    await this.ecrire(user, leconId, l.version, {
+      type: 'doc',
+      content: [
+        p(`Entraîne-toi sur **${dto.notion}**.`),
+        { type: 'activite', attrs: { jeuId: jeu.id, titre: jeu.titre } },
+        p(''),
+      ],
+    });
+    return { exercices: 1, jeuId: jeu.id };
   }
 
   /** Choisit le gabarit (au besoin avec l'IA), demande les données à l'IA et les injecte. */

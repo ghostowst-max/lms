@@ -31,6 +31,16 @@ const TENANT_MODELS = new Set<string>([
   'AppelIA',
   'Media',
   'LienActivite',
+  'ParcoursReglages',
+  'CompetencePrerequis',
+  'CoursPrerequis',
+  'CoursCompetence',
+  'ParcoursRemediation',
+  'RessourceGeneree',
+  'RemediationEtape',
+  'RevisionEspacee',
+  'DeblocageCours',
+  'UniteARevoir',
 ]);
 const SOFT_DELETE_MODELS = new Set<string>([
   'Utilisateur',
@@ -51,6 +61,8 @@ const SOFT_DELETE_MODELS = new Set<string>([
   'Jeu',
   'Media',
   'LienActivite',
+  'ParcoursRemediation',
+  'RessourceGeneree',
 ]);
 const READ_OPS = new Set([
   'findMany',

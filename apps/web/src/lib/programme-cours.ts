@@ -9,6 +9,7 @@ export const SOUS_SECTIONS_FR = [
   'orthographe',
   'lexique',
   'vocabulaire',
+  'projet',
 ] as const;
 
 export type SousSection = (typeof SOUS_SECTIONS_FR)[number];
@@ -33,14 +34,21 @@ export function emplacementProgramme(
 }
 
 export function categorieFr(texte: string): SousSection | null {
-  const normalise = texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  const normalise = texte
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .trim()
+    .replace(/^section\s+\d+\s*[–—:-]\s*/, '');
   if (/^(?:\d+(?:\.\d+)*\s+)?grammaire\b/.test(normalise)) return 'grammaire';
   if (/^(?:\d+(?:\.\d+)*\s+)?conjugaison\b/.test(normalise)) return 'conjugaison';
-  if (/^(expression ecrite|ecrire|production ecrite)\b/.test(normalise)) return 'expressionEcrite';
+  if (/^(expression ecrite|ecrire|production ecrite|production de l.ecrit)\b/.test(normalise))
+    return 'expressionEcrite';
   if (/^(expression orale|parler|production orale)\b/.test(normalise)) return 'expressionOrale';
   if (/^orthographe\b/.test(normalise)) return 'orthographe';
   if (/^lexique\b/.test(normalise)) return 'lexique';
   if (/^vocabulaire\b/.test(normalise)) return 'vocabulaire';
+  if (/^projet\b/.test(normalise)) return 'projet';
   return null;
 }
 

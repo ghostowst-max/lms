@@ -26,6 +26,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TenantClient } from '../prisma/tenant';
 import { contenuPublic, verifierContenu } from './validation';
 import { leconPublieePourEleve } from '../cours/visibilite';
+import { ParcoursService } from '../parcours/parcours.service';
 import { genererValeurs, melanger, substituer } from './variantes';
 import { corriger } from './correction';
 
@@ -91,6 +92,7 @@ export class ExercicesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly cours: CoursService,
+    private readonly parcours: ParcoursService,
   ) {}
 
   private db(user: AuthUser): TenantClient {
@@ -337,6 +339,8 @@ export class ExercicesService {
       difficulte: q.difficulte,
       statut: q.statut,
       entrainement: q.entrainement,
+      // Les ressources générées par l'IA restent hors banque tant qu'un enseignant ne les a pas validées.
+      genere: false,
       updatedAt:
         q.depuis || q.avant
           ? {
@@ -510,6 +514,7 @@ export class ExercicesService {
     if (leconId) {
       // Exercice incrusté dans une leçon publiée visible par l'élève (version publiée du cours).
       const lecon = await leconPublieePourEleve(db, user.id, leconId);
+      if (lecon) await this.parcours.verifierAcces(user, lecon.coursId);
       const incruste = lecon
         ? await db.leconExercice.findFirst({ where: { leconId, exerciceId } })
         : null;
@@ -541,8 +546,18 @@ export class ExercicesService {
         throw new NotFoundException('Version introuvable');
       return { exerciceId, versionId: item.exerciceVersionId, devoirId, leconId: null };
     }
+    // Entraînement libre, OU exercice d'une remédiation en cours / d'une révision arrivée à échéance.
+    const parcoursAutorise = await this.parcours.exerciceAutorise(
+      user.etablissementId,
+      user.id,
+      exerciceId,
+    );
     const ex = await db.exercice.findFirst({
-      where: { id: exerciceId, statut: 'PUBLIE', entrainement: true },
+      where: {
+        id: exerciceId,
+        statut: 'PUBLIE',
+        ...(parcoursAutorise ? {} : { entrainement: true }),
+      },
     });
     if (!ex) throw new NotFoundException('Exercice introuvable');
     const v = await db.exerciceVersion.findFirst({

@@ -8,6 +8,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import {
+  AlerteLacune,
   contenuExerciceSchema,
   EnregistrerTraceInput,
   HistoriqueExercice,
@@ -21,6 +22,7 @@ import { AuthUser } from '../common/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantClient } from '../prisma/tenant';
 import { corriger } from './correction';
+import { ParcoursService } from '../parcours/parcours.service';
 import { ExercicesService, graineVariante } from './exercices.service';
 import { genererValeurs, substituer } from './variantes';
 
@@ -31,6 +33,8 @@ export interface TraceEnregistree {
   resultat: ResultatCorrection;
   tentative: number;
   explication: string | null;
+  /** Présente quand l'élève cumule trop d'erreurs sur une compétence (réponse non correcte). */
+  alerteLacune?: AlerteLacune | null;
 }
 
 /**
@@ -42,6 +46,7 @@ export class TracesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly exercices: ExercicesService,
+    private readonly parcours: ParcoursService,
   ) {}
 
   async enregistrer(user: AuthUser, dto: EnregistrerTraceInput): Promise<TraceEnregistree> {
@@ -115,12 +120,25 @@ export class TracesService {
       }
       throw e;
     }
+    // Boucle adaptative, 100 % côté serveur : étapes de remédiation, révisions, déblocages.
+    await this.parcours.apresTrace(
+      user.etablissementId,
+      user.id,
+      exercice.id,
+      resultat.score,
+      resultat.statut,
+    );
+    const alerteLacune =
+      resultat.statut === 'INCORRECT' || resultat.statut === 'PARTIEL'
+        ? await this.parcours.alerteLacune(user.etablissementId, user.id, exercice.id)
+        : null;
     return {
       reponseId: dto.reponseId,
       doublon: false,
       resultat,
       tentative,
       explication: version.explication,
+      alerteLacune,
     };
   }
 
