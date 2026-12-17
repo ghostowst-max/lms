@@ -256,7 +256,7 @@ export function Accueil() {
             aria-label={t('home')}
             className="shrink-0 transition-transform hover:-rotate-3 hover:scale-105"
           >
-            <Logo size={36} />
+            <Logo size={42} />
           </Link>
           <nav aria-label={t('nav.label')} className="ms-6 hidden lg:block">
             <ul className="flex gap-1 text-[15px] font-bold">
@@ -774,7 +774,9 @@ export function Accueil() {
         />
         <div className="relative mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-2">
-            <Logo size={32} textClass="text-white" accentClass="text-[#ffd43b]" />
+            <Link href="/" aria-label={t('home')} className="w-fit shrink-0 rounded-xl">
+              <Logo size={38} fond="sombre" />
+            </Link>
             <p className="max-w-sm text-sm">{t('footer.tagline')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">

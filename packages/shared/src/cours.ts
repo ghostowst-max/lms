@@ -33,6 +33,7 @@ const BLOCS_RACINE = new Set([
   'activite',
   'video',
   'media',
+  'saut',
 ]);
 /** Enfants autorisés par type de nœud (liste blanche). */
 const ENFANTS: Record<string, ReadonlySet<string>> = {
@@ -56,6 +57,7 @@ const ENFANTS: Record<string, ReadonlySet<string>> = {
   activite: new Set(),
   video: new Set(),
   media: new Set(),
+  saut: new Set(),
 };
 
 /** Fichiers des cours stockés par la plateforme (MinIO/S3). */
@@ -231,6 +233,8 @@ export function validerContenu(doc: unknown): string[] {
           err('Activité intégrée invalide');
         if (a['titre'] != null && !(typeof a['titre'] === 'string' && a['titre'].length <= 200))
           err('Titre d’activité invalide');
+        if (a['pageLivre'] != null && !entierPositif(a['pageLivre'], 10000))
+          err('Page de livre invalide');
         break;
       // Vidéo YouTube : seul l'identifiant (11 caractères) est stocké, jamais une URL libre.
       case 'video':
@@ -357,6 +361,23 @@ export const partagesSchema = z.object({
       message: 'Un enseignant ne peut apparaître qu’une fois',
     }),
 });
+
+/**
+ * Pages d'une leçon « cahier » : les blocs racine découpés par les blocs `saut` (saut de page).
+ * Une leçon sans saut de page n'est pas un cahier (une seule page = affichage habituel).
+ */
+export function pagesDuContenu(doc: NoeudDoc): NoeudDoc[][] {
+  const pages: NoeudDoc[][] = [[]];
+  for (const bloc of doc.content ?? []) {
+    if (bloc.type === 'saut') pages.push([]);
+    else pages[pages.length - 1]!.push(bloc);
+  }
+  return pages.filter((p) => p.length > 0);
+}
+
+/** Vrai si la leçon se lit comme un cahier dont on tourne les pages. */
+export const estCahier = (doc: NoeudDoc): boolean =>
+  (doc.content ?? []).some((b) => b.type === 'saut') && pagesDuContenu(doc).length > 1;
 
 /** Blocs vidéo d'un document, dans l'ordre du parcours en profondeur (rang = `index` du suivi). */
 export function videosDuContenu(doc: NoeudDoc): NoeudDoc[] {

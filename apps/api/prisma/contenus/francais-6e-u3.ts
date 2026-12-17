@@ -59,6 +59,8 @@ const tableau = (entetes: string[], lignes: string[][]): Noeud => ({
 export interface LeconUnite {
   titre: string;
   blocs: Noeud[];
+  /** Page numérotée dans le sommaire du manuel, toutes sections confondues. */
+  pageLivre?: number;
   /** Clé de l'activité HTML insérée après les blocs (voir le seed). */
   activite?: string;
 }
@@ -74,7 +76,7 @@ export const UNITE_INVENTIONS = {
       lecons: [
         {
           titre: 'Ouverture – Le livre de la section 1',
-          activite: 'livre1',
+          pageLivre: 1,
           blocs: [
             h2('Bienvenue au Club des inventions !'),
             p(
@@ -98,6 +100,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Grammaire – La négation',
+          pageLivre: 9,
           blocs: [
             h2('Dire non : la phrase négative'),
             p(
@@ -135,6 +138,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Conjugaison – L’impératif des verbes du 1er groupe',
+          pageLivre: 11,
           blocs: [
             h2('Donner un ordre ou un conseil'),
             p(
@@ -169,6 +173,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Orthographe – Les mots en -eil, -euil, -ail, -ouil',
+          pageLivre: 13,
           blocs: [
             h2('Des sons qui finissent en « ye »'),
             p(
@@ -197,6 +202,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Vocabulaire – Les antonymes',
+          pageLivre: 15,
           blocs: [
             h2('Des mots de sens contraire'),
             p(
@@ -227,6 +233,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Écrire – Le texte informatif',
+          pageLivre: 19,
           blocs: [
             h2('Renseigner sur une invention'),
             p(
@@ -259,7 +266,7 @@ export const UNITE_INVENTIONS = {
       lecons: [
         {
           titre: 'Le livre de la section 2',
-          activite: 'livre2',
+          pageLivre: 21,
           blocs: [
             h2('Comprendre le monde qui nous entoure'),
             p(
@@ -272,6 +279,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Grammaire – La cause et la conséquence',
+          pageLivre: 25,
           blocs: [
             h2('Pourquoi ? Qu’est-ce que ça entraîne ?'),
             p(
@@ -309,6 +317,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Conjugaison – Le conditionnel présent',
+          pageLivre: 27,
           blocs: [
             h2('Imaginer et demander poliment'),
             p(
@@ -337,6 +346,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Orthographe – tout, toute, tous, toutes',
+          pageLivre: 29,
           blocs: [
             h2('Accorder « tout »'),
             p(
@@ -363,6 +373,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Vocabulaire – Le lexique de l’invention',
+          pageLivre: 31,
           blocs: [
             h2('Les mots de l’inventeur'),
             tableau(
@@ -398,6 +409,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Écrire – Le texte explicatif',
+          pageLivre: 33,
           blocs: [
             h2('Expliquer un phénomène'),
             p(
@@ -449,6 +461,7 @@ export const UNITE_INVENTIONS = {
         },
         {
           titre: 'Bilan – J’évalue mes compétences',
+          pageLivre: 37,
           blocs: [
             h2('Ce que je sais faire maintenant'),
             p(

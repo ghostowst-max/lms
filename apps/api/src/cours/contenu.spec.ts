@@ -1,9 +1,11 @@
 import {
   devoilerVideo,
   DOC_VIDE,
+  estCahier,
   exercicesIncrustes,
   idYoutube,
   NoeudDoc,
+  pagesDuContenu,
   validerContenu,
   voilerVideos,
 } from '@lms/shared';
@@ -142,5 +144,37 @@ describe('Brouillage des identifiants video pour les eleves', () => {
     expect(devoilerVideo(v, 'lecon-1')).toBe('aqz-KE-bpKQ');
     expect(devoilerVideo(v, 'lecon-2')).toBeNull();
     expect(devoilerVideo('pas-du-base64!!', 'lecon-1')).toBeNull();
+  });
+});
+
+describe('leçon « cahier » (sauts de page)', () => {
+  const cahier = doc(
+    para('Page 1'),
+    { type: 'saut' },
+    para('Page 2'),
+    para('Suite'),
+    {
+      type: 'saut',
+    },
+    para('Page 3'),
+  );
+
+  it('accepte un saut de page à la racine et le refuse ailleurs', () => {
+    expect(validerContenu(cahier)).toEqual([]);
+    const dedans = doc({ type: 'blockquote', content: [{ type: 'saut' }] });
+    expect(validerContenu(dedans)).not.toEqual([]);
+  });
+
+  it('découpe le contenu en pages et ignore les pages vides', () => {
+    const pages = pagesDuContenu(cahier as NoeudDoc);
+    expect(pages.map((p) => p.length)).toEqual([1, 2, 1]);
+    const vides = doc({ type: 'saut' }, para('Seule'), { type: 'saut' });
+    expect(pagesDuContenu(vides as NoeudDoc)).toHaveLength(1);
+  });
+
+  it('n’est un cahier que s’il y a au moins deux pages', () => {
+    expect(estCahier(cahier as NoeudDoc)).toBe(true);
+    expect(estCahier(doc(para('Seule')) as NoeudDoc)).toBe(false);
+    expect(estCahier(doc({ type: 'saut' }, para('Seule')) as NoeudDoc)).toBe(false);
   });
 });

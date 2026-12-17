@@ -19,6 +19,7 @@
     "enCours": "Suppression en cours…"
   },
   "common": {
+    "exitFullscreen": "Quitter le plein écran",
     "appName": "Education Time",
     "skipToContent": "Aller au contenu principal",
     "loading": "Chargement…",
@@ -908,7 +909,7 @@
       "semester": "Semestre {number, number}",
       "section": "Section {number, number}",
       "count": "{count, plural, one {# cours} other {# cours}}",
-      "progress": "{done, number} cours terminés sur {total, number}",
+      "progress": "{done, plural, one {# cours terminé} other {# cours terminés}} sur {total, number}",
       "progressFor": "Progression du {semester}",
       "completed": "Terminé",
       "view": "Consulter le cours",
@@ -1108,6 +1109,23 @@
       "restore": "Restaurer",
       "restoreN": "Restaurer la version {n}"
     },
+    "cahier": {
+      "label": "Cahier de cours",
+      "page": "Page {n}",
+      "pages": "Pages {a} et {b} sur {total}",
+      "pageOne": "Page {n} sur {total}",
+      "next": "Tourner la page",
+      "prev": "Page précédente",
+      "goTo": "Aller à la page {n}",
+      "owner": "Ce cahier appartient à",
+      "start": "Commence à lire",
+      "end": "Fin du cahier",
+      "finish": "J’ai fini mon cahier",
+      "finished": "Cahier terminé, bravo !",
+      "hint": "Tourne les pages avec les flèches, en glissant le doigt ou avec le clavier.",
+      "back": "Retour au cours",
+      "cover": "Mon cahier"
+    },
     "reader": {
       "table": "Tableau",
       "exerciseUnavailable": "Cet exercice n'est pas disponible.",
@@ -1201,7 +1219,8 @@
         "deleteTable": "Supprimer le tableau",
         "video": "Vidéo",
         "ai": "✨ Rédiger avec l’IA",
-        "media": "Image / fichier"
+        "media": "Image / fichier",
+        "pageBreak": "Page suivante"
       },
       "videoUrl": "Lien de la vidéo YouTube",
       "videoHint": "Collez le lien (youtube.com/watch?v=… ou youtu.be/…). Les élèves ne verront pas ce lien.",
@@ -1264,6 +1283,22 @@
     }
   },
   "superAdmin": {
+    "retry": "Réessayer",
+    "saving": "Enregistrement…",
+    "schoolSearch": "Rechercher par nom ou par code",
+    "schoolsEmpty": "Aucun établissement enregistré.",
+    "usersEmpty": "Aucun compte enregistré.",
+    "noResults": "Aucun résultat pour ces critères.",
+    "schoolCount": "{count, plural, one {# établissement} other {# établissements}}",
+    "accountCount": "{count, plural, one {# compte} other {# comptes}}",
+    "accountLimit": "500 comptes affichés. Affinez les filtres pour trouver un compte.",
+    "allSchools": "Tous les établissements",
+    "allRoles": "Tous les rôles",
+    "clearFilters": "Effacer les filtres",
+    "resetShort": "Réinitialiser",
+    "confirmReset": "Envoyer un lien de réinitialisation du mot de passe à {name} ?",
+    "confirmDeactivate": "Désactiver le compte de {name} ? Cette personne perdra l’accès à la plateforme.",
+    "confirmActivate": "Rétablir l’accès à la plateforme pour {name} ?",
     "title": "Console de la plateforme",
     "intro": "Créez des écoles et leurs administrateurs, puis suivez tous les comptes.",
     "addAdmin": "Ajouter un administrateur",
@@ -1335,6 +1370,11 @@
     "privacy": "Confidentialité",
     "terms": "Conditions d’utilisation",
     "brandPanel": "Présentation de la plateforme",
+    "home": "Retour à la page d’accueil",
+    "noAccount": "Pas de compte ? Demandez-le à votre établissement.",
+    "chipLevels": "Du CP à la 6e",
+    "chipAi": "Aide par l’IA",
+    "chipProgress": "Progrès suivis",
     "heroAlt": "Un jeune élève enthousiaste, assis en tailleur, qui travaille sur son ordinateur portable, entouré de livres, de vidéos et d’une tablette",
     "sloganStart": "Apprenez, progressez,",
     "sloganAccent": "excellez.",
@@ -1423,6 +1463,10 @@
     "aiReviewTitle": "Bilan de l’IA — {title}"
   },
   "enfant": {
+    "hwFilter": "Filtrer mes devoirs",
+    "hwEmpty": "Rien ici pour le moment.",
+    "hwMore": "Voir plus ({n})",
+    "hwDaysLeft": "{n, plural, =0 {Dernier jour !} one {Encore # jour} other {Encore # jours}}",
     "hello": "Bonjour",
     "subtitle": "Prêt pour une nouvelle aventure ? On apprend en s’amusant !",
     "mySubjects": "Mes cours",
@@ -1447,7 +1491,7 @@
     "hwDue": "À rendre avant le {date}",
     "hwOpens": "Disponible le {date}",
     "hwClosed": "Terminé le {date}",
-    "hwCount": "{n, plural, one {# exercice} other {# exercices}} · {points} points",
+    "hwCount": "{n, plural, one {# exercice} other {# exercices}} · {points, plural, one {# point} other {# points}}",
     "hwOpen": "Ouvrir",
     "hwTeacher": "Le mot de ton enseignant",
     "hwScore": "Mon score",
@@ -2355,6 +2399,11 @@
     "sugNone": "Aucune leçon ni aucun exercice publié ne correspond encore à cette notion."
   },
   "parcours": {
+    "filter": "Filtrer mes notions",
+    "more": "Voir plus ({n})",
+    "global": "Maîtrise globale",
+    "radar": "Mon radar",
+    "count": "{n, plural, one {# notion} other {# notions}}",
     "title": "Mon parcours",
     "subtitle": "Ce que tu maîtrises déjà, et ce que tu peux encore travailler avec l’aide de l’IA.",
     "empty": "Fais des exercices et des devoirs : ton parcours apparaîtra ici, notion par notion.",
@@ -2615,7 +2664,14 @@
       "fioles": "Fioles (une par ligne)",
       "colonnes": "Tours (une par ligne)"
     },
+    "customizeModel": "Personnaliser",
     "scenes": {
+      "poissons": {
+        "name": "Pêche aux mots – Touche le bon poisson !",
+        "about": "Choisir la bonne réponse",
+        "welcome": "Touche le poisson qui porte la bonne réponse !",
+        "help": "Ajoutez une question, la bonne réponse et une à trois mauvaises réponses. Les poissons sont mélangés à chaque question (16 caractères par réponse)."
+      },
       "rainette": {
         "name": "Les sauts de Rainette",
         "about": "Questions à trois réponses",
@@ -2661,18 +2717,22 @@
     },
     "removeRow": "Retirer",
     "row": {
+      "poissons": "Question {n}",
       "rainette": "Question {n}",
       "marmottes": "Marmotte {n}",
       "potion": "Fiole {n}",
       "tours": "Tour {n}"
     },
     "addRow": {
+      "poissons": "+ Ajouter une question",
       "rainette": "+ Ajouter une question",
       "marmottes": "+ Ajouter une marmotte",
       "potion": "+ Ajouter une fiole",
       "tours": "+ Ajouter une tour"
     },
     "labels": {
+      "fausse2Option": "Mauvaise réponse 2 (facultative)",
+      "fausse3Option": "Mauvaise réponse 3 (facultative)",
       "q": "Question",
       "bonne": "Bonne réponse",
       "fausse1": "Mauvaise réponse 1",
@@ -2996,5 +3056,120 @@
     "later": "Plus tard",
     "bannerCta": "Relire et passer le quiz",
     "nextLocked": "Unité suivante verrouillée"
+  },
+  "tdb": {
+    "chargement": "Chargement de ton tableau de bord…",
+    "classe": "Classe {nom}",
+    "niveau": "Niveau {n}",
+    "progresNiveau": "Progression vers le niveau suivant",
+    "points": "{n} points · encore {reste} pour le niveau {suivant}",
+    "pointsMax": "{n} points · niveau maximum atteint !",
+    "serie": "{n, plural, one {jour d’affilée} other {jours d’affilée}}",
+    "record": "Record : {n}",
+    "mesMedailles": "Mes médailles ({n})",
+    "engagement": "Mon engagement",
+    "chiffres": "Mes chiffres",
+    "temps": "Temps d’apprentissage",
+    "lecons": "Leçons terminées",
+    "videos": "Vidéos terminées",
+    "exercices": "Réponses aux exercices",
+    "reussite": "Réussite : {p}",
+    "devoirs": "Devoirs rendus",
+    "moyenne": "Moyenne : {n}",
+    "joursActifs": "Jours actifs",
+    "connexions": "Connexions",
+    "notions": "Mes notions maîtrisées",
+    "notionsAide": "Vois ce que tu maîtrises et ce qu’il faut revoir.",
+    "activite": "Mon activité jour par jour",
+    "medaillesTitre": "Mes médailles",
+    "medaillesAide": "Continue à apprendre : bronze, puis argent, puis or !",
+    "matieres": "Mon parcours par matière",
+    "leconsSur": "{n, plural, one {# leçon} other {# leçons}} sur {total}",
+    "mesExercices": "Mes derniers exercices",
+    "essais": "{n, plural, one {# essai} other {# essais}}",
+    "mesVideos": "Mes vidéos",
+    "mesActivites": "Mes activités et jeux",
+    "justes": "{n, plural, one {# juste} other {# justes}} sur {total}",
+    "mesNotes": "Mes devoirs et notes",
+    "rendu": "Rendu",
+    "nonRendu": "Non rendu",
+    "aFaire": "À faire",
+    "rien": "Rien pour le moment : commence et ça s’affichera ici !",
+    "titres": {
+      "1": "Explorateur",
+      "2": "Apprenti",
+      "3": "Aventurier",
+      "4": "Champion",
+      "5": "Expert",
+      "6": "Génie",
+      "7": "Légende"
+    },
+    "niveaux": {
+      "TRES_ENGAGE": "Très engagé",
+      "ENGAGE": "Engagé",
+      "PEU_ENGAGE": "En route",
+      "DECROCHE": "Prêt à démarrer"
+    },
+    "bravo": {
+      "TRES_ENGAGE": "Tu es en feu !",
+      "ENGAGE": "Très beau travail !",
+      "PEU_ENGAGE": "Tu avances, continue !",
+      "DECROCHE": "C’est le moment de revenir !"
+    },
+    "conseils": {
+      "regularite": "Mon conseil : connecte-toi un peu chaque jour.",
+      "temps": "Mon conseil : ajoute dix minutes de lecture aujourd’hui.",
+      "lecons": "Mon conseil : termine une leçon de plus.",
+      "videos": "Mon conseil : regarde une vidéo jusqu’au bout.",
+      "pratique": "Mon conseil : fais un exercice ou joue à un jeu.",
+      "devoirs": "Mon conseil : rends tes devoirs à temps.",
+      "connexions": "Mon conseil : reviens plus souvent sur la plateforme."
+    },
+    "medailles": {
+      "lecons": "Lecteur",
+      "videos": "Cinéphile",
+      "exercices": "Crayon d’or",
+      "activites": "Joueur malin",
+      "devoirs": "Sérieux",
+      "serie": "Flamme",
+      "temps": "Persévérant"
+    },
+    "paliers": {
+      "0": "À débloquer",
+      "1": "Bronze",
+      "2": "Argent",
+      "3": "Or"
+    },
+    "objectifs": {
+      "lecons": "Leçons terminées : {valeur} sur {objectif}",
+      "videos": "Vidéos terminées : {valeur} sur {objectif}",
+      "exercices": "Exercices réussis : {valeur} sur {objectif}",
+      "activites": "Bonnes réponses aux jeux : {valeur} sur {objectif}",
+      "devoirs": "Devoirs rendus : {valeur} sur {objectif}",
+      "serie": "Jours d’affilée : {valeur} sur {objectif}",
+      "temps": "Heures d’apprentissage : {valeur} sur {objectif}"
+    },
+    "messages": {
+      "TRES_ENGAGE": {
+        "0": "Ta régularité est impressionnante. Garde ce rythme, les médailles d’or t’attendent.",
+        "1": "Chaque jour tu deviens plus fort. Tu peux être fier de toi !",
+        "2": "Quel champion ! Aide un camarade : expliquer, c’est encore mieux apprendre."
+      },
+      "ENGAGE": {
+        "0": "Tu as un bon rythme. Encore un petit effort pour passer « Très engagé ».",
+        "1": "Bravo ! Une leçon de plus aujourd’hui et tu montes d’un cran.",
+        "2": "Tu construis de belles habitudes. Continue comme ça !"
+      },
+      "PEU_ENGAGE": {
+        "0": "Chaque petit pas compte. Dix minutes aujourd’hui, c’est déjà une victoire.",
+        "1": "Tu as bien commencé ! Reviens demain pour lancer ta série de jours.",
+        "2": "Tu es capable de beaucoup. Choisis un exercice et lance-toi."
+      },
+      "DECROCHE": {
+        "0": "Tu nous as manqué ! Commence par une courte vidéo, c’est facile et agréable.",
+        "1": "Aucun souci : on repart ensemble. Une seule leçon pour commencer.",
+        "2": "Le plus dur, c’est de démarrer. Tu y es presque !"
+      }
+    }
   }
 }

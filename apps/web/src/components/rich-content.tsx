@@ -6,6 +6,7 @@ import 'katex/dist/katex.min.css';
 import { GenreMedia, lienSur, mediasDuContenu, NoeudDoc, videosDuContenu } from '@lms/shared';
 import { useTranslations } from 'next-intl';
 import { ActiviteIntegree } from './activite-integree';
+import { ExercicePlayer } from './exercice-player';
 import { MediaBloc, useMedias } from './media-lecon';
 import { VideoYoutube } from './video-youtube';
 import { Link } from '@/i18n/navigation';
@@ -33,20 +34,29 @@ export interface ExerciceRef {
  */
 export function RichContent({
   doc,
+  docComplet,
   exercices = [],
   leconId,
   coursStudio,
+  cahier = false,
+  apercu = false,
 }: {
   doc: NoeudDoc;
+  /** Leçon entière quand `doc` n'en est qu'une page (le rang d'une vidéo se compte sur la leçon). */
+  docComplet?: NoeudDoc;
   exercices?: ExerciceRef[];
   leconId?: string;
   coursStudio?: string;
+  /** Page de cahier : l'exercice se fait sur la page, le jeu remplit la page. */
+  cahier?: boolean;
+  /** Face de la feuille qui tourne : ni exercice ni jeu réels (une seule instance à la fois). */
+  apercu?: boolean;
 }) {
   const t = useTranslations('cours.reader');
   // Plusieurs activités dans une même leçon : une seule à l'écran, avec « Suivant ».
   const [rangActivite, setRangActivite] = useState(0);
   // Rang de chaque bloc vidéo (même parcours que l'API) pour le suivi du temps de visionnage.
-  const videos = videosDuContenu(doc);
+  const videos = videosDuContenu(docComplet ?? doc);
   // Images, sons, vidéos et PDF : adresses signées demandées en une fois pour toute la leçon.
   const medias = useMedias(mediasDuContenu(doc));
 
@@ -158,6 +168,12 @@ export function RichContent({
       case 'exercice': {
         const id = String(n.attrs?.['exerciceId'] ?? '');
         const ex = exercices.find((e) => e.id === id);
+        if (cahier && !coursStudio && leconId && id)
+          return apercu ? (
+            <div className="cah-vide" />
+          ) : (
+            <ExercicePlayer key={id} exerciceId={id} leconId={leconId} cahier />
+          );
         if (!ex || !leconId) return <p className="exercice-carte">{t('exerciseUnavailable')}</p>;
         return (
           <p className="exercice-carte">
@@ -176,7 +192,18 @@ export function RichContent({
       case 'activite': {
         const jeuId = String(n.attrs?.['jeuId'] ?? '');
         const titre = typeof n.attrs?.['titre'] === 'string' ? n.attrs['titre'] : undefined;
-        return <ActiviteIntegree jeuId={jeuId} titre={titre} coursStudio={coursStudio} />;
+        const pageLivre = typeof n.attrs?.['pageLivre'] === 'number' ? n.attrs['pageLivre'] : undefined;
+        if (cahier && apercu) return <div className="cah-vide" />;
+        return (
+          <ActiviteIntegree
+            key={`${jeuId}:${pageLivre ?? ''}`}
+            jeuId={jeuId}
+            titre={titre}
+            coursStudio={coursStudio}
+            cahier={cahier}
+            pageLivre={pageLivre}
+          />
+        );
       }
       case 'video': {
         const titre = typeof n.attrs?.['titre'] === 'string' ? n.attrs['titre'] : undefined;
@@ -213,7 +240,9 @@ export function RichContent({
     }
   }
 
-  const activites = (doc.content ?? []).filter((c) => c.type === 'activite');
+  const activiteEnSequence = (c: NoeudDoc) =>
+    c.type === 'activite' && typeof c.attrs?.['pageLivre'] !== 'number';
+  const activites = (doc.content ?? []).filter(activiteEnSequence);
   if (activites.length < 2)
     return (
       <div className="rich" data-testid="rich-content">
@@ -225,7 +254,7 @@ export function RichContent({
   return (
     <div className="rich" data-testid="rich-content">
       {(doc.content ?? []).map((c, i) =>
-        c.type !== 'activite' ? (
+        !activiteEnSequence(c) ? (
           <Fragment key={i}>{rendre(c)}</Fragment>
         ) : c === premiere ? (
           <div key={i} data-testid="activites-sequence">

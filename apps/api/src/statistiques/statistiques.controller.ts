@@ -18,6 +18,13 @@ const periode = (v?: string) => {
 export class StatistiquesController {
   constructor(private readonly stats: StatistiquesService) {}
 
+  /** Tableau de bord de l'élève connecté (ses seules données). */
+  @Get('moi')
+  @Roles('ELEVE')
+  moi(@CurrentUser() u: AuthUser, @Query('jours') j?: string) {
+    return this.stats.moi(u, periode(j));
+  }
+
   @Get('classes')
   classes(@CurrentUser() u: AuthUser) {
     return this.stats.classes(u);

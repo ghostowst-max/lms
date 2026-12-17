@@ -22,6 +22,7 @@ import {
   tendance,
 } from './analyses';
 import { calculerEngagement, NiveauEngagement } from './engagement';
+import { calculerRecompenses, seriesDeJours } from './recompenses';
 
 const JOUR_MS = 86_400_000;
 /** Sans activité depuis ce nombre de jours : l'élève est signalé « inactif ». */
@@ -115,6 +116,8 @@ export class StatistiquesService {
       where: {
         statut: 'PUBLIE',
         deletedAt: null,
+        // L'élève ne voit pas un cours dont la publication est encore à venir.
+        ...(user.role === 'ELEVE' ? { publieLe: { lte: maintenant } } : {}),
         classes: { some: { classeId } },
         ...filtreMatiere,
       },
@@ -1014,6 +1017,152 @@ export class StatistiquesService {
       regularite: a.regularite,
       risque: this.risque(ind.kpis, ind.devoirs, a.tendance.pente, data.maintenant),
       tempsMatieres: a.tempsMatieres,
+    };
+  }
+
+  /**
+   * Tableau de bord de l'élève connecté : uniquement ses propres données (aucune comparaison avec
+   * les camarades). Médailles et niveau sur tout l'historique, le reste sur la période.
+   */
+  async moi(user: AuthUser, jours: number) {
+    const db = this.db(user);
+    const inscription = await db.inscription.findFirst({
+      where: { eleveId: user.id, active: true },
+      include: { classe: { include: { niveau: { select: { nom: true } } } } },
+    });
+    // Sans classe, l'identifiant nul ne correspond à aucun cours ni devoir.
+    const classeId = inscription?.classeId ?? '00000000-0000-0000-0000-000000000000';
+    const data = await this.charger(user, classeId, [user.id], null, jours);
+    const ind = this.indicateurs(data, user.id);
+    // Les signalements sont destinés au personnel : jamais envoyés à l’élève.
+    const kpis = { ...ind.kpis, alertes: undefined };
+
+    const [leconsFinies, videosFinies, traces, activitesJour, reponses] = await Promise.all([
+      db.progressionLecture.count({ where: { eleveId: user.id, termine: true } }),
+      db.visionnageVideo.count({ where: { eleveId: user.id, termine: true } }),
+      db.traceApprentissage.findMany({
+        where: { eleveId: user.id },
+        select: {
+          exerciceId: true,
+          devoirId: true,
+          resultat: true,
+          score: true,
+          repondueLe: true,
+          exercice: { select: { titre: true } },
+        },
+        orderBy: { repondueLe: 'asc' },
+      }),
+      db.activiteJour.findMany({
+        where: { eleveId: user.id },
+        select: { jour: true, lectureSec: true, videoSec: true },
+      }),
+      db.reponseActivite.findMany({
+        where: { eleveId: user.id },
+        include: { jeu: { select: { titre: true } } },
+        orderBy: { updatedAt: 'desc' },
+      }),
+    ]);
+
+    const tentatives = (json: unknown) =>
+      (Array.isArray(json) ? json : []) as { t?: unknown; ok?: unknown }[];
+    const activites = reponses.map((r) => {
+      const liste = tentatives(r.tentatives);
+      return {
+        jeuId: r.jeuId,
+        titre: r.jeu.titre,
+        tentatives: liste.filter((x) => typeof x.ok === 'boolean').length,
+        justes: liste.filter((x) => x.ok === true).length,
+        misAJourLe: r.updatedAt,
+      };
+    });
+    const joursActifs = [
+      ...activitesJour.filter((a) => a.lectureSec + a.videoSec > 0).map((a) => jourIso(a.jour)),
+      ...traces.map((t) => jourIso(t.repondueLe)),
+      ...reponses.flatMap((r) =>
+        tentatives(r.tentatives).flatMap((x) =>
+          typeof x.t === 'string' ? [x.t.slice(0, 10)] : [],
+        ),
+      ),
+    ];
+    const serie = seriesDeJours(joursActifs, jourIso(data.maintenant));
+    const reussis = new Set(
+      traces.filter((t) => t.resultat === 'CORRECT').map((t) => t.exerciceId),
+    );
+
+    const exercices = new Map<
+      string,
+      { id: string; titre: string; tentatives: number; meilleurScore: number; derniereFois: Date }
+    >();
+    for (const t of traces) {
+      const e = exercices.get(t.exerciceId);
+      exercices.set(t.exerciceId, {
+        id: t.exerciceId,
+        titre: t.exercice.titre,
+        tentatives: (e?.tentatives ?? 0) + 1,
+        meilleurScore: Math.max(e?.meilleurScore ?? 0, t.score),
+        derniereFois: t.repondueLe,
+      });
+    }
+
+    const videos = this.videos(data, 1)
+      .flatMap(({ retention: _r, ...v }) => {
+        const vu = data.visionnages.find((x) => x.leconId === v.leconId && x.index === v.index);
+        if (!vu) return [];
+        return [
+          {
+            coursId: vu.coursId,
+            leconId: v.leconId,
+            index: v.index,
+            titre: v.titre || v.leconTitre,
+            // Temps réellement regardé : avancer jusqu’à la fin ne compte pas.
+            fraction: vu.termine
+              ? 1
+              : vu.dureeSec
+                ? Math.min(0.89, vu.secondesVues / vu.dureeSec)
+                : 0,
+            secondesVues: vu.secondesVues,
+            termine: vu.termine,
+            vueLe: vu.updatedAt,
+          },
+        ];
+      })
+      .sort((x, y) => y.vueLe.getTime() - x.vueLe.getTime());
+
+    return {
+      classe: inscription
+        ? { nom: inscription.classe.nom, niveau: inscription.classe.niveau.nom }
+        : null,
+      kpis,
+      serie,
+      recompenses: calculerRecompenses({
+        lecons: leconsFinies,
+        videos: videosFinies,
+        exercices: reussis.size,
+        activites: activites.reduce((s, a) => s + a.justes, 0),
+        devoirs: new Set(traces.flatMap((t) => (t.devoirId ? [t.devoirId] : []))).size,
+        serie: serie.record,
+        temps: activitesJour.reduce((s, a) => s + Math.max(a.lectureSec, a.videoSec), 0) / 3600,
+      }),
+      jours: this.serie(data, jours),
+      cours: data.cours.map((c) => {
+        const ids = new Set(c.lecons.map((l) => l.id));
+        const prog = data.progressions.filter((p) => ids.has(p.leconId));
+        return {
+          id: c.id,
+          titre: c.titre,
+          matiere: c.matiere.nom,
+          matiereCode: c.matiere.code,
+          lecons: c.lecons.length,
+          terminees: prog.filter((p) => p.termine).length,
+          tempsSec: prog.reduce((s, p) => s + p.tempsSec, 0),
+        };
+      }),
+      exercices: [...exercices.values()]
+        .sort((x, y) => y.derniereFois.getTime() - x.derniereFois.getTime())
+        .slice(0, 8),
+      videos: videos.slice(0, 8),
+      activites: activites.slice(0, 8),
+      devoirs: ind.devoirs,
     };
   }
 }

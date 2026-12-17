@@ -6,6 +6,7 @@ import { api, ApiError } from './api';
 /** Charge une ressource GET et expose un rechargement manuel. */
 export function useLoad<T>(path: string | null): {
   data: T | null;
+  loading: boolean;
   error: boolean;
   /** Statut HTTP de la dernière erreur (403 = accès refusé, par exemple cours verrouillé). */
   status: number | null;
@@ -15,6 +16,7 @@ export function useLoad<T>(path: string | null): {
   const [error, setError] = useState(false);
   const [status, setStatus] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
+  const [settled, setSettled] = useState<{ path: string; tick: number }>();
 
   useEffect(() => {
     if (path === null) return;
@@ -31,6 +33,9 @@ export function useLoad<T>(path: string | null): {
         if (cancelled) return;
         setError(true);
         setStatus(e instanceof ApiError ? e.status : null);
+      })
+      .finally(() => {
+        if (!cancelled) setSettled({ path, tick });
       });
     return () => {
       cancelled = true;
@@ -38,5 +43,6 @@ export function useLoad<T>(path: string | null): {
   }, [path, tick]);
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
-  return { data, error, status, reload };
+  const loading = path !== null && (settled?.path !== path || settled.tick !== tick);
+  return { data, loading, error, status, reload };
 }

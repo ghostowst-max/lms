@@ -54,10 +54,12 @@ export function suggestionsDe(liste: RecommandationsNotion[] | undefined, n: Mai
   return liste?.find((r) => r.matiere === n.matiere && r.notion === n.notion)?.contenus;
 }
 
-const EMOJI: Record<RecommandationContenu['type'], string> = {
-  LECON: '📖',
-  EXERCICE: '✏️',
-  ACTIVITE: '🎮',
+/** Pictogrammes des contenus recommandés (tracés SVG). */
+const PICTO: Record<RecommandationContenu['type'], string> = {
+  LECON: 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13',
+  EXERCICE: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  ACTIVITE:
+    'M7 8h10a5 5 0 015 5v1a3 3 0 01-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 012 14v-1a5 5 0 015-5zM7 10v4M5 12h4M16 11h.01M18 13h.01',
 };
 
 function lienDe(c: RecommandationContenu): string | null {
@@ -97,33 +99,57 @@ export function Suggestions({
       <p className="text-xs font-bold uppercase tracking-wide text-muted">
         {t(pourEleve ? 'sugTitle' : 'sugTitleStaff')}
       </p>
-      <ul className="mt-1 flex flex-col gap-1">
+      <ul className={`mt-1 flex flex-col ${pourEleve ? 'gap-2' : 'gap-1'}`}>
         {contenus.map((c) => {
           const href = lienDe(c);
           const texte = (
-            <>
-              <span aria-hidden="true">{EMOJI[c.type]} </span>
+            <span className="min-w-0 flex-1">
+              <svg
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="me-1.5 inline-block align-[-2px] text-primary"
+              >
+                <path d={PICTO[c.type]} />
+              </svg>
               <span className="font-semibold">{action(c)} :</span> {c.titre}
-            </>
-          );
-          return (
-            <li key={`${c.type}-${c.id}`} className="text-sm text-text">
-              {pourEleve && href ? (
-                <Link
-                  href={href}
-                  className="underline decoration-2 underline-offset-2 hover:text-primary"
-                >
-                  {texte}
-                </Link>
-              ) : (
-                texte
-              )}
               {c.contexte && <span className="text-muted"> · {c.contexte}</span>}
               {c.deja && (
                 <span className="text-muted">
                   {' '}
                   · {t(c.type === 'LECON' ? 'sugRead' : 'sugDone')}
                 </span>
+              )}
+            </span>
+          );
+          return (
+            <li key={`${c.type}-${c.id}`} className="text-sm text-text">
+              {pourEleve && href ? (
+                <Link href={href} className="reco-lien">
+                  {texte}
+                  <span className="reco-fleche" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </span>
+                </Link>
+              ) : (
+                texte
               )}
             </li>
           );

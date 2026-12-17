@@ -19,6 +19,7 @@
     "enCours": "Deleting…"
   },
   "common": {
+    "exitFullscreen": "Exit full screen",
     "appName": "Education Time",
     "skipToContent": "Skip to main content",
     "loading": "Loading…",
@@ -1108,6 +1109,23 @@
       "restore": "Restore",
       "restoreN": "Restore version {n}"
     },
+    "cahier": {
+      "label": "Course notebook",
+      "page": "Page {n}",
+      "pages": "Pages {a} and {b} of {total}",
+      "pageOne": "Page {n} of {total}",
+      "next": "Turn the page",
+      "prev": "Previous page",
+      "goTo": "Go to page {n}",
+      "owner": "This notebook belongs to",
+      "start": "Start reading",
+      "end": "End of the notebook",
+      "finish": "I finished my notebook",
+      "finished": "Notebook finished, well done!",
+      "hint": "Turn the pages with the arrows, by swiping or with the keyboard.",
+      "back": "Back to the course",
+      "cover": "My notebook"
+    },
     "reader": {
       "table": "Table",
       "exerciseUnavailable": "This exercise is not available.",
@@ -1201,7 +1219,8 @@
         "deleteTable": "Delete table",
         "video": "Video",
         "ai": "✨ Write with AI",
-        "media": "Image / file"
+        "media": "Image / file",
+        "pageBreak": "Next page"
       },
       "videoUrl": "YouTube video link",
       "videoHint": "Paste the link (youtube.com/watch?v=… or youtu.be/…). Students will not see this link.",
@@ -1264,6 +1283,22 @@
     }
   },
   "superAdmin": {
+    "retry": "Try again",
+    "saving": "Saving…",
+    "schoolSearch": "Search by name or code",
+    "schoolsEmpty": "No schools have been added.",
+    "usersEmpty": "No accounts have been added.",
+    "noResults": "No results match these criteria.",
+    "schoolCount": "{count, plural, one {# school} other {# schools}}",
+    "accountCount": "{count, plural, one {# account} other {# accounts}}",
+    "accountLimit": "Showing 500 accounts. Refine the filters to find an account.",
+    "allSchools": "All schools",
+    "allRoles": "All roles",
+    "clearFilters": "Clear filters",
+    "resetShort": "Reset password",
+    "confirmReset": "Send a password reset link to {name}?",
+    "confirmDeactivate": "Deactivate the account for {name}? They will lose access to the platform.",
+    "confirmActivate": "Restore platform access for {name}?",
     "title": "Platform console",
     "intro": "Create schools and their administrators, then follow every account.",
     "addAdmin": "Add an administrator",
@@ -1335,6 +1370,11 @@
     "privacy": "Privacy",
     "terms": "Terms of use",
     "brandPanel": "Platform presentation",
+    "home": "Back to the home page",
+    "noAccount": "No account? Ask your school for one.",
+    "chipLevels": "Grades 1 to 6",
+    "chipAi": "AI support",
+    "chipProgress": "Progress tracking",
     "heroAlt": "An enthusiastic young pupil sitting cross-legged, working on a laptop, surrounded by books, videos and a tablet",
     "sloganStart": "Learn, grow,",
     "sloganAccent": "excel.",
@@ -1423,6 +1463,10 @@
     "aiReviewTitle": "AI review — {title}"
   },
   "enfant": {
+    "hwFilter": "Filter my homework",
+    "hwEmpty": "Nothing here for now.",
+    "hwMore": "Show more ({n})",
+    "hwDaysLeft": "{n, plural, =0 {Last day!} one {# day left} other {# days left}}",
     "hello": "Hello",
     "subtitle": "Ready for a new adventure? Let’s learn and have fun!",
     "mySubjects": "My courses",
@@ -1447,7 +1491,7 @@
     "hwDue": "Due before {date}",
     "hwOpens": "Available on {date}",
     "hwClosed": "Finished on {date}",
-    "hwCount": "{n, plural, one {# exercise} other {# exercises}} · {points} points",
+    "hwCount": "{n, plural, one {# exercise} other {# exercises}} · {points, plural, one {# point} other {# points}}",
     "hwOpen": "Open",
     "hwTeacher": "A word from your teacher",
     "hwScore": "My score",
@@ -2355,6 +2399,11 @@
     "sugNone": "No published lesson or exercise matches this topic yet."
   },
   "parcours": {
+    "filter": "Filter my skills",
+    "more": "Show more ({n})",
+    "global": "Overall mastery",
+    "radar": "My radar",
+    "count": "{n, plural, one {# skill} other {# skills}}",
     "title": "My path",
     "subtitle": "What you already master, and what you can still work on with the AI’s help.",
     "empty": "Do exercises and homework: your path will appear here, topic by topic.",
@@ -2615,7 +2664,14 @@
       "fioles": "Flasks (one per line)",
       "colonnes": "Towers (one per line)"
     },
+    "customizeModel": "Customize",
     "scenes": {
+      "poissons": {
+        "name": "Word fishing – Tap the right fish!",
+        "about": "Choose the correct answer",
+        "welcome": "Tap the fish with the right answer!",
+        "help": "Add a question, the correct answer and one to three wrong answers. The fish are shuffled for each question (16 characters per answer)."
+      },
       "rainette": {
         "name": "Froggy’s jumps",
         "about": "Three-choice questions",
@@ -2661,18 +2717,22 @@
     },
     "removeRow": "Remove",
     "row": {
+      "poissons": "Question {n}",
       "rainette": "Question {n}",
       "marmottes": "Marmot {n}",
       "potion": "Flask {n}",
       "tours": "Tower {n}"
     },
     "addRow": {
+      "poissons": "+ Add a question",
       "rainette": "+ Add a question",
       "marmottes": "+ Add a marmot",
       "potion": "+ Add a flask",
       "tours": "+ Add a tower"
     },
     "labels": {
+      "fausse2Option": "Wrong answer 2 (optional)",
+      "fausse3Option": "Wrong answer 3 (optional)",
       "q": "Question",
       "bonne": "Right answer",
       "fausse1": "Wrong answer 1",
@@ -2996,5 +3056,120 @@
     "later": "Later",
     "bannerCta": "Reread and take the quiz",
     "nextLocked": "Next unit locked"
+  },
+  "tdb": {
+    "chargement": "Loading your dashboard…",
+    "classe": "Class {nom}",
+    "niveau": "Level {n}",
+    "progresNiveau": "Progress to the next level",
+    "points": "{n} points · {reste} more to reach level {suivant}",
+    "pointsMax": "{n} points · top level reached!",
+    "serie": "{n, plural, one {day in a row} other {days in a row}}",
+    "record": "Best: {n}",
+    "mesMedailles": "My medals ({n})",
+    "engagement": "My engagement",
+    "chiffres": "My numbers",
+    "temps": "Learning time",
+    "lecons": "Lessons completed",
+    "videos": "Videos completed",
+    "exercices": "Exercise answers",
+    "reussite": "Success: {p}",
+    "devoirs": "Homework handed in",
+    "moyenne": "Average: {n}",
+    "joursActifs": "Active days",
+    "connexions": "Sign-ins",
+    "notions": "Skills I master",
+    "notionsAide": "See what you master and what to review.",
+    "activite": "My activity day by day",
+    "medaillesTitre": "My medals",
+    "medaillesAide": "Keep learning: bronze, then silver, then gold!",
+    "matieres": "My progress by subject",
+    "leconsSur": "{n} of {total} lessons",
+    "mesExercices": "My latest exercises",
+    "essais": "{n, plural, one {# try} other {# tries}}",
+    "mesVideos": "My videos",
+    "mesActivites": "My activities and games",
+    "justes": "{n} of {total} correct",
+    "mesNotes": "My homework and marks",
+    "rendu": "Handed in",
+    "nonRendu": "Not handed in",
+    "aFaire": "To do",
+    "rien": "Nothing yet: get started and it will show up here!",
+    "titres": {
+      "1": "Explorer",
+      "2": "Apprentice",
+      "3": "Adventurer",
+      "4": "Champion",
+      "5": "Expert",
+      "6": "Genius",
+      "7": "Legend"
+    },
+    "niveaux": {
+      "TRES_ENGAGE": "Highly engaged",
+      "ENGAGE": "Engaged",
+      "PEU_ENGAGE": "On the way",
+      "DECROCHE": "Ready to start"
+    },
+    "bravo": {
+      "TRES_ENGAGE": "You are on fire!",
+      "ENGAGE": "Great work!",
+      "PEU_ENGAGE": "You are moving, keep going!",
+      "DECROCHE": "Time to jump back in!"
+    },
+    "conseils": {
+      "regularite": "Tip: study a little every day.",
+      "temps": "Tip: add ten minutes of reading today.",
+      "lecons": "Tip: finish one more lesson.",
+      "videos": "Tip: watch a video to the end.",
+      "pratique": "Tip: do an exercise or play a game.",
+      "devoirs": "Tip: hand in your homework on time.",
+      "connexions": "Tip: visit the platform more often."
+    },
+    "medailles": {
+      "lecons": "Reader",
+      "videos": "Film fan",
+      "exercices": "Golden pencil",
+      "activites": "Smart player",
+      "devoirs": "Reliable",
+      "serie": "Flame",
+      "temps": "Persistent"
+    },
+    "paliers": {
+      "0": "Locked",
+      "1": "Bronze",
+      "2": "Silver",
+      "3": "Gold"
+    },
+    "objectifs": {
+      "lecons": "Lessons completed: {valeur} of {objectif}",
+      "videos": "Videos completed: {valeur} of {objectif}",
+      "exercices": "Exercises passed: {valeur} of {objectif}",
+      "activites": "Correct game answers: {valeur} of {objectif}",
+      "devoirs": "Homework handed in: {valeur} of {objectif}",
+      "serie": "Days in a row: {valeur} of {objectif}",
+      "temps": "Learning hours: {valeur} of {objectif}"
+    },
+    "messages": {
+      "TRES_ENGAGE": {
+        "0": "Your consistency is impressive. Keep it up, gold medals are waiting.",
+        "1": "You get stronger every day. Be proud of yourself!",
+        "2": "What a champion! Help a classmate: explaining is learning even better."
+      },
+      "ENGAGE": {
+        "0": "You have a good pace. A little more to become “Highly engaged”.",
+        "1": "Well done! One more lesson today and you climb higher.",
+        "2": "You are building great habits. Keep it up!"
+      },
+      "PEU_ENGAGE": {
+        "0": "Every small step counts. Ten minutes today is already a win.",
+        "1": "Good start! Come back tomorrow to begin your streak.",
+        "2": "You can do a lot. Pick an exercise and go."
+      },
+      "DECROCHE": {
+        "0": "We missed you! Start with a short video, it is easy and fun.",
+        "1": "No worries: we start again together. Just one lesson to begin.",
+        "2": "Starting is the hardest part. You are almost there!"
+      }
+    }
   }
 }

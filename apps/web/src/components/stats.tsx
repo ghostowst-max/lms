@@ -499,9 +499,8 @@ export function Alertes({ alertes }: { alertes: Alerte[] }) {
   );
 }
 
-/* ---------- Avatar (initiales) ---------- */
+/* ---------- Avatar (personnage dessiné) ---------- */
 
-const COULEURS_AVATAR = ['#6d28d9', '#0f766e', '#c2410c', '#1d4ed8', '#be185d', '#15803d'];
 export function Avatar({
   prenom,
   nom,
@@ -512,28 +511,11 @@ export function Avatar({
   prenom: string;
   nom: string;
   taille?: number;
-  /** Si renseigné : personnage dessiné (fille / garçon) au lieu des initiales. */
+  /** Renseigné : enfant déguisé en héros ; sinon une mascotte animale. */
   genre?: string | null;
   id?: string;
 }) {
-  if (genre === 'F' || genre === 'M')
-    return <Personnage genre={genre} graine={id ?? `${prenom} ${nom}`} taille={taille} />;
-  const n = [...`${prenom}${nom}`].reduce((s, c) => s + c.charCodeAt(0), 0);
-  return (
-    <span
-      aria-hidden="true"
-      className="flex shrink-0 items-center justify-center rounded-full font-bold text-white"
-      style={{
-        width: taille,
-        height: taille,
-        fontSize: taille * 0.38,
-        background: COULEURS_AVATAR[n % COULEURS_AVATAR.length],
-      }}
-    >
-      {(prenom[0] ?? '').toUpperCase()}
-      {(nom[0] ?? '').toUpperCase()}
-    </span>
-  );
+  return <Personnage genre={genre} graine={id ?? `${prenom} ${nom}`} taille={taille} />;
 }
 
 /* ---------- Choix de la période ---------- */

@@ -98,10 +98,18 @@ const PONT = `
 `;
 
 /** Insère le pont (avec l'état initial) au tout début du document de l'activité. */
-export function injecterPont(html: string, etat: Record<string, string>): string {
+export function injecterPont(
+  html: string,
+  etat: Record<string, string>,
+  pageLivre?: number,
+): string {
   // `<` échappé : le JSON ne peut pas fermer la balise <script>.
   const json = JSON.stringify(etat).replace(/</g, '\\u003c');
-  const balise = `<script>${PONT.replace('__ETAT__', json)}</script>`;
+  const page =
+    pageLivre !== undefined && Number.isSafeInteger(pageLivre) && pageLivre > 0 && pageLivre <= 10000
+      ? `<meta name="lms-book-page" content="${pageLivre}">`
+      : '';
+  const balise = `${page}<script>${PONT.replace('__ETAT__', json)}</script>`;
   const head = /<head[^>]*>/i.exec(html);
   if (head)
     return (

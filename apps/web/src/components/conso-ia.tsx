@@ -2,8 +2,10 @@
 
 import { KeyboardEvent, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { ConsoleHeader } from '@/components/console-header';
 import { LimitesIa } from '@/components/limites-ia';
-import { Alert, Card } from '@/components/ui';
+import { ICONS } from '@/components/sidebar-shell';
+import { Alert, Button, Card } from '@/components/ui';
 import { useLoad } from '@/lib/use-load';
 
 interface Totaux {
@@ -296,6 +298,7 @@ function Repartition({
  */
 export function ConsoIa({ portee }: { portee: 'etablissement' | 'plateforme' | 'moi' }) {
   const t = useTranslations('ia.usage');
+  const admin = useTranslations('superAdmin');
   const f = useFormats();
   const [mois, setMois] = useState(moisCourant());
   const [vue, setVue] = useState<'cout' | 'tokens'>('cout');
@@ -305,7 +308,9 @@ export function ConsoIa({ portee }: { portee: 'etablissement' | 'plateforme' | '
       : portee === 'moi'
         ? '/ia/ma-consommation'
         : '/ia/consommation';
-  const { data: r, error } = useLoad<Rapport>(`${chemin}?mois=${mois}`);
+  const { data, loading, error, reload } = useLoad<Rapport>(`${chemin}?mois=${mois}`);
+  const plateforme = portee === 'plateforme';
+  const r = plateforme && (loading || error) ? null : data;
   const fonction = (k: string) =>
     ['CORRECTION', 'GENERATION', 'DIAGNOSTIC'].includes(k) ? t(`fn.${k}`) : k;
   const budgetTotal = useMemo(
@@ -340,46 +345,48 @@ export function ConsoIa({ portee }: { portee: 'etablissement' | 'plateforme' | '
       ]
     : [];
 
+  const navigationMois = (
+    <div className="flex max-w-full items-center gap-1 rounded-full border border-border bg-surface p-1 text-text">
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm btn-icon"
+        onClick={() => setMois((m) => decaler(m, -1))}
+        aria-label={t('prev')}
+      >
+        ‹
+      </button>
+      <span className="min-w-36 text-center font-semibold capitalize" aria-live="polite">
+        {f.mois(mois)}
+      </span>
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm btn-icon"
+        onClick={() => setMois((m) => decaler(m, 1))}
+        disabled={mois >= moisCourant()}
+        aria-label={t('next')}
+      >
+        ›
+      </button>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(28px,3.4vw,38px)] leading-tight text-text">
-            {t(portee === 'moi' ? 'titleMe' : 'title')}
-          </h1>
-          <p className="mt-1 text-body">
-            {t(
-              portee === 'plateforme'
-                ? 'introPlatform'
-                : portee === 'moi'
-                  ? 'introMe'
-                  : 'introSchool',
-            )}
-          </p>
-        </div>
-        <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-1">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-icon"
-            onClick={() => setMois((m) => decaler(m, -1))}
-            aria-label={t('prev')}
-          >
-            ‹
-          </button>
-          <span className="min-w-36 text-center font-semibold capitalize" aria-live="polite">
-            {f.mois(mois)}
-          </span>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-icon"
-            onClick={() => setMois((m) => decaler(m, 1))}
-            disabled={mois >= moisCourant()}
-            aria-label={t('next')}
-          >
-            ›
-          </button>
-        </div>
-      </header>
+      {plateforme ? (
+        <ConsoleHeader title={t('title')} intro={t('introPlatform')} icon={ICONS.sparkle}>
+          {navigationMois}
+        </ConsoleHeader>
+      ) : (
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-[clamp(28px,3.4vw,38px)] leading-tight text-text">
+              {t(portee === 'moi' ? 'titleMe' : 'title')}
+            </h1>
+            <p className="mt-1 text-body">{t(portee === 'moi' ? 'introMe' : 'introSchool')}</p>
+          </div>
+          {navigationMois}
+        </header>
+      )}
 
       {portee !== 'plateforme' && (
         <Card>
@@ -387,8 +394,17 @@ export function ConsoIa({ portee }: { portee: 'etablissement' | 'plateforme' | '
         </Card>
       )}
 
-      {error && <Alert kind="error">{t('loadError')}</Alert>}
-      {!r && !error && (
+      {error && (!plateforme || !loading) && (
+        <div>
+          <Alert kind="error">{t('loadError')}</Alert>
+          {plateforme && (
+            <Button variant="secondary" onClick={reload}>
+              {admin('retry')}
+            </Button>
+          )}
+        </div>
+      )}
+      {!r && (!error || (plateforme && loading)) && (
         <p role="status" className="text-muted">
           {t('loading')}
         </p>
@@ -399,7 +415,9 @@ export function ConsoIa({ portee }: { portee: 'etablissement' | 'plateforme' | '
           <section aria-label={t('summary')} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {cartes.map((c) => (
               <div key={c.l} className="card p-5">
-                <p className="text-sm text-muted">{c.l}</p>
+                <p className={plateforme ? 'text-sm font-medium text-muted' : 'text-sm text-muted'}>
+                  {c.l}
+                </p>
                 <p className="mt-1 text-[28px] font-bold leading-tight tabular-nums text-text">
                   {c.v}
                 </p>

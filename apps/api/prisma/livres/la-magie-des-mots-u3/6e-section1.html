@@ -1796,7 +1796,10 @@ h1-2, h2-2, h3-2, h4-2, p-2, button3 { display: block; }
   });
 
   /* Demarrage differe : dans un iframe, la zone peut ne pas encore avoir de taille ; PageFlip echouerait. */
-  (function demarrer() { if (stage.clientWidth > 120 && stage.clientHeight > 80) init(0); else requestAnimationFrame(demarrer); })();
+  var pageLivre = document.querySelector('meta[name="lms-book-page"]');
+  var pageDemandee = pageLivre ? Number(pageLivre.content) : 0;
+  var depart = Number.isInteger(pageDemandee) && pageDemandee >= FROM && pageDemandee <= TO ? pageDemandee - FROM : 0;
+  (function demarrer() { if (stage.clientWidth > 120 && stage.clientHeight > 80) init(depart); else requestAnimationFrame(demarrer); })();
 })();
 </script>
 </body></html>

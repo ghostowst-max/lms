@@ -1,17 +1,29 @@
 'use client';
 
-import { FormEvent, Suspense, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Alert, Badge, Button, Input, Modal, Select, Table, useToast } from '@/components/ui';
+import { ConsoleHeader } from '@/components/console-header';
+import { ICONS } from '@/components/sidebar-shell';
+import {
+  Alert,
+  Badge,
+  Button,
+  Icon,
+  ICON_PATHS,
+  Input,
+  Modal,
+  Select,
+  useToast,
+} from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
+import { ConsoleLoadState, ConsoleSearch } from '../console-ui';
 
 interface Etab {
   id: string;
   nom: string;
   slug: string;
-  _count: { utilisateurs: number };
 }
 interface UserRow {
   id: string;
@@ -24,281 +36,342 @@ interface UserRow {
   etablissement: { id: string; nom: string };
 }
 
-const ICON_RESET = 'M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5M20 12a8 8 0 01-14 5.3L4 15M4 20v-5h5';
-const ICON_BAN = 'M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8';
-const ICON_OK = 'M12 21a9 9 0 100-18 9 9 0 000 18zM8 12l3 3 5-6';
+const ROLES = [
+  'SUPER_ADMIN',
+  'ADMINISTRATEUR',
+  'RESPONSABLE_PEDAGOGIQUE',
+  'ENSEIGNANT',
+  'PARENT',
+  'ELEVE',
+];
 
-/** Action en symbole seul : le nom accessible et l'infobulle portent le libellé. */
-function IconAction({
-  label,
-  path,
-  onClick,
-  danger = false,
-}: {
-  label: string;
-  path: string;
-  onClick: () => void;
-  danger?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className={`btn btn-icon ${danger ? 'is-danger' : ''}`}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        width="20"
-        height="20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d={path} />
-      </svg>
-    </button>
-  );
-}
-
-function Utilisateurs() {
+function Utilisateurs({ initialSchool }: { initialSchool: string }) {
   const t = useTranslations('superAdmin');
   const c = useTranslations('common');
   const roles = useTranslations('roles');
   const toast = useToast();
-  const initial = useSearchParams().get('ecole') ?? '';
-  const [etabFiltre, setEtabFiltre] = useState(initial);
-  const [roleFiltre, setRoleFiltre] = useState('');
-  const [q, setQ] = useState('');
+  const [school, setSchool] = useState(initialSchool);
+  const [role, setRole] = useState('');
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [adminOpen, setAdminOpen] = useState(false);
+  const [dialog, setDialog] = useState<
+    'create' | { type: 'reset' | 'toggle'; user: UserRow } | null
+  >(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   const params = new URLSearchParams();
-  if (etabFiltre) params.set('etablissementId', etabFiltre);
-  if (roleFiltre) params.set('role', roleFiltre);
-  if (q.trim()) params.set('q', q.trim());
+  if (school) params.set('etablissementId', school);
+  if (role) params.set('role', role);
+  if (query) params.set('q', query);
   const etabs = useLoad<Etab[]>('/super-admin/etablissements');
   const users = useLoad<UserRow[]>(`/super-admin/utilisateurs?${params.toString()}`);
+  const loading = users.loading || query !== search.trim();
+  const rows = users.data ?? [];
+  const schools = etabs.data ?? [];
+  const selectedSchoolKnown = schools.some((etab) => etab.id === school);
+  const invitationSchools = schools.filter((etab) => etab.slug !== 'plateforme-ikenas');
+  const title =
+    !dialog || dialog === 'create'
+      ? t('addAdmin')
+      : t(
+          dialog.type === 'reset' ? 'resetPassword' : dialog.user.actif ? 'deactivate' : 'activate',
+        );
 
-  async function run(fn: () => Promise<unknown>, ok: string): Promise<boolean> {
+  function openDialog(value: typeof dialog) {
     setError(null);
+    setDialog(value);
+  }
+
+  async function run(fn: () => Promise<unknown>, message: string) {
+    if (saving) return;
+    setError(null);
+    setSaving(true);
     try {
       await fn();
-      toast('success', ok);
+      toast('success', message);
+      setDialog(null);
       users.reload();
-      etabs.reload();
-      return true;
     } catch (e) {
       setError(e instanceof ApiError && e.status === 409 ? t('conflict') : c('genericError'));
-      return false;
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function onCreateAdmin(e: FormEvent<HTMLFormElement>) {
+  function onCreateAdmin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const d = new FormData(form);
-    const ok = await run(
+    const data = new FormData(e.currentTarget);
+    void run(
       () =>
         api('/super-admin/administrateurs', {
           method: 'POST',
           body: {
-            etablissementId: String(d.get('etablissementId')),
-            prenom: String(d.get('prenom')),
-            nom: String(d.get('nom')),
-            email: String(d.get('email')),
+            etablissementId: String(data.get('etablissementId')),
+            prenom: String(data.get('prenom')),
+            nom: String(data.get('nom')),
+            email: String(data.get('email')),
           },
         }),
       t('adminCreated'),
     );
-    if (ok) {
-      form.reset();
-      setAdminOpen(false);
+  }
+
+  function confirmAction() {
+    if (!dialog || dialog === 'create') return;
+    const { type, user } = dialog;
+    if (type === 'reset') {
+      void run(
+        () =>
+          api(`/super-admin/utilisateurs/${user.id}/reinitialiser-mot-de-passe`, {
+            method: 'POST',
+          }),
+        t('resetSent'),
+      );
+      return;
     }
+    void run(
+      () =>
+        api(`/super-admin/utilisateurs/${user.id}/actif`, {
+          method: 'PATCH',
+          body: { actif: !user.actif },
+        }),
+      user.actif ? t('deactivated') : t('activated'),
+    );
   }
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(28px,3.4vw,38px)] leading-tight text-text">
-            {t('nav.users')}
-          </h1>
-          <p className="mt-1 text-lg">{t('usersIntro')}</p>
-        </div>
-        <Button
-          onClick={() => {
-            setError(null);
-            setAdminOpen(true);
-          }}
-        >
-          + {t('addAdmin')}
+    <div className="space-y-6">
+      <ConsoleHeader title={t('nav.users')} intro={t('usersIntro')} icon={ICONS.users}>
+        <Button variant="secondary" onClick={() => openDialog('create')}>
+          <Icon d={ICON_PATHS.plus} size={18} />
+          {t('addAdmin')}
         </Button>
-      </header>
-      {error && !adminOpen && <Alert kind="error">{error}</Alert>}
+      </ConsoleHeader>
 
-      <section aria-labelledby="sa-users">
-        <h2 id="sa-users" className="mb-3 text-xl font-bold">
-          {t('allAccounts')}
-        </h2>
-        <Alert kind="success">{t('noPassword')}</Alert>
-        <div className="mb-2 flex flex-wrap items-end gap-x-4">
-          <div className="mb-4 w-full sm:w-80">
-            <label htmlFor="sa-search" className="sr-only">
-              {t('search')}
-            </label>
-            <div className="relative">
-              <svg
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted"
-              >
-                <path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4" />
-              </svg>
-              <input
-                id="sa-search"
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={t('search')}
-                className="h-11 w-full rounded-full border-[1.5px] border-control bg-surface ps-11 pe-4 text-[15px] text-text placeholder:text-muted focus:border-primary"
+      <section aria-labelledby="sa-users" className="card">
+        <div className="space-y-3 border-b border-border p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="sa-users" className="text-lg">
+              {t('allAccounts')}
+            </h2>
+            {!loading && !users.error && (
+              <p role="status" className="text-sm text-muted">
+                {rows.length === 500
+                  ? t('accountLimit')
+                  : t('accountCount', { count: rows.length })}
+              </p>
+            )}
+          </div>
+          <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_auto] xl:items-start [&_div:has(>select)]:mb-0 [&_div:has(>select)>label]:sr-only">
+            <div className="sm:col-span-2 xl:col-span-1">
+              <ConsoleSearch
+                label={t('search')}
+                value={search}
+                onChange={setSearch}
+                maxLength={100}
               />
             </div>
-          </div>
-          <Select
-            label={t('etablissement')}
-            value={etabFiltre}
-            onChange={(e) => setEtabFiltre(e.target.value)}
-          >
-            <option value="">{t('all')}</option>
-            {(etabs.data ?? []).map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nom} ({e._count.utilisateurs})
-              </option>
-            ))}
-          </Select>
-          <Select
-            label={t('role')}
-            value={roleFiltre}
-            onChange={(e) => setRoleFiltre(e.target.value)}
-          >
-            <option value="">{t('all')}</option>
-            {[
-              'SUPER_ADMIN',
-              'ADMINISTRATEUR',
-              'RESPONSABLE_PEDAGOGIQUE',
-              'ENSEIGNANT',
-              'PARENT',
-              'ELEVE',
-            ].map((r) => (
-              <option key={r} value={r}>
-                {roles(r)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <Table
-          caption={t('allAccounts')}
-          empty={c('empty')}
-          rows={users.data ?? []}
-          rowKey={(r) => r.id}
-          columns={[
-            { header: c('name'), cell: (r) => `${r.prenom} ${r.nom}` },
-            { header: t('email'), cell: (r) => r.email },
-            { header: t('role'), cell: (r) => roles(r.role) },
-            { header: t('etablissement'), cell: (r) => r.etablissement.nom },
-            {
-              header: t('status'),
-              cell: (r) => (
-                <span className="flex flex-wrap gap-1">
-                  <Badge tone={r.actif ? 'success' : 'warning'}>
-                    {r.actif ? t('active') : t('inactive')}
-                  </Badge>
-                  {r.totpActive && <Badge tone="info">2FA</Badge>}
-                </span>
-              ),
-            },
-            {
-              header: c('actions'),
-              cell: (r) =>
-                r.role === 'SUPER_ADMIN' ? (
-                  <span className="text-muted">{t('protected')}</span>
-                ) : (
-                  <div className="flex gap-2">
-                    <IconAction
-                      label={`${t('resetPassword')} : ${r.prenom} ${r.nom}`}
-                      path={ICON_RESET}
-                      onClick={() =>
-                        run(
-                          () =>
-                            api(`/super-admin/utilisateurs/${r.id}/reinitialiser-mot-de-passe`, {
-                              method: 'POST',
-                            }),
-                          t('resetSent'),
-                        )
-                      }
-                    />
-                    <IconAction
-                      label={`${r.actif ? t('deactivate') : t('activate')} : ${r.prenom} ${r.nom}`}
-                      path={r.actif ? ICON_BAN : ICON_OK}
-                      danger={r.actif}
-                      onClick={() =>
-                        run(
-                          () =>
-                            api(`/super-admin/utilisateurs/${r.id}/actif`, {
-                              method: 'PATCH',
-                              body: { actif: !r.actif },
-                            }),
-                          r.actif ? t('deactivated') : t('activated'),
-                        )
-                      }
-                    />
-                  </div>
-                ),
-            },
-          ]}
-        />
-      </section>
-      <Modal open={adminOpen} title={t('addAdmin')} onClose={() => setAdminOpen(false)}>
-        {error && <Alert kind="error">{error}</Alert>}
-        <form onSubmit={onCreateAdmin}>
-          <Select name="etablissementId" label={t('etablissement')} required defaultValue="">
-            <option value="" disabled>
-              {t('choose')}
-            </option>
-            {(etabs.data ?? [])
-              .filter((e) => e.slug !== 'plateforme-ikenas')
-              .map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.nom}
+            <Select
+              label={t('etablissement')}
+              value={school}
+              onChange={(e) => setSchool(e.target.value)}
+            >
+              <option value="">{t('allSchools')}</option>
+              {school && !selectedSchoolKnown && (
+                <option value={school}>{t('etablissement')}</option>
+              )}
+              {schools.map((etab) => (
+                <option key={etab.id} value={etab.id}>
+                  {etab.nom}
                 </option>
               ))}
-          </Select>
-          <Input name="prenom" label={t('firstName')} required maxLength={80} />
-          <Input name="nom" label={c('name')} required maxLength={80} />
-          <Input name="email" type="email" label={t('email')} required hint={t('inviteHint')} />
-          <Button type="submit">{t('addAdminSubmit')}</Button>
-        </form>
+            </Select>
+            <Select label={t('role')} value={role} onChange={(e) => setRole(e.target.value)}>
+              <option value="">{t('allRoles')}</option>
+              {ROLES.map((key) => (
+                <option key={key} value={key}>
+                  {roles(key)}
+                </option>
+              ))}
+            </Select>
+            {(school || role || search) && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSchool('');
+                  setRole('');
+                  setSearch('');
+                  setQuery('');
+                }}
+              >
+                {t('clearFilters')}
+              </Button>
+            )}
+          </div>
+          {etabs.error && <ConsoleLoadState {...etabs} />}
+        </div>
+
+        {loading || users.error ? (
+          <ConsoleLoadState loading={loading} error={users.error} reload={users.reload} />
+        ) : rows.length ? (
+          <ul className="divide-y divide-border">
+            {rows.map((user) => {
+              const name = `${user.prenom} ${user.nom}`;
+              return (
+                <li
+                  key={user.id}
+                  className="grid gap-2 px-4 py-4 sm:px-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_auto] xl:items-center xl:gap-4"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary-soft-fg"
+                    >
+                      {Array.from(user.prenom)[0]}
+                      {Array.from(user.nom)[0]}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold text-text">{name}</p>
+                      <p
+                        className="break-all text-sm text-muted"
+                        dir="ltr"
+                        style={{ textAlign: 'match-parent' }}
+                      >
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="mb-1 flex items-center gap-1.5 text-sm text-muted">
+                      <Icon d={ICONS.school} size={16} />
+                      <span className="min-w-0 break-words">{user.etablissement.nom}</span>
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                      <Badge>{roles(user.role)}</Badge>
+                      <Badge tone={user.actif ? 'success' : 'warning'}>
+                        {t(user.actif ? 'active' : 'inactive')}
+                      </Badge>
+                      {user.totpActive && <Badge tone="info">2FA</Badge>}
+                    </div>
+                  </div>
+                  {user.role === 'SUPER_ADMIN' ? (
+                    <p className="flex items-center gap-1.5 text-sm text-muted xl:justify-self-end">
+                      <Icon d={ICON_PATHS.shield} size={16} />
+                      {t('protected')}
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        aria-label={`${t('resetPassword')} · ${name}`}
+                        onClick={() => openDialog({ type: 'reset', user })}
+                      >
+                        {t('resetShort')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={user.actif ? '!text-danger' : ''}
+                        aria-label={`${t(user.actif ? 'deactivate' : 'activate')} · ${name}`}
+                        onClick={() => openDialog({ type: 'toggle', user })}
+                      >
+                        {t(user.actif ? 'deactivate' : 'activate')}
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="p-8 text-center text-sm text-muted">
+            {t(school || role || query ? 'noResults' : 'usersEmpty')}
+          </p>
+        )}
+      </section>
+
+      <Modal
+        open={dialog !== null}
+        title={title}
+        onClose={() => setDialog(null)}
+        closeDisabled={saving}
+        closeLabel={c('cancel')}
+      >
+        {error && <Alert kind="error">{error}</Alert>}
+        {dialog === 'create' && (
+          <form onSubmit={onCreateAdmin} aria-busy={saving}>
+            <Select
+              name="etablissementId"
+              label={t('etablissement')}
+              required
+              defaultValue={invitationSchools.some((etab) => etab.id === school) ? school : ''}
+            >
+              <option value="" disabled>
+                {t('choose')}
+              </option>
+              {invitationSchools.map((etab) => (
+                <option key={etab.id} value={etab.id}>
+                  {etab.nom}
+                </option>
+              ))}
+            </Select>
+            {!etabs.loading && !etabs.error && !invitationSchools.length && (
+              <p className="mb-4 text-sm text-muted">{t('schoolsEmpty')}</p>
+            )}
+            <div className="grid gap-x-3 sm:grid-cols-2">
+              <Input name="prenom" label={t('firstName')} required maxLength={80} />
+              <Input name="nom" label={c('name')} required maxLength={80} />
+            </div>
+            <Input name="email" type="email" label={t('email')} required hint={t('inviteHint')} />
+            <Button type="submit" disabled={saving || !invitationSchools.length}>
+              {saving ? t('saving') : t('addAdminSubmit')}
+            </Button>
+          </form>
+        )}
+        {dialog && dialog !== 'create' && (
+          <div aria-busy={saving}>
+            <p className="mb-4">
+              {t(
+                dialog.type === 'reset'
+                  ? 'confirmReset'
+                  : dialog.user.actif
+                    ? 'confirmDeactivate'
+                    : 'confirmActivate',
+                {
+                  name: `${dialog.user.prenom} ${dialog.user.nom}`,
+                },
+              )}
+            </p>
+            <Button
+              variant={dialog.type === 'toggle' && dialog.user.actif ? 'danger' : 'primary'}
+              onClick={confirmAction}
+              disabled={saving}
+            >
+              {saving ? t('saving') : c('confirm')}
+            </Button>
+          </div>
+        )}
       </Modal>
     </div>
   );
 }
 
+function UtilisateursAvecFiltres() {
+  const initialSchool = useSearchParams().get('ecole') ?? '';
+  return <Utilisateurs key={initialSchool} initialSchool={initialSchool} />;
+}
+
 export default function UtilisateursPage() {
   return (
-    <Suspense fallback={null}>
-      <Utilisateurs />
+    <Suspense fallback={<ConsoleLoadState loading />}>
+      <UtilisateursAvecFiltres />
     </Suspense>
   );
 }

@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, ICON_PATHS } from './ui';
+import { usePleinEcran } from '@/lib/plein-ecran';
 
 const PLEIN_ECRAN = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
 const PAUSE = 'M8 5h3v14H8zM13 5h3v14h-3z';
@@ -51,7 +52,8 @@ export function CoqueVideo({
   children?: ReactNode;
 }) {
   const t = useTranslations('video');
-  const boite = useRef<HTMLDivElement>(null);
+  const c = useTranslations('common');
+  const { boite, actif, basculer } = usePleinEcran<HTMLDivElement>();
   const [glisse, setGlisse] = useState<number | null>(null);
   const { demarre, pret, enLecture, fini, duree, volume } = etat;
   const position = glisse ?? etat.position;
@@ -60,7 +62,8 @@ export function CoqueVideo({
   // Clavier et clic droit, branchés sur le conteneur (le gestionnaire courant est dans une ref).
   const clavierRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
   clavierRef.current = (e: KeyboardEvent) => {
-    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    const cible = e.target as HTMLElement;
+    if (cible.tagName === 'INPUT' || (cible.tagName === 'BUTTON' && e.key === ' ')) return;
     if (e.key === ' ' || e.key === 'k') actions.basculer();
     else if (e.key === 'ArrowRight') actions.aller(position + 5);
     else if (e.key === 'ArrowLeft') actions.aller(position - 5);
@@ -80,7 +83,7 @@ export function CoqueVideo({
       el.removeEventListener('keydown', touche);
       el.removeEventListener('contextmenu', menu);
     };
-  }, []);
+  }, [boite]);
 
   const lacher = () => {
     if (glisse !== null) actions.aller(glisse);
@@ -98,10 +101,11 @@ export function CoqueVideo({
         ref={boite}
         role="group"
         aria-label={t('player', { title: nom })}
-        className="overflow-hidden rounded-2xl border-2 border-border bg-black shadow-[0_5px_0_var(--relief,#e4e7f0)] [&:fullscreen]:flex [&:fullscreen]:flex-col [&:fullscreen]:rounded-none"
+        className="lecteur-plein-ecran overflow-hidden rounded-2xl border-2 border-border bg-black shadow-[0_5px_0_var(--relief,#e4e7f0)]"
+        data-plein-ecran={actif ? '' : undefined}
       >
         <div
-          className="relative aspect-video w-full [:fullscreen_&]:aspect-auto [:fullscreen_&]:flex-1"
+          className="image-lecteur-video relative aspect-video w-full"
           style={
             demarre
               ? undefined
@@ -186,15 +190,11 @@ export function CoqueVideo({
           </span>
           <button
             type="button"
-            onClick={() =>
-              document.fullscreenElement
-                ? void document.exitFullscreen()
-                : void boite.current?.requestFullscreen()
-            }
-            aria-label={t('fullscreen')}
+            onClick={() => void basculer()}
+            aria-label={actif ? c('exitFullscreen') : t('fullscreen')}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/15"
           >
-            <Icon d={PLEIN_ECRAN} size={20} />
+            <Icon d={actif ? 'M6 6l12 12M18 6L6 18' : PLEIN_ECRAN} size={20} />
           </button>
         </div>
       </div>

@@ -86,7 +86,7 @@ const ActiviteNode = Node.create({
   atom: true,
   selectable: true,
   addAttributes() {
-    return { jeuId: { default: '' }, titre: { default: '' } };
+    return { jeuId: { default: '' }, titre: { default: '' }, pageLivre: { default: null } };
   },
   parseHTML() {
     return [{ tag: 'div[data-activite]' }];
@@ -100,6 +100,29 @@ const ActiviteNode = Node.create({
       dom.className = 'exercice-bloc';
       dom.contentEditable = 'false';
       dom.textContent = String(node.attrs['titre'] || node.attrs['jeuId']);
+      return { dom };
+    };
+  },
+});
+
+/** Saut de page (leçon « cahier ») : un trait pointillé dans l'éditeur, une page tournée côté élève. */
+const SautNode = Node.create({
+  name: 'saut',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  parseHTML() {
+    return [{ tag: 'div[data-saut]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['div', mergeAttributes(HTMLAttributes, { 'data-saut': '' })];
+  },
+  addNodeView() {
+    return () => {
+      const dom = document.createElement('div');
+      dom.className = 'exercice-bloc';
+      dom.contentEditable = 'false';
+      dom.textContent = '- - - - Page suivante - - - -';
       return { dom };
     };
   },
@@ -285,6 +308,7 @@ export function LeconEditor({
       ExerciceNode,
       ActiviteNode,
       VideoNode,
+      SautNode,
       MediaNode,
     ],
     editorProps: {
@@ -871,6 +895,13 @@ function Barre({
       { id: 'exercise', actif: panneau === 'exercice', run: () => ouvrir('exercice') },
       { id: 'video', actif: panneau === 'video', run: () => ouvrir('video') },
       { id: 'media', actif: panneau === 'media', run: () => ouvrir('media') },
+      {
+        id: 'pageBreak',
+        run: () =>
+          c()
+            .insertContent([{ type: 'saut' }, { type: 'paragraph' }])
+            .run(),
+      },
       { id: 'ai', actif: panneau === 'ia', run: () => ouvrir('ia') },
     ],
     [

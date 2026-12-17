@@ -10,6 +10,7 @@ export const SCENES_ACTIVITE = [
   'rainette',
   'marmottes',
   'peche',
+  'poissons',
   'chenille',
   'train',
   'potion',
@@ -21,16 +22,18 @@ const texte = (max: number) => z.string().trim().min(1).max(max);
 const distincts = (t: string[]) => new Set(t).size === t.length;
 const consigne = texte(120);
 
+const question = (leurres: z.ZodArray<z.ZodString>) =>
+  z
+    .object({ q: texte(90), bonne: texte(16), leurres })
+    .refine((x) => distincts([x.bonne, ...x.leurres]), 'Les réponses doivent différer');
+
 const mancheRainette = z.object({
   consigne,
-  questions: z
-    .array(
-      z
-        .object({ q: texte(90), bonne: texte(16), leurres: z.array(texte(16)).length(2) })
-        .refine((x) => distincts([x.bonne, ...x.leurres]), 'Les trois réponses doivent différer'),
-    )
-    .min(1)
-    .max(8),
+  questions: z.array(question(z.array(texte(16)).length(2))).min(1).max(8),
+});
+const manchePoissons = z.object({
+  consigne,
+  questions: z.array(question(z.array(texte(16)).min(1).max(3))).min(1).max(8),
 });
 const mancheMarmottes = z
   .object({
@@ -104,6 +107,7 @@ export const donneesActiviteSchema = z.discriminatedUnion('scene', [
   z.object({ ...entete, scene: z.literal('rainette'), manches: manches(mancheRainette) }),
   z.object({ ...entete, scene: z.literal('marmottes'), manches: manches(mancheMarmottes) }),
   z.object({ ...entete, scene: z.literal('peche'), manches: manches(manchePeche) }),
+  z.object({ ...entete, scene: z.literal('poissons'), manches: manches(manchePoissons) }),
   z.object({ ...entete, scene: z.literal('chenille'), manches: manches(mancheChenille) }),
   z.object({ ...entete, scene: z.literal('train'), manches: manches(mancheTrain) }),
   z.object({ ...entete, scene: z.literal('potion'), manches: manches(manchePotion) }),

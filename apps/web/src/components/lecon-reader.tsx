@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { NoeudDoc } from '@lms/shared';
+import { estCahier, NoeudDoc, pagesDuContenu } from '@lms/shared';
 import { Alert, Button, Card, Icon, ICON_PATHS } from './ui';
+import { CahierLecon } from './cahier-lecon';
 import { BarreSequence, IconeUnite, PlanLateral, SectionArbre, sansNumero } from './courseware';
 import { styleMatiere, varsMatiere } from './enfant';
 import { ExerciceRef, RichContent } from './rich-content';
 import { useMenuReplie } from './sidebar-shell';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
 import { emplacementProgramme, rubriqueFr } from '@/lib/programme-cours';
 import { estMatiereMaths } from '@/lib/unites-maths';
 import { CoursVerrouille } from '@/components/parcours';
@@ -94,7 +96,11 @@ export function LeconReader({
   const secondes = useRef(0);
   const dernierEnvoi = useRef({ position: -1, termine: false });
   const restaure = useRef(false);
-  const finAuDefilement = lecon.data !== null && !estInteractive(lecon.data.contenu);
+  const { user } = useAuth();
+  // Leçon « cahier » : la position est le numéro de page, pas le défilement.
+  const cahierPos = useRef<number | null>(null);
+  const finAuDefilement =
+    lecon.data !== null && !estCahier(lecon.data.contenu) && !estInteractive(lecon.data.contenu);
   const rechargerLecon = lecon.reload;
   const rechargerArbre = arbre.reload;
   // Accès refusé alors que le plan n'indique pas encore l'unité à revoir (détectée à l'instant) :
@@ -123,7 +129,7 @@ export function LeconReader({
         if (fin) setTermine(true);
         return;
       }
-      const position = ratioDefilement();
+      const position = cahierPos.current ?? ratioDefilement();
       const finie = fin || (finAuDefilement && position >= 0.95);
       const dejaEnvoye = dernierEnvoi.current;
       if (
@@ -154,7 +160,10 @@ export function LeconReader({
     if (!d || restaure.current) return;
     restaure.current = true;
     setTermine(d.progression.termine);
-    if (!d.progression.termine && d.progression.position > 0.02) {
+    const ouvreLivre = d.contenu.content?.some(
+      (n) => n.type === 'activite' && typeof n.attrs?.['pageLivre'] === 'number',
+    );
+    if (!ouvreLivre && !estCahier(d.contenu) && !d.progression.termine && d.progression.position > 0.02) {
       requestAnimationFrame(() => {
         const max = document.documentElement.scrollHeight - window.innerHeight;
         window.scrollTo({ top: d.progression.position * max });
@@ -242,6 +251,68 @@ export function LeconReader({
   const iUnite = sousSection ? sousSection.lecons.findIndex((l) => l.id === leconId) : -1;
   const unite = sousSection?.lecons[iUnite];
 
+  const chevron = (
+    <Icon d={ICON_PATHS.arrow} size={14} className="shrink-0 text-muted rtl:-scale-x-100" />
+  );
+
+  if (estCahier(d.contenu)) {
+    const nbPages = pagesDuContenu(d.contenu).length;
+    const repereInitial =
+      d.progression.termine || d.progression.position <= 0.02
+        ? 0
+        : Math.round(d.progression.position * Math.max(1, nbPages - 1));
+    return (
+      <article
+        className="w-full"
+        data-large=""
+        style={varsMatiere(styleMatiere(arbre.data?.matiereCode, arbre.data?.matiere))}
+      >
+        <nav
+          aria-label={t('breadcrumb')}
+          className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
+        >
+          <Link
+            href={matiereProgramme ? `${coursPath}?matiere=${matiereProgramme}` : coursPath}
+            aria-label={t('backToCourse', { title: arbre.data?.titre ?? '' })}
+            className="back-link !mb-0"
+          >
+            <Icon d={ICON_PATHS.back} size={16} className="rtl:-scale-x-100" />
+            {arbre.data?.titre}
+          </Link>
+          {chevron}
+          <span aria-current="location" className="font-semibold text-text">
+            {d.titre}
+          </span>
+        </nav>
+        <h1 className="sr-only">{d.titre}</h1>
+        {!studio && d.revision === 'EN_COURS' && (
+          <FenetreARevoir href={`${coursPath}/lecons/${leconId}/revision`} />
+        )}
+        <CahierLecon
+          doc={d.contenu}
+          exercices={d.exercices}
+          leconId={d.id}
+          coursStudio={studio ? coursPath : undefined}
+          titre={d.titre}
+          matiere={arbre.data?.matiere}
+          prenom={studio ? undefined : user?.prenom}
+          couleur={styleMatiere(arbre.data?.matiereCode, arbre.data?.matiere).jauge}
+          repereInitial={repereInitial}
+          termine={termine}
+          onRepere={(ratio) => {
+            cahierPos.current = ratio;
+          }}
+          onFin={() => void envoyer(true)}
+          suivante={
+            suivante && !suivante.verrouillee
+              ? { href: `${coursPath}/lecons/${suivante.id}`, titre: suivante.titre }
+              : undefined
+          }
+        />
+      </article>
+    );
+  }
+
   // Une activité intégrée (livre interactif…) ou une vidéo a besoin de largeur : le plan latéral
   // est alors replié par défaut.
   const large = (d.contenu.content ?? []).some((n) => n.type === 'activite' || n.type === 'video');
@@ -256,10 +327,6 @@ export function LeconReader({
       <Icon d={ICON_PATHS[sens]} size={20} className="rtl:-scale-x-100" />
     </span>
   );
-  const chevron = (
-    <Icon d={ICON_PATHS.arrow} size={14} className="shrink-0 text-muted rtl:-scale-x-100" />
-  );
-
   return (
     // data-large : la zone principale perd sa largeur maximale (voir globals.css).
     <article className="w-full" data-large="" style={varsMatiere(s)}>

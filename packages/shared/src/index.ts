@@ -9,3 +9,4 @@ export * from './modeles-jeux';
 export * from './palettes';
 export * from './parcours';
 export * from './unites-a-revoir';
+export * from './recompenses';

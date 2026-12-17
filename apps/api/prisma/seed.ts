@@ -3,7 +3,16 @@
  * Refuse de s executer en production. Les comptes de demo partagent un mot de passe et, pour
  * le personnel (2FA obligatoire), un secret TOTP connus, documentes dans CLAUDE.md.
  */
+import {
+  construireCahierAngles,
+  ETIQUETTE_EXERCICES_CAHIER,
+  EXERCICES_CAHIER_ANGLES,
+  JEUX_CAHIER_ANGLES,
+  TITRE_CAHIER_ANGLES,
+  TITRE_LECON_CAHIER_ANGLES,
+} from './contenus/maths-6e-cahier-angles';
 import { SOMMAIRE_FRANCAIS } from './contenus/francais-sommaire';
+import { preparerLivreInformatique } from './contenus/livre-informatique';
 import { GLISSER_MATHS_6E_U3 } from './contenus/maths-6e-u3-glisser';
 import { JEUX_MATHS_6E_U3 } from './contenus/maths-6e-u3-jeux';
 import { ensureUnitesMathsDemo } from './contenus/maths-unites-demo';
@@ -321,7 +330,7 @@ interface CoursActivites {
  */
 async function ensureCoursActivites(
   eid: string,
-  def: CoursActivites,
+  def: CoursActivites & { classesAffecteesSeulement?: boolean },
 ): Promise<{ cree: boolean; majs: number }> {
   const matiere = await prisma.matiere.findFirst({
     where: { etablissementId: eid, code: def.matiere, deletedAt: null },
@@ -340,10 +349,21 @@ async function ensureCoursActivites(
       data: { etablissementId: eid, nom: def.niveau, ordre: def.ordreNiveau },
     }));
   let classes = await prisma.classe.findMany({
-    where: { etablissementId: eid, niveauId: niveau.id, deletedAt: null, archivee: false },
+    where: {
+      etablissementId: eid,
+      niveauId: niveau.id,
+      deletedAt: null,
+      archivee: false,
+      ...(def.classesAffecteesSeulement && {
+        affectations: {
+          some: { enseignantId: prof.enseignantId, matiereId: matiere.id, deletedAt: null },
+        },
+      }),
+    },
     orderBy: { nom: 'asc' },
   });
   if (classes.length === 0) {
+    if (def.classesAffecteesSeulement) return { cree: false, majs: 0 };
     classes = [
       await prisma.classe.create({
         data: {
@@ -473,6 +493,39 @@ async function ensureCoursActivites(
   return { cree: true, majs: 0 };
 }
 
+async function ensureLivreInformatique() {
+  const eid = await etablissementDemo();
+  if (!eid) throw new Error('Le collège de démonstration est introuvable.');
+  const source = readFileSync(join(__dirname, '..', '..', '..', 'livreinfos.html'), 'utf8');
+  const titre = 'Excel, mon assistant calcul';
+  const description =
+    'Manuel Atlas de 6AP sur les formules, les fonctions et les graphiques dans Excel.';
+  const resultat = await ensureCoursActivites(eid, {
+    matiere: 'INFO',
+    niveau: '6eme',
+    ordreNiveau: 0,
+    classesAffecteesSeulement: true,
+    titre: 'Informatique — Unité 2 : Excel, mon assistant calcul',
+    description,
+    module: 'Unité 2 — Excel',
+    chapitres: [
+      {
+        titre: 'Manuel interactif Atlas',
+        lecons: [
+          {
+            titre,
+            intro: 'Feuillette le manuel et réalise les activités directement dans les pages.',
+            jeuTitre: titre,
+            jeuDescription: description,
+            html: preparerLivreInformatique(source),
+          },
+        ],
+      },
+    ],
+  });
+  process.stdout.write(`Manuel d’informatique : ${resultat.cree ? 'cours créé' : `${resultat.majs} livre(s) mis à jour`}.\n`);
+}
+
 /** JSON a cles triees : PostgreSQL (jsonb) ne conserve pas l'ordre des cles. */
 const stable = (v: unknown): string =>
   JSON.stringify(v, (_k, x: unknown) =>
@@ -492,6 +545,93 @@ const stable = (v: unknown): string =>
  */
 const activitesDeLecon = (titre: string): string[] =>
   Object.entries(ACTIVITES_PAR_LECON).find(([debut]) => titre.startsWith(debut))?.[1] ?? [];
+
+const LIVRES_INVENTIONS = [
+  'Livre — Section 1 : Renseigner sur les inventions',
+  'Livre — Section 2 : Expliquer un phénomène',
+] as const;
+
+const indexLivre = (page: number) => (page <= 20 ? 0 : 1);
+
+function blocLivre(pageLivre: number, jeuId: string): Prisma.InputJsonObject {
+  return { type: 'activite', attrs: { jeuId, titre: LIVRES_INVENTIONS[indexLivre(pageLivre)], pageLivre } };
+}
+
+/** Mise à jour ciblée d'une unité 3 déjà installée, en conservant ses textes et brouillons. */
+async function actualiserPagesLivreInventions(): Promise<void> {
+  const etablissementId = await etablissementDemo();
+  if (!etablissementId) throw new Error('Le collège de démonstration est introuvable.');
+  const cours = await prisma.cours.findFirstOrThrow({
+    where: { etablissementId, titre: UNITE_INVENTIONS.titre, deletedAt: null },
+    select: { id: true },
+  });
+  const unites = SECTIONS_INVENTIONS.flatMap((section) =>
+    section.sousSections.flatMap((sousSection) => sousSection.unites),
+  ).filter((lecon) => lecon.pageLivre !== undefined);
+  const total = await prisma.$transaction(async (tx) => {
+    const livres: string[] = [];
+    for (const [index, titre] of LIVRES_INVENTIONS.entries()) {
+      const livre = await tx.jeu.findFirstOrThrow({
+        where: { coursId: cours.id, titre, deletedAt: null },
+        select: { id: true, html: true },
+      });
+      const html = livreHtml('6e', index);
+      if (livre.html !== html)
+        await tx.jeu.update({ where: { id: livre.id }, data: { html, version: { increment: 1 } } });
+      livres.push(livre.id);
+    }
+    let misesAJour = 0;
+    for (const { titre, pageLivre } of unites) {
+      const lecon = await tx.lecon.findFirstOrThrow({
+        where: { coursId: cours.id, titre, deletedAt: null },
+        include: { versionPubliee: true },
+      });
+      const page = pageLivre!;
+      const jeuId = livres[indexLivre(page)]!;
+      const ajouterLivre = (doc: Prisma.JsonValue | undefined): Prisma.InputJsonObject => {
+        if (!doc || typeof doc !== 'object' || Array.isArray(doc) || !Array.isArray(doc.content))
+          throw new Error(`Document de la leçon « ${titre} » introuvable.`);
+        const autres = doc.content.filter((n) => {
+          if (!n || typeof n !== 'object' || Array.isArray(n) || n.type !== 'activite') return true;
+          const attrs = n.attrs;
+          return !attrs || typeof attrs !== 'object' || Array.isArray(attrs) || attrs.jeuId !== jeuId;
+        });
+        return { ...doc, content: [blocLivre(page, jeuId), ...autres] };
+      };
+      const ancienPublie = lecon.versionPubliee;
+      const contenu = ajouterLivre(ancienPublie?.contenu);
+      const brouillon = ajouterLivre(lecon.brouillon);
+      const publier = stable(ancienPublie?.contenu) !== stable(contenu);
+      if (!publier && stable(lecon.brouillon) === stable(brouillon)) continue;
+      let versionPublieeId = lecon.versionPublieeId;
+      if (publier) {
+        const dernier = await tx.leconVersion.findFirst({
+          where: { leconId: lecon.id },
+          orderBy: { numero: 'desc' },
+          select: { numero: true },
+        });
+        const version = await tx.leconVersion.create({
+          data: {
+            etablissementId,
+            leconId: lecon.id,
+            numero: (dernier?.numero ?? 0) + 1,
+            contenu,
+            libelle: 'Ouverture à la page du manuel',
+            auteurId: ancienPublie!.auteurId,
+          },
+        });
+        versionPublieeId = version.id;
+      }
+      await tx.lecon.update({
+        where: { id: lecon.id, version: lecon.version },
+        data: { brouillon, versionPublieeId, version: { increment: 1 } },
+      });
+      misesAJour++;
+    }
+    return misesAJour;
+  });
+  process.stdout.write(`Unité 3 de français : ${total} leçon(s) reliée(s) au manuel.\n`);
+}
 
 async function ensureUniteInventions(): Promise<void> {
   const eid = await etablissementDemo();
@@ -540,13 +680,13 @@ async function ensureUniteInventions(): Promise<void> {
     { titre: string; description: string; html: string; integre: boolean }
   > = {
     livre1: {
-      titre: 'Livre — Section 1 : Renseigner sur les inventions',
+      titre: LIVRES_INVENTIONS[0],
       description: 'La magie des mots 6e, unité 3 : livre interactif.',
       html: livreHtml('6e', 0),
       integre: true,
     },
     livre2: {
-      titre: 'Livre — Section 2 : Expliquer un phénomène',
+      titre: LIVRES_INVENTIONS[1],
       description: 'La magie des mots 6e, unité 3 : livre interactif.',
       html: livreHtml('6e', 1),
       integre: true,
@@ -667,6 +807,9 @@ async function ensureUniteInventions(): Promise<void> {
         const contenu: Prisma.InputJsonObject = {
           type: 'doc',
           content: [
+            ...(l.pageLivre === undefined
+              ? []
+              : [blocLivre(l.pageLivre, jeux[indexLivre(l.pageLivre) === 0 ? 'livre1' : 'livre2']!)]),
             ...(l.blocs as unknown as Prisma.InputJsonObject[]),
             ...(l.activite
               ? [
@@ -1324,6 +1467,204 @@ async function ensureLeconVideo(): Promise<void> {
 }
 
 /**
+ * Cours « Les angles » (6eme, mathematiques) en lecon « cahier » : les pages sont separees par des
+ * sauts de page et se lisent en tournant les pages (lecteur `CahierLecon`). Publie pour toutes les
+ * classes de 6eme. Idempotent : le texte est resynchronise (nouvelle version) s'il a change.
+ */
+async function ensureCoursCahier(): Promise<void> {
+  const eid = await etablissementDemo();
+  if (!eid) return;
+  const niveau = await prisma.niveau.findFirst({
+    where: { etablissementId: eid, nom: '6eme', deletedAt: null },
+  });
+  const matiere = await prisma.matiere.findFirst({
+    where: { etablissementId: eid, code: 'MATH', deletedAt: null },
+  });
+  if (!niveau || !matiere) return;
+  const affectation = await prisma.affectation.findFirst({
+    where: {
+      etablissementId: eid,
+      matiereId: matiere.id,
+      deletedAt: null,
+      classe: { niveauId: niveau.id, deletedAt: null },
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+  if (!affectation) return;
+  const enseignantId = affectation.enseignantId;
+
+  let cours = await prisma.cours.findFirst({
+    where: {
+      etablissementId: eid,
+      titre: TITRE_CAHIER_ANGLES,
+      niveauId: niveau.id,
+      deletedAt: null,
+    },
+  });
+  if (!cours) {
+    cours = await prisma.cours.create({
+      data: {
+        etablissementId: eid,
+        auteurId: enseignantId,
+        matiereId: matiere.id,
+        niveauId: niveau.id,
+        titre: TITRE_CAHIER_ANGLES,
+        description:
+          'Un cahier à feuilleter : tourne les pages, fais les exercices et joue pour découvrir les angles.',
+      },
+    });
+    const module = await prisma.module.create({
+      data: { etablissementId: eid, coursId: cours.id, titre: 'Géométrie', ordre: 0 },
+    });
+    const chapitre = await prisma.chapitre.create({
+      data: {
+        etablissementId: eid,
+        coursId: cours.id,
+        moduleId: module.id,
+        titre: 'Les angles',
+        ordre: 0,
+      },
+    });
+    await prisma.lecon.create({
+      data: {
+        etablissementId: eid,
+        coursId: cours.id,
+        chapitreId: chapitre.id,
+        titre: TITRE_LECON_CAHIER_ANGLES,
+        ordre: 0,
+        brouillon: { type: 'doc', content: [{ type: 'paragraph' }] },
+        dernierSnapshotLe: new Date(),
+      },
+    });
+    process.stdout.write('Cours cahier « Les angles » ajoute.\n');
+  }
+  const coursId = cours.id;
+
+  // Exercices de la banque (publies, jouables seulement depuis la lecon : pas d'entrainement libre).
+  const exercices = {} as Record<
+    (typeof EXERCICES_CAHIER_ANGLES)[number]['cle'],
+    { id: string; titre: string }
+  >;
+  for (const def of EXERCICES_CAHIER_ANGLES) {
+    const donnees = {
+      enonce: def.enonce,
+      contenu: def.contenu as Prisma.InputJsonValue,
+      indices: def.indices as Prisma.InputJsonValue,
+      explication: def.explication,
+    };
+    let ex = await prisma.exercice.findFirst({
+      where: {
+        etablissementId: eid,
+        titre: def.titre,
+        tags: { has: ETIQUETTE_EXERCICES_CAHIER },
+        deletedAt: null,
+      },
+    });
+    if (!ex)
+      ex = await prisma.exercice.create({
+        data: {
+          etablissementId: eid,
+          auteurId: enseignantId,
+          matiereId: matiere.id,
+          niveauId: niveau.id,
+          titre: def.titre,
+          type: def.type,
+          tags: [ETIQUETTE_EXERCICES_CAHIER],
+          statut: 'PUBLIE',
+          versions: { create: { etablissementId: eid, numero: 1, ...donnees } },
+        },
+      });
+    else
+      await prisma.exerciceVersion.updateMany({
+        where: { exerciceId: ex.id, numero: ex.versionCourante },
+        data: donnees,
+      });
+    exercices[def.cle] = { id: ex.id, titre: def.titre };
+  }
+
+  // Jeux (integres a la lecon : absents de « Let's play », suivis comme les autres activites).
+  const gabarit = readFileSync(join(__dirname, 'jeux-glisser', 'moteur.html'), 'utf8');
+  const jeux = {} as Record<
+    (typeof JEUX_CAHIER_ANGLES)[number]['cle'],
+    { id: string; titre: string }
+  >;
+  for (const [i, def] of JEUX_CAHIER_ANGLES.entries()) {
+    const html = injecterDonnees(gabarit, def.donnees);
+    let jeu = await prisma.jeu.findFirst({
+      where: { coursId, titre: def.titre, deletedAt: null },
+    });
+    if (!jeu)
+      jeu = await prisma.jeu.create({
+        data: {
+          etablissementId: eid,
+          coursId,
+          auteurId: enseignantId,
+          titre: def.titre,
+          description: 'Les angles : jeu d’entraînement du cahier.',
+          html,
+          ordre: 300 + i,
+          integre: true,
+        },
+      });
+    else if (jeu.html !== html)
+      await prisma.jeu.update({ where: { id: jeu.id }, data: { html, version: { increment: 1 } } });
+    jeux[def.cle] = { id: jeu.id, titre: def.titre };
+  }
+
+  // Anciennes activités sur modèles (remplacées par de vrais exercices) : retirées.
+  await prisma.jeu.updateMany({
+    where: { coursId, titre: { in: ['Relie les angles', 'Glisse les angles'] }, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
+
+  const document = construireCahierAngles(exercices, jeux);
+  const erreurs = validerContenu(document);
+  if (erreurs.length) throw new Error(`Cahier des angles invalide : ${erreurs.join(' ; ')}`);
+  const contenu = document as unknown as Prisma.InputJsonValue;
+  const brouillon = await prisma.lecon.findFirstOrThrow({
+    where: { coursId, titre: TITRE_LECON_CAHIER_ANGLES, deletedAt: null },
+    select: { id: true, versionPublieeId: true },
+  });
+  if (!brouillon.versionPublieeId)
+    await prisma.lecon.update({ where: { id: brouillon.id }, data: { brouillon: contenu } });
+
+  // Publication pour les classes de 6eme (affectation de l'auteur, classes ciblees, version).
+  await publierSommaire(eid, coursId, niveau.id, enseignantId, matiere.id);
+  // Texte modifie depuis la derniere publication : brouillon et nouvelle version publiee.
+  const lecon = await prisma.lecon.findFirst({
+    where: { coursId, titre: TITRE_LECON_CAHIER_ANGLES, deletedAt: null },
+    include: { versionPubliee: true },
+  });
+  if (!lecon) return;
+  if (stable(lecon.versionPubliee?.contenu) !== stable(contenu)) {
+    const dernier = await prisma.leconVersion.findFirst({
+      where: { leconId: lecon.id },
+      orderBy: { numero: 'desc' },
+      select: { numero: true },
+    });
+    const version = await prisma.leconVersion.create({
+      data: {
+        etablissementId: eid,
+        leconId: lecon.id,
+        numero: (dernier?.numero ?? 0) + 1,
+        contenu,
+        libelle: 'Publication',
+        auteurId: enseignantId,
+      },
+    });
+    await prisma.lecon.update({
+      where: { id: lecon.id },
+      data: { brouillon: contenu, versionPublieeId: version.id, dernierSnapshotLe: new Date() },
+    });
+  }
+  // Exercices incrustes dans la version publiee (condition d'acces des eleves a ces exercices).
+  await prisma.leconExercice.deleteMany({ where: { leconId: lecon.id } });
+  await prisma.leconExercice.createMany({
+    data: Object.values(exercices).map((e) => ({ leconId: lecon.id, exerciceId: e.id })),
+  });
+}
+
+/**
  * Historique d'activite de demonstration (4 semaines) pour les statistiques enseignant : temps par
  * jour, progression dans les lecons et visionnage des videos, tire d'un generateur deterministe.
  * Seulement pour les eleves sans aucune activite reelle (un compte utilise pour tester, comme
@@ -1564,6 +1905,14 @@ async function ensureSuperAdmin(): Promise<void> {
 
 async function main(): Promise<void> {
   if (process.env['NODE_ENV'] === 'production') throw new Error('Seed interdit en production');
+  if (process.argv.includes('--livre-informatique')) {
+    await ensureLivreInformatique();
+    return;
+  }
+  if (process.argv.includes('--francais-u3')) {
+    await actualiserPagesLivreInventions();
+    return;
+  }
   if (process.argv.includes('--maths-unites')) {
     const count = await ensureUnitesMathsDemo(prisma);
     process.stdout.write(`Leçons du programme de mathématiques ajoutées : ${count}.\n`);
@@ -1582,6 +1931,7 @@ async function main(): Promise<void> {
     await ensureDefisMathsU3();
     await ensureJeuxMathsU3();
     await ensureLeconVideo();
+    await ensureCoursCahier();
     await ensureUniteInventions();
     await ensureActiviteDemo();
     await ensureStatsDemo();
@@ -1745,6 +2095,7 @@ async function main(): Promise<void> {
   await ensureDefisMathsU3();
   await ensureJeuxMathsU3();
   await ensureLeconVideo();
+  await ensureCoursCahier();
   await ensureUniteInventions();
   await ensureActiviteDemo();
   await ensureStatsDemo();

@@ -54,6 +54,14 @@ function Content() {
   const modifier = (i: number, m: Manche) =>
     setManches((tous) => tous.map((x, j) => (j === i ? m : x)));
 
+  function choisirScene(s: SceneActivite) {
+    if (s !== scene) {
+      setScene(s);
+      setManches([mancheVide(s)]);
+    }
+    setErreur(null);
+  }
+
   async function envoyer(chemin: string, corps: object) {
     setErreur(null);
     setEnvoi(true);
@@ -238,6 +246,17 @@ function Content() {
                   {` ${m.titre} — ${t(`models.${m.fichier}`)}`}
                 </label>
               ))}
+              <Button
+                variant="secondary"
+                className="min-h-full whitespace-normal"
+                onClick={() => {
+                  choisirScene('poissons');
+                  setTitre((actuel) => actuel || t('scenes.poissons.name'));
+                  setMode('composer');
+                }}
+              >
+                {t('scenes.poissons.name')} · {t('customizeModel')}
+              </Button>
             </div>
           </fieldset>
         )}
@@ -282,11 +301,7 @@ function Content() {
                       type="radio"
                       name="scene"
                       checked={scene === s}
-                      onChange={() => {
-                        setScene(s);
-                        setManches([mancheVide(s)]);
-                        setErreur(null);
-                      }}
+                      onChange={() => choisirScene(s)}
                     />
                     {` ${t(`scenes.${s}.name`)} — ${t(`scenes.${s}.about`)}`}
                   </label>
@@ -300,8 +315,7 @@ function Content() {
             {manches.map((m, i) => (
               <fieldset key={`${scene}-${i}`} className="mb-4 rounded-2xl border border-border p-4">
                 <legend className="px-2 font-bold text-text">{t('round', { n: i + 1 })}</legend>
-                {/* Rainette affiche chaque question : pas besoin d'une consigne de manche. */}
-                {scene !== 'rainette' && (
+                {scene !== 'rainette' && scene !== 'poissons' && (
                   <Input
                     label={t('question')}
                     value={m.consigne}

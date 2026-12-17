@@ -8,6 +8,7 @@
 /* =====================================================================
    Jeux « glisser-déposer » : un moteur, trois décors animés.
      scene « peche »     : trier les poissons dans les seaux de Moustache
+     scene « poissons »  : toucher le poisson qui porte la bonne réponse
      scene « marmottes » : donner à chaque marmotte la bonne carotte
      scene « train »     : accrocher les wagons dans le bon ordre
      scene « rainette »  : porter la grenouille sur le bon nénuphar
@@ -86,6 +87,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .objet.instantane { transition: transform .15s ease; }
 .objet.flotte { animation: flotte 2.4s ease-in-out infinite; }
 @keyframes flotte { 50% { margin-top: -.8cqw; } }
+.objet.nage { cursor: pointer; animation: nage 3.4s ease-in-out infinite; }
+.objet.nage:hover, .objet.nage:focus-visible { animation-play-state: paused; }
+.objet.nage:disabled { opacity: .58; }
+@keyframes nage { 0%, 100% { translate: -12% 0; } 50% { translate: 12% -8%; } }
 .objet.pris { cursor: grabbing; transition: none; z-index: 8; transform: scale(1.12); animation: none; filter: drop-shadow(0 1cqw .6cqw rgba(0,0,0,.35)); }
 .objet.choisi { transform: scale(1.12); filter: drop-shadow(0 0 1cqw #fff200); }
 .objet.pose { cursor: default; animation: none; }
@@ -108,7 +113,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .bouton { margin: 1cqw .5cqw 0; padding: 1cqw 3.4cqw; min-height: 44px; border-radius: 99px; background: #f47b20; color: #fff; font-size: 2.7cqw; font-weight: bold; box-shadow: 0 .7cqw 0 #b9540a; }
 #tourne { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: #ffd54a; padding: 10px; text-align: center; font-weight: bold; }
 @media (orientation: portrait) and (max-width: 700px) { #tourne { display: block; } }
-@media (prefers-reduced-motion: reduce) { .objet, .objet.flotte, .objet.refuse, .panneau { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .objet, .objet.flotte, .objet.nage, .objet.refuse, .panneau { animation: none; transition: none; } }
 </style>
 </head>
 <body>
@@ -133,7 +138,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       <h1 id="titre-jeu"></h1>
       <p id="accueil-texte"></p>
       <button class="bouton" id="btn-jouer" type="button">▶ Jouer</button>
-      <p class="aide">🖱️ Fais glisser avec le doigt ou la souris.<br>Tu peux aussi toucher l'objet, puis toucher sa place.</p>
+      <p class="aide" id="aide-jeu">🖱️ Fais glisser avec le doigt ou la souris.<br>Tu peux aussi toucher l'objet, puis toucher sa place.</p>
     </div>
   </div>
   <div id="ecran-fin" class="voile" hidden>
@@ -156,6 +161,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
                 marmottes : { consigne, paires: [{ a (marmotte), b (carotte) }], intrus: [] }
                 train     : { consigne, wagons: [textes dans le bon ordre] }
                 rainette  : { consigne, questions: [{ q, bonne, leurres: [2] }] }
+                poissons  : { consigne, questions: [{ q, bonne, leurres: [1 à 3] }] }
                 potion    : { consigne, but: entier, fioles: [{ t, v: entier }] }
                 chenille  : { consigne, bons: [textes], mauvais: [textes] }
                 tours     : { consigne, colonnes: [{ nom, n: 0 à 10 }] } ] }
@@ -169,7 +175,7 @@ const EXEMPLE = {
 const D = DONNEES && Array.isArray(DONNEES.manches) && DONNEES.manches.length ? DONNEES : EXEMPLE;
 
 const L = 960, H = 540;
-const COEURS = 4;
+const COEURS = D.scene === 'poissons' ? 3 : 4;
 const POLICE = '"Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif';
 const CALME = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s) => document.querySelector(s);
@@ -234,7 +240,7 @@ const ETIQUETTE = {
   cube: { display: 'none' },
 };
 
-function creerObjet(o, x, y, l, h, genre, couleur) {
+function creerObjet(o, x, y, l, h, genre, couleur, selectionner) {
   const el = document.createElement('button');
   el.type = 'button';
   el.className = 'objet' + (genre === 'cube' ? ' instantane' : genre === 'wagon' ? '' : ' flotte');
@@ -251,8 +257,12 @@ function creerObjet(o, x, y, l, h, genre, couleur) {
   el.donnee = o;
   el.maison = { x, y, l, h };
   placer(el, x, y, l, h);
-  el.addEventListener('pointerdown', saisir);
-  el.addEventListener('click', (e) => { if (e.detail === 0) choisir(el); }); // clavier
+  if (selectionner) {
+    el.addEventListener('click', () => selectionner(el));
+  } else {
+    el.addEventListener('pointerdown', saisir);
+    el.addEventListener('click', (e) => { if (e.detail === 0) choisir(el); }); // clavier
+  }
   plateau.appendChild(el);
   return el;
 }
@@ -260,6 +270,53 @@ function creerObjet(o, x, y, l, h, genre, couleur) {
 const COULEURS = ['#ff8c42', '#ff5d8f', '#ffd23f', '#9b5de5', '#2ec4b6', '#4dabf7', '#82c91e', '#fb5607'];
 
 const SCENES = {
+  poissons: {
+    embleme: '🐟', gagne: 'Quelle belle pêche !',
+    monter(m) {
+      jeu.q = 0;
+      this.poser(m);
+      return m.questions.length;
+    },
+    poser(m) {
+      const q = m.questions[jeu.q];
+      plateau.textContent = '';
+      $('#consigne').textContent = q.q;
+      const options = melanger([q.bonne, ...q.leurres]);
+      const largeur = Math.min(192, 680 / options.length);
+      options.forEach((t, i) => {
+        const x = L * (i + 1) / (options.length + 1);
+        const y = 295 + (i % 2) * 112;
+        const el = creerObjet({ t }, x, y, largeur, 87, 'poisson', COULEURS[i],
+          (poisson) => this.toucher(poisson, m, q));
+        el.classList.replace('flotte', 'nage');
+      });
+      requestAnimationFrame(() => {
+        if (jeu.enCours && D.scene === 'poissons') plateau.querySelector('.objet')?.focus();
+      });
+    },
+    toucher(el, m, q) {
+      if (!jeu.enCours || jeu.attente) return;
+      const ok = el.donnee.t === q.bonne;
+      envoyerTentative(q.q, el.donnee.t, ok);
+      el.disabled = true;
+      if (!ok) {
+        rater(el, 'Ce n’est pas le bon poisson. Essaie encore !');
+        if (jeu.enCours) plateau.querySelector('.objet:not(:disabled)')?.focus();
+        return;
+      }
+      jeu.attente = true;
+      el.classList.add('pose');
+      el.classList.remove('nage');
+      reussir(el.maison);
+      if (jeu.restant === 0) return;
+      setTimeout(() => {
+        if (!el.isConnected || !jeu.enCours) return;
+        jeu.q++;
+        jeu.attente = false;
+        this.poser(m);
+      }, 1100);
+    },
+  },
   peche: {
     embleme: '🐱🎣', gagne: 'Quelle belle pêche !',
     monter(m) {
@@ -439,6 +496,9 @@ const SCENES = {
   },
 };
 const SCENE = SCENES[D.scene] || SCENES.peche;
+if (D.scene === 'poissons') {
+  $('#aide-jeu').textContent = 'Touche ou clique sur un poisson. Au clavier, utilise Tab puis Entrée.';
+}
 
 function lancerManche(i) {
   jeu.manche = i;

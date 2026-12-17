@@ -147,23 +147,7 @@ function AccountCard() {
   if (!user) return null;
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface-2 p-2.5">
-      {user.genre ? (
-        <Personnage
-          genre={user.genre}
-          graine={user.id}
-          taille={44}
-          className="ring-2 ring-surface"
-        />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
-          style={{ background: 'linear-gradient(135deg, #3b4fd8, #6d28d9)' }}
-        >
-          {user.prenom[0]}
-          {user.nom[0]}
-        </span>
-      )}
+      <Personnage genre={user.genre} graine={user.id} taille={44} className="ring-2 ring-surface" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold leading-tight text-text">
           {user.prenom} {user.nom}
@@ -257,7 +241,7 @@ export function SidebarShell({
         className={`sticky top-0 hidden h-dvh w-[268px] shrink-0 flex-col gap-8 overflow-y-auto border-e border-border bg-surface px-4 py-6 ${menuReplie ? '' : 'lg:flex'}`}
       >
         <Link href={homeHref} aria-label={t('appName')} className="w-fit rounded-xl px-2">
-          <Logo size={36} textClass="text-text" />
+          <Logo size={42} fond="theme" />
         </Link>
         <NavLinks
           items={items}
@@ -275,7 +259,7 @@ export function SidebarShell({
         <header className="sticky top-0 z-30 border-b border-border bg-surface lg:hidden">
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <Link href={homeHref} aria-label={t('appName')} className="rounded-xl">
-              <Logo size={32} textClass="text-text" />
+              <Logo size={38} fond="theme" />
             </Link>
             <button
               type="button"

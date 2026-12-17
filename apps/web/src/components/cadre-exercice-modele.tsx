@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   appliquerPaletteHtml,
   reponseExerciceSchema,
@@ -7,7 +7,8 @@ import {
   type PaletteId,
 } from '@lms/shared';
 import type { Jeu, ResultatTrace } from '@/lib/exercices';
-import { Alert } from './ui';
+import { injecterPleinEcran, usePleinEcran } from '@/lib/plein-ecran';
+import { Alert, Icon } from './ui';
 
 const CANAL = 'lms-exercice';
 
@@ -26,18 +27,26 @@ export function CadreModele({
   palette,
   cadre,
   onLoad,
+  classe,
+  boutonPlein = false,
 }: {
   modele: string;
+  classe?: string;
   jeu?: boolean;
   /** Document déjà prêt (données injectées) : aucune requête. */
   htmlDirect?: string;
   palette?: PaletteId;
   titre: string;
   exemple?: boolean;
-  cadre?: Ref<HTMLIFrameElement>;
+  cadre?: RefObject<HTMLIFrameElement | null>;
   onLoad?: () => void;
+  boutonPlein?: boolean;
 }) {
   const c = useTranslations('common');
+  const player = useTranslations('activite');
+  const cadreInterne = useRef<HTMLIFrameElement>(null);
+  const iframe = cadre ?? cadreInterne;
+  const { boite, actif, basculer } = usePleinEcran<HTMLDivElement>(iframe);
   const [html, setHtml] = useState<string | null>(null);
   const [erreur, setErreur] = useState(false);
 
@@ -60,23 +69,42 @@ export function CadreModele({
 
   const brut = htmlDirect ?? html;
   const document = useMemo(
-    () => (brut ? appliquerPaletteHtml(brut, palette) : null),
+    () => (brut ? injecterPleinEcran(appliquerPaletteHtml(brut, palette)) : null),
     [brut, palette],
   );
   if (erreur) return <Alert kind="error">{c('genericError')}</Alert>;
   if (!document) return <p role="status">{c('loading')}</p>;
 
   return (
-    <iframe
-      ref={cadre}
-      title={titre}
-      data-modele={modele}
-      className="block aspect-[9/16] max-h-[90dvh] w-full border-0 sm:aspect-video"
-      sandbox="allow-scripts"
-      allowFullScreen
-      srcDoc={document}
-      onLoad={onLoad}
-    />
+    <div
+      ref={boite}
+      className="lecteur-plein-ecran relative"
+      data-plein-ecran={actif ? '' : undefined}
+    >
+      <iframe
+        ref={iframe}
+        title={titre}
+        data-modele={modele}
+        className={classe ?? 'block aspect-[9/16] max-h-[90dvh] w-full border-0 sm:aspect-video'}
+        sandbox="allow-scripts"
+        allowFullScreen
+        srcDoc={document}
+        onLoad={onLoad}
+      />
+      {(boutonPlein || exemple || jeu || actif) && (
+        <button
+          type="button"
+          className="cah-jeu-plein"
+          aria-label={actif ? c('exitFullscreen') : player('fullscreen')}
+          onClick={() => void basculer()}
+        >
+          <Icon
+            d={actif ? 'M6 6l12 12M18 6L6 18' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}
+            size={18}
+          />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -85,7 +113,9 @@ export function CadreExerciceModele({
   termine,
   onBrouillon,
   onReponse,
+  cahier = false,
 }: {
+  cahier?: boolean;
   jeu: Jeu;
   termine: boolean;
   onBrouillon: (reponse: Record<string, unknown>) => void;
@@ -130,6 +160,8 @@ export function CadreExerciceModele({
       titre={jeu.titre}
       modele={modele}
       palette={jeu.palette}
+      classe={cahier ? 'cah-exo-cadre' : undefined}
+      boutonPlein={cahier}
       onLoad={() =>
         cadre.current?.contentWindow?.postMessage(
           {

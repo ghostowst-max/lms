@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth-context';
 import { ModaleRemarquesIa } from './remarques-ia';
 import { injecterPont, lireMessage, MessageTentative } from '@/lib/pont-activite';
 import { useLoad } from '@/lib/use-load';
+import { injecterPleinEcran, usePleinEcran } from '@/lib/plein-ecran';
 
 interface Activite {
   id: string;
@@ -35,12 +36,17 @@ export function ActiviteIntegree({
   titre,
   plein = false,
   coursStudio,
+  cahier = false,
+  pageLivre,
 }: {
   jeuId: string;
   titre?: string;
   /** Page dédiée : pas de lien « Ouvrir en grand ». */
   plein?: boolean;
   coursStudio?: string;
+  /** Page de cahier : le jeu remplit la page, seul le plein écran est proposé. */
+  cahier?: boolean;
+  pageLivre?: number;
 }) {
   const t = useTranslations('activite');
   const { user } = useAuth();
@@ -50,6 +56,8 @@ export function ActiviteIntegree({
     eleve ? `/jeux/${jeuId}/reponses/moi` : null,
   );
   const cadre = useRef<HTMLIFrameElement>(null);
+  const { boite, actif, basculer } = usePleinEcran<HTMLDivElement>(cadre);
+  const commun = useTranslations('common');
   const [statut, setStatut] = useState<Statut>('idle');
   const [bilan, setBilan] = useState(false);
   // N'enregistre que si l'état initial a pu être relu (sinon on écraserait les réponses).
@@ -60,8 +68,11 @@ export function ActiviteIntegree({
   // rechargerait l'iframe. L'état initial n'est lu qu'à ce moment-là.
   const etatInitial = mienne.data?.etat;
   const srcDoc = useMemo(
-    () => (jeu.data && pret ? injecterPont(jeu.data.html, etatInitial ?? {}) : ''),
-    [jeu.data, pret, etatInitial],
+    () =>
+      jeu.data && pret
+        ? injecterPleinEcran(injecterPont(jeu.data.html, etatInitial ?? {}, pageLivre))
+        : '',
+    [jeu.data, pret, etatInitial, pageLivre],
   );
 
   useEffect(() => {
@@ -123,11 +134,19 @@ export function ActiviteIntegree({
 
   if (jeu.error) return <p className="exercice-carte">{t('unavailable')}</p>;
   if (!jeu.data || !pret)
-    return <div role="status" className="h-[70vh] animate-pulse rounded-2xl bg-surface-2" />;
+    return (
+      <div
+        role="status"
+        className={`animate-pulse rounded-2xl bg-surface-2 ${cahier ? 'h-full min-h-40' : 'h-[70vh]'}`}
+      />
+    );
   const nom = jeu.data.titre || titre || '';
-
-  return (
-    <figure className="my-6">
+  const lecteur = (
+    <div
+      ref={boite}
+      className={`lecteur-plein-ecran relative ${cahier ? 'h-full' : ''}`}
+      data-plein-ecran={actif ? '' : undefined}
+    >
       <iframe
         ref={cadre}
         title={t('frame', { title: nom })}
@@ -135,8 +154,40 @@ export function ActiviteIntegree({
         sandbox="allow-scripts"
         allow="fullscreen; autoplay"
         referrerPolicy="no-referrer"
-        className="block h-[calc(100dvh-2rem)] min-h-[36rem] w-full rounded-2xl border border-border bg-black shadow-lg"
+        className={
+          cahier
+            ? undefined
+            : 'block h-[calc(100dvh-2rem)] min-h-[36rem] w-full rounded-2xl border border-border bg-black shadow-lg'
+        }
       />
+      {(cahier || actif) && (
+        <button
+          type="button"
+          className="cah-jeu-plein"
+          aria-label={actif ? commun('exitFullscreen') : t('fullscreen')}
+          onClick={() => void basculer()}
+        >
+          <Icon d={actif ? 'M6 6l12 12M18 6L6 18' : PLEIN_ECRAN} size={18} />
+        </button>
+      )}
+    </div>
+  );
+
+  if (cahier)
+    return (
+      <figure className="cah-jeu">
+        {lecteur}
+        {enregistre && (
+          <span role="status" className="sr-only" data-testid="activite-statut">
+            {statut !== 'idle' && t(`status.${statut}`)}
+          </span>
+        )}
+      </figure>
+    );
+
+  return (
+    <figure className="my-6">
+      {lecteur}
       {bilan && (
         <ModaleRemarquesIa
           url={`/adaptation/moi/jeux/${jeuId}/bilan`}
@@ -174,15 +225,11 @@ export function ActiviteIntegree({
               {t('aiReview')}
             </Button>
           )}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void cadre.current?.requestFullscreen()}
-          >
+          <Button variant="secondary" size="sm" onClick={() => void basculer()}>
             <Icon d={PLEIN_ECRAN} size={16} />
             {t('fullscreen')}
           </Button>
-          {!plein && (
+          {!plein && pageLivre === undefined && (
             <Link
               href={`${coursStudio ?? `/cours/${jeu.data.coursId}`}/jeux/${jeu.data.id}`}
               className="btn btn-ghost btn-sm"

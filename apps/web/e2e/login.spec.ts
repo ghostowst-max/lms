@@ -36,7 +36,7 @@ test('redirige un visiteur non connecte vers la page de connexion', async ({ pag
 test("un eleve se connecte et voit l'accueil de l'espace primaire", async ({ page }) => {
   await loginAs(page, 'eleve01@demo.lms.test', false);
   await expect(page.getByRole('heading', { name: /^Bonjour .+ !$/, level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Mes cours', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mon engagement', level: 2 })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-espace', 'enfant');
   await expect(page.getByRole('link', { name: /console d'administration/ })).toHaveCount(0);
 });

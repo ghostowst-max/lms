@@ -7,7 +7,7 @@ import { ToastProvider } from '@/components/ui';
 import { hasLocale } from '@/i18n/has-locale';
 import { routing } from '@/i18n/routing';
 import { AuthProvider } from '@/lib/auth-context';
-import { Bricolage_Grotesque, Fredoka, Inter, Nunito, Outfit } from 'next/font/google';
+import { Bricolage_Grotesque, Caveat, Fredoka, Inter, Nunito, Outfit } from 'next/font/google';
 import '../globals.css';
 
 const bricolage = Bricolage_Grotesque({
@@ -43,6 +43,14 @@ const nunito = Nunito({
   display: 'swap',
 });
 
+/** Écriture à la main des titres des leçons « cahier ». */
+const caveat = Caveat({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['600', '700'],
+  variable: '--font-caveat',
+  display: 'swap',
+});
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -74,7 +82,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={RTL_LOCALES.includes(locale) ? 'rtl' : 'ltr'}
-      className={`${inter.variable} ${bricolage.variable} ${outfit.variable} ${fredoka.variable} ${nunito.variable}`}
+      className={`${inter.variable} ${bricolage.variable} ${outfit.variable} ${fredoka.variable} ${nunito.variable} ${caveat.variable}`}
       suppressHydrationWarning
     >
       <head>

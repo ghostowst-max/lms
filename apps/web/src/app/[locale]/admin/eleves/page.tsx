@@ -165,17 +165,7 @@ export default function ElevesPage() {
                   header: c('name'),
                   cell: (r) => (
                     <span className="flex items-center gap-3">
-                      {r.genre ? (
-                        <Personnage genre={r.genre} graine={r.id} taille={36} />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-bold text-muted"
-                        >
-                          {r.prenom[0]}
-                          {r.nom[0]}
-                        </span>
-                      )}
+                      <Personnage genre={r.genre} graine={r.id} taille={36} />
                       <span className="font-semibold text-text">
                         {r.prenom} {r.nom}
                       </span>

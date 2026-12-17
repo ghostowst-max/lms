@@ -4,16 +4,14 @@ import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { ApercuStats } from '@/components/apercu-stats';
 import { AppShell, RequireAuth } from '@/components/app-shell';
-import { CarteCours, CoursCarte } from '@/components/enfant';
 import { CarteLimitesIa } from '@/components/limites-ia';
+import { TableauBordEleve } from '@/components/tableau-bord-eleve';
 import { Mascot } from '@/components/mascot';
-import { Personnage } from '@/components/personnage';
 import { ICONS } from '@/components/sidebar-shell';
 import { Button, Icon, ICON_PATHS, useToast } from '@/components/ui';
 import { Link, useRouter } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { useLoad } from '@/lib/use-load';
 
 interface Tile {
   href: string;
@@ -122,101 +120,6 @@ function MyData() {
   );
 }
 
-/** Accueil de l'élève (primaire) : bandeau violet, ses cours en cartes illustrées, ses devoirs. */
-function AccueilEleve({ prenom }: { prenom: string }) {
-  const t = useTranslations('enfant');
-  const c = useTranslations('common');
-  const { data } = useLoad<CoursCarte[]>('/cours');
-  const { user } = useAuth();
-  return (
-    <div className="flex flex-col gap-10">
-      <header className="bandeau-enfant px-6 py-8 sm:px-10 sm:py-10">
-        <svg
-          viewBox="0 0 700 260"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full"
-        >
-          <circle cx="650" cy="10" r="150" fill="var(--hero-blob-1)" />
-          <circle cx="20" cy="270" r="100" fill="var(--hero-blob-2)" />
-          <circle cx="520" cy="215" r="16" fill="#ffd43b" />
-          <circle cx="470" cy="40" r="8" fill="#7ef0d6" />
-          <path
-            d="M380 220c14-14 28 14 42 0s28 14 42 0"
-            stroke="#ffd43b"
-            strokeWidth="6"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </svg>
-        <div className="relative flex items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
-            {user?.genre && (
-              <span className="shrink-0 rounded-full bg-white/95 p-1.5 shadow-[0_6px_0_rgba(0,0,0,0.18)]">
-                <Personnage genre={user.genre} graine={user.id} taille={88} />
-              </span>
-            )}
-            <div className="flex max-w-xl flex-col gap-3">
-              <h1 className="text-[clamp(2rem,4.6vw,3.1rem)] leading-[1.1]">
-                {t('hello')} <span className="surligne">{prenom}</span> !
-              </h1>
-              <p className="text-lg font-semibold opacity-95">{t('subtitle')}</p>
-            </div>
-          </div>
-          <div className="hidden shrink-0 rounded-full bg-white/95 p-3 shadow-[0_6px_0_rgba(0,0,0,0.18)] md:block">
-            <Mascot size={120} mood="cheer" label={c('mascotAlt')} />
-          </div>
-        </div>
-      </header>
-
-      <section aria-labelledby="mes-cours" className="flex flex-col gap-4">
-        <div>
-          <h2 id="mes-cours" className="text-2xl sm:text-3xl">
-            {t('mySubjects')}
-          </h2>
-          <p className="text-muted">{t('mySubjectsHint')}</p>
-        </div>
-        {data && data.length === 0 && (
-          <p className="card p-6 text-lg font-semibold" data-testid="dashboard-empty">
-            {t('noCourse')}
-          </p>
-        )}
-        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {(data ?? []).map((x) => (
-            <li key={x.id}>
-              <CarteCours c={x} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <Link
-        href="/devoirs"
-        className="card card-hover flex flex-wrap items-center gap-5 p-5 sm:p-6"
-        style={{ background: '#fff4c2', borderColor: '#f5d76e' }}
-      >
-        <span
-          aria-hidden="true"
-          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-white shadow-[0_4px_0_#c2410c]"
-          style={{ background: 'linear-gradient(135deg, #ffb703, #fb6f24)' }}
-        >
-          <Icon d={ICONS.clipboard} size={30} />
-        </span>
-        <span className="flex min-w-[11rem] flex-1 flex-col">
-          <span className="font-display text-2xl font-semibold text-[#24164a]">
-            {t('homework')}
-          </span>
-          <span className="text-[#4a3b1a]">{t('homeworkHint')}</span>
-        </span>
-        <span className="btn btn-primary w-full sm:w-auto">
-          {t('seeHomework')}
-          <Icon d={ICON_PATHS.arrow} size={18} className="rtl:-scale-x-100" />
-        </span>
-      </Link>
-    </div>
-  );
-}
-
 function DashboardContent() {
   const t = useTranslations('dashboard');
   const c = useTranslations('common');
@@ -229,7 +132,7 @@ function DashboardContent() {
   if (user.role === 'ELEVE')
     return (
       <AppShell>
-        <AccueilEleve prenom={user.prenom} />
+        <TableauBordEleve prenom={user.prenom} />
         <div className="mt-10">
           <MyData />
         </div>

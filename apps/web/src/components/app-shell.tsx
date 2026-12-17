@@ -3,7 +3,7 @@
 import { ReactNode, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { Role } from '@lms/shared';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { memoriserRetour, oublierRetour } from '@/lib/retour-connexion';
 import { BoutonConsoIa } from './bouton-conso-ia';
@@ -128,7 +128,9 @@ export function PublicShell({ title, children }: { title: string; children: Reac
       </svg>
       <header className="relative">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-8">
-          <Logo size={36} textClass="text-text" />
+          <Link href="/" aria-label={t('appName')} className="w-fit shrink-0 rounded-xl">
+            <Logo size={42} fond="theme" />
+          </Link>
           <div className="flex items-center gap-2">
             <LanguagePills />
             <ThemeToggle />

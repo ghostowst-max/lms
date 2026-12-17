@@ -10,6 +10,21 @@ import { TexteGras } from './maitrise';
 import { Jeu, ResultatTrace, segmenterTrous } from '@/lib/exercices';
 import type { AlerteLacune } from '@lms/shared';
 import { FenetreLacune } from './assistant-ia';
+import { useAuth } from '@/lib/auth-context';
+
+/**
+ * Exercices d'un cahier : on tourne les pages, la page se remonte à chaque retour. Pour qu'une
+ * réponse (ou la correction) ne disparaisse pas, l'état est gardé en mémoire le temps de la
+ * séance (jamais écrit sur disque ; la vraie trace est enregistrée par le serveur).
+ */
+interface MemoCahier {
+  jeu: Jeu & { indicesStudio?: string[] };
+  rep: Record<string, unknown>;
+  resultat: Pick<ResultatTrace, 'resultat' | 'tentative' | 'explication'> | null;
+  traceId: string | null;
+  reponseId: string;
+}
+const memoCahier = new Map<string, MemoCahier>();
 
 type Rep = Record<string, unknown>;
 interface Item {
@@ -50,17 +65,22 @@ export function ExercicePlayer({
   leconId,
   onDone,
   studioPath,
+  cahier = false,
 }: {
   exerciceId: string;
   devoirId?: string;
   leconId?: string;
   onDone?: () => void;
   studioPath?: string;
+  /** Mise en page « cahier » : zones de réponse écrites à la main, correction en marge. */
+  cahier?: boolean;
 }) {
   const t = useTranslations('exercices.player');
   const g = useTranslations('exercices.generation');
   const e = useTranslations('enfant');
   const c = useTranslations('common');
+  const { user } = useAuth();
+  const cle = `${user?.id ?? ''}:${exerciceId}:${leconId ?? ''}`;
   const [jeu, setJeu] = useState<(Jeu & { indicesStudio?: string[] }) | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [rep, setRep] = useState<Rep>({});
@@ -80,27 +100,54 @@ export function ExercicePlayer({
   const reponseId = useRef('');
   const qs = devoirId ? `?devoirId=${devoirId}` : leconId ? `?leconId=${leconId}` : '';
 
-  const charger = useCallback(async () => {
-    setJeu(null);
-    setResultat(null);
-    setIndices([]);
-    setTraceId(null);
-    setAlerte(null);
-    setErreur(null);
-    try {
-      const j = await api<Jeu & { indicesStudio?: string[] }>(
-        studioPath ?? `/exercices/${exerciceId}/jouer${qs}`,
-      );
-      setJeu(j);
-      setRep(initiale(j));
-      reponseId.current = crypto.randomUUID();
-      debut.current = performance.now();
-      expirationEnvoyee.current = false;
-      setReste(j.dureeMaxSec);
-    } catch (e) {
-      setErreur(e instanceof ApiError && e.status === 403 ? t('unavailable') : c('genericError'));
-    }
-  }, [exerciceId, qs, studioPath, t, c]);
+  const charger = useCallback(
+    async (forcer = false) => {
+      if (cahier && !studioPath) {
+        const memo = forcer ? undefined : memoCahier.get(cle);
+        if (forcer) memoCahier.delete(cle);
+        if (memo) {
+          setJeu(memo.jeu);
+          setRep(memo.rep);
+          setResultat(memo.resultat);
+          setTraceId(memo.traceId);
+          setIndices([]);
+          setAlerte(null);
+          setErreur(null);
+          reponseId.current = memo.reponseId;
+          debut.current = performance.now();
+          expirationEnvoyee.current = true;
+          setReste(null);
+          return;
+        }
+      }
+      setJeu(null);
+      setResultat(null);
+      setIndices([]);
+      setTraceId(null);
+      setAlerte(null);
+      setErreur(null);
+      try {
+        const j = await api<Jeu & { indicesStudio?: string[] }>(
+          studioPath ?? `/exercices/${exerciceId}/jouer${qs}`,
+        );
+        setJeu(j);
+        setRep(initiale(j));
+        reponseId.current = crypto.randomUUID();
+        debut.current = performance.now();
+        expirationEnvoyee.current = false;
+        setReste(j.dureeMaxSec);
+      } catch (e) {
+        setErreur(e instanceof ApiError && e.status === 403 ? t('unavailable') : c('genericError'));
+      }
+    },
+    [exerciceId, qs, studioPath, t, c, cahier, cle],
+  );
+
+  // Cahier : garde la réponse et la correction pendant la séance (voir `memoCahier`).
+  useEffect(() => {
+    if (!cahier || studioPath || !jeu) return;
+    memoCahier.set(cle, { jeu, rep, resultat, traceId, reponseId: reponseId.current });
+  }, [cahier, studioPath, cle, jeu, rep, resultat, traceId]);
 
   useEffect(() => {
     void charger();
@@ -213,13 +260,17 @@ export function ExercicePlayer({
       aria-labelledby="ex-titre"
       data-testid="player"
       data-modele={modele}
-      className="card overflow-hidden"
+      className={cahier ? 'cah-exo' : 'card overflow-hidden'}
     >
       <div
-        className={`relative flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8 ${modele ? '' : 'bandeau-enfant'}`}
-        style={{ borderRadius: 0, boxShadow: 'none' }}
+        className={
+          cahier
+            ? 'cah-exo-tete'
+            : `relative flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8 ${modele ? '' : 'bandeau-enfant'}`
+        }
+        style={cahier ? undefined : { borderRadius: 0, boxShadow: 'none' }}
       >
-        {!modele && (
+        {!modele && !cahier && (
           <svg
             viewBox="0 0 600 120"
             preserveAspectRatio="xMidYMid slice"
@@ -231,9 +282,15 @@ export function ExercicePlayer({
             <circle cx="470" cy="95" r="8" fill="#ffd43b" />
           </svg>
         )}
-        <h1 id="ex-titre" className="relative text-[clamp(1.5rem,2.6vw,2rem)] leading-tight">
-          {jeu.titre}
-        </h1>
+        {cahier ? (
+          <h3 id="ex-titre" className="cah-exo-titre">
+            {jeu.titre}
+          </h3>
+        ) : (
+          <h1 id="ex-titre" className="relative text-[clamp(1.5rem,2.6vw,2rem)] leading-tight">
+            {jeu.titre}
+          </h1>
+        )}
         <div className="relative flex flex-wrap items-center gap-2">
           {jeu.modele && (
             <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-[#51289d]">
@@ -262,7 +319,7 @@ export function ExercicePlayer({
         </div>
       </div>
 
-      <div className="px-5 py-6 sm:px-8 sm:py-8">
+      <div className={cahier ? 'cah-exo-corps' : 'px-5 py-6 sm:px-8 sm:py-8'}>
         {erreur && <Alert kind="error">{erreur}</Alert>}
 
         {modele && (
@@ -270,20 +327,27 @@ export function ExercicePlayer({
             key={reponseId.current}
             jeu={jeu}
             termine={fige}
+            cahier={cahier}
             onBrouillon={setRep}
             onReponse={envoyer}
           />
         )}
         {!modele && (
           <>
-            <p className="mb-3 flex items-center gap-3 font-bold text-muted">
-              <Mascot size={48} mood="happy" />
-              {e('exRead')}
-            </p>
+            {!cahier && (
+              <p className="mb-3 flex items-center gap-3 font-bold text-muted">
+                <Mascot size={48} mood="happy" />
+                {e('exRead')}
+              </p>
+            )}
 
             <fieldset disabled={fige || envoi} className="border-0 p-0">
               <legend
-                className="mb-6 w-full whitespace-pre-wrap rounded-3xl border-2 border-border bg-surface-2 px-5 py-4 font-display text-xl font-semibold leading-relaxed text-text shadow-[0_4px_0_var(--relief)] sm:text-2xl"
+                className={
+                  cahier
+                    ? 'cah-enonce'
+                    : 'mb-6 w-full whitespace-pre-wrap rounded-3xl border-2 border-border bg-surface-2 px-5 py-4 font-display text-xl font-semibold leading-relaxed text-text shadow-[0_4px_0_var(--relief)] sm:text-2xl'
+                }
                 data-testid="enonce"
               >
                 {jeu.enonce}
@@ -555,7 +619,19 @@ export function ExercicePlayer({
         <div aria-live="polite">
           {resultat && (
             <section className="mt-8">
+              {cahier && (
+                <div className="cah-correction" data-statut={statut}>
+                  <p className="cah-correction-titre">
+                    <Icon
+                      d={statut === 'CORRECT' ? ICON_PATHS.check : 'M6 6l12 12M18 6L6 18'}
+                      size={20}
+                    />
+                    <span data-testid="resultat">{t(`result.${statut}`)}</span>
+                  </p>
+                </div>
+              )}
               <div
+                hidden={cahier}
                 className="relative flex items-center gap-4 overflow-hidden rounded-3xl border-2 p-5 sm:p-6"
                 style={{
                   background: ton.fond,
@@ -599,13 +675,19 @@ export function ExercicePlayer({
                 </span>
                 <div className="relative flex flex-col gap-1">
                   <p className="font-display text-2xl font-semibold">
-                    <span data-testid="resultat">{t(`result.${statut}`)}</span>
+                    {!cahier && <span data-testid="resultat">{t(`result.${statut}`)}</span>}
                   </p>
                   <p className="text-lg">{e(`ex${statut}`)}</p>
                 </div>
               </div>
               {resultat.explication && (
-                <p className="mt-5 rounded-2xl border-2 border-border bg-surface-2 p-5 text-lg">
+                <p
+                  className={
+                    cahier
+                      ? 'cah-explication'
+                      : 'mt-5 rounded-2xl border-2 border-border bg-surface-2 p-5 text-lg'
+                  }
+                >
                   <strong>{t('explanation')} </strong>
                   {resultat.explication}
                 </p>
@@ -618,7 +700,7 @@ export function ExercicePlayer({
                 <Button
                   variant={statut === 'CORRECT' ? 'secondary' : 'primary'}
                   className="mt-5 w-full text-lg sm:w-auto"
-                  onClick={() => void charger()}
+                  onClick={() => void charger(true)}
                 >
                   <Icon d={ICON_PATHS.history} size={20} />
                   {t('retry')}
@@ -640,7 +722,7 @@ function Lettre({ i }: { i: number }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-base font-bold text-white"
+      className="lettre flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-base font-bold text-white"
       style={{ background: COULEURS_LETTRE[i % COULEURS_LETTRE.length] }}
     >
       {String.fromCharCode(65 + (i % 26))}

@@ -32,6 +32,18 @@ export const TABLEAUX: Partial<Record<SceneActivite, Tableau>> = {
     min: 1,
     max: 8,
   },
+  poissons: {
+    liste: 'questions',
+    colonnes: [
+      { nom: 'q', max: 90 },
+      { nom: 'bonne', max: 16 },
+      { nom: 'fausse1', max: 16 },
+      { nom: 'fausse2Option', max: 16 },
+      { nom: 'fausse3Option', max: 16 },
+    ],
+    min: 1,
+    max: 8,
+  },
   marmottes: {
     liste: 'paires',
     colonnes: [
@@ -50,6 +62,7 @@ export const CHAMPS: Record<SceneActivite, Champ[]> = {
   rainette: [],
   marmottes: [{ nom: 'intrus', lignes: false }],
   peche: [],
+  poissons: [],
   chenille: [
     { nom: 'bons', lignes: true },
     { nom: 'mauvais', lignes: true },
@@ -89,12 +102,13 @@ export function versManche(scene: SceneActivite, consigne: string, m: Manche): o
   const rangees = remplies(m.rangees);
   switch (scene) {
     case 'rainette':
+    case 'poissons':
       return {
         consigne,
-        questions: rangees.map(([q = '', bonne = '', f1 = '', f2 = '']) => ({
+        questions: rangees.map(([q = '', bonne = '', f1 = '', f2 = '', f3 = '']) => ({
           q,
           bonne,
-          leurres: [f1, f2],
+          leurres: scene === 'poissons' ? [f1, ...[f2, f3].filter(Boolean)] : [f1, f2],
         })),
       };
     case 'marmottes':
